@@ -44,7 +44,7 @@ export function HomeBibleVerse() {
   return (
     <section data-home-section="verse" className="mb-4" aria-labelledby="home-verse-title">
       <h2 id="home-verse-title" className="mb-2 px-1 text-[0.9375rem] font-semibold leading-[1.35] text-[var(--ub-text-on-brand-primary)]">오늘의 말씀</h2>
-      <div className="ub-reading-surface min-h-[76px] px-4 py-3.5 text-[var(--ub-text-primary)]">
+      <div className="ub-reading-surface min-h-[76px] rounded-[20px] px-4 py-3.5 text-[var(--ub-text-primary)]">
         {verse ? (
           <figure className="border-s-2 border-[var(--ub-color-brand)] ps-3">
             <blockquote className="text-base leading-[1.6] wrap-anywhere">“{verse.text}”</blockquote>

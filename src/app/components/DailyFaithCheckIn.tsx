@@ -123,7 +123,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
 
   return (
     <>
-      <section className="ub-reading-surface mb-4 p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
+      <section className="ub-reading-surface mb-4 rounded-[20px] p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
         <FaithAvatar key={storageScope} mood={checkin?.mood ?? mood} weather={checkin?.faith_weather ?? weather} storageScope={storageScope} characterName={characterName} />
         <div aria-busy={loading}>
           {loading ? (

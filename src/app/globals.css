@@ -637,6 +637,19 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-logo-surface--monogram {
   background: var(--ub-color-brand);
+  container: ub-titled-header / inline-size;
+}
+
+/* At narrow widths relative to the reader's text size, give the title its own row. */
+@container ub-titled-header (max-width: 14rem) {
+  .ub-header-layout {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+
+  .ub-header-identity { flex-basis: 100%; }
+  .ub-header-actions { margin-inline-start: auto; }
 }
 
 .ub-logo-surface--wordmark {

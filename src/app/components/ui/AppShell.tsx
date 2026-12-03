@@ -52,8 +52,8 @@ function TopLogoBar({
 
   return (
     <header className={`ub-logo-surface ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} -mx-4 -mt-[calc(18px+env(safe-area-inset-top))] mb-4 border-b border-white/18 px-4 pt-[env(safe-area-inset-top)]`}>
-      <div className="mx-auto flex min-h-[56px] max-w-[430px] items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1">
+      <div className="ub-header-layout mx-auto flex min-h-[56px] max-w-[430px] items-center gap-2">
+        <div className="ub-header-identity flex min-w-0 flex-1 items-center gap-1">
           {backHref ? (
             <Link
               href={backHref}
@@ -95,7 +95,7 @@ function TopLogoBar({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-1">
+        <div className="ub-header-actions flex shrink-0 items-center justify-end gap-1">
           {trailing ?? (showSearch && (
             <button
               ref={searchTriggerRef}

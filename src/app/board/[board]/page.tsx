@@ -172,7 +172,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
       {board === 'prayer' && (
         <Link
           href="/pray"
-          className="ub-reading-surface mb-4 flex min-h-[106px] items-center gap-3 rounded-[18px] p-2.5 active:bg-[var(--ub-surface-pressed)]"
+          className="ub-reading-surface mb-4 flex min-h-[106px] flex-wrap items-center gap-3 rounded-[18px] p-2.5 active:bg-[var(--ub-surface-pressed)]"
         >
           <span className="relative h-[86px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-[#c49068]">
             <Image
@@ -184,7 +184,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
               unoptimized
             />
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-[min(100%,9.5rem)] flex-1">
             <strong className="block break-words text-base text-[var(--ub-text-primary)]">골고다 언덕</strong>
             <span className="mt-0.5 block break-words text-sm leading-snug text-[var(--ub-text-secondary)]">
               골고다 언덕을 올라 예배당에서 기도해요

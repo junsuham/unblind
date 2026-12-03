@@ -123,7 +123,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
       <section
         aria-labelledby="home-feed-title"
-        className={`ub-reading-surface ${styles.feed}`}
+        className={`ub-reading-surface rounded-[20px] ${styles.feed}`}
       >
         <header className={styles.feedHeader}>
           <h2 id="home-feed-title" className={styles.feedTitle}>게시글</h2>
