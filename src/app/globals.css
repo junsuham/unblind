@@ -420,6 +420,17 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
     background: var(--ub-bottom-surface);
   }
 
+  /* Keep content scrolling under the iOS status bar from showing through. */
+  .ub-app-frame--brand-top::before {
+    content: '';
+    position: absolute;
+    z-index: 45;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--ub-surface-logo);
+    pointer-events: none;
+  }
+
   .ub-app-scroll {
     padding-bottom: 0 !important;
     scroll-padding-bottom: 50px;
@@ -859,18 +870,19 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .admin-ios-topbar,
 .admin-ios-tabbar {
   border-color: var(--admin-separator);
-  background: rgba(249, 249, 249, 0.86);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  backdrop-filter: saturate(180%) blur(24px);
   box-shadow: inset 0 1px 0 var(--ub-liquid-specular);
 }
 
 .admin-ios-topbar {
   border-bottom-width: 0.5px;
+  background: #f9f9f9;
 }
 
 .admin-ios-tabbar {
   border-top-width: 0.5px;
+  background: rgba(249, 249, 249, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
   box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.05);
 }
 
@@ -938,7 +950,10 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
     --admin-pressed: rgba(235, 235, 245, 0.1);
   }
 
-  .admin-ios-topbar,
+  .admin-ios-topbar {
+    background: #1c1c1e;
+  }
+
   .admin-ios-tabbar {
     background: rgba(28, 28, 30, 0.88);
   }
