@@ -1,0 +1,10 @@
+{
+  "name": "@unblind/decode-uri-component-cjs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js",
+  "dependencies": {
+    "patched-decode-uri-component": "npm:decode-uri-component@0.5.1"
+  }
+}
