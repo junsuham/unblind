@@ -1,28 +1,17 @@
 .drawer {
-  --drawer-frost: rgb(255 250 247 / 56%);
-  --drawer-edge: rgb(255 255 255 / 63%);
-  --drawer-glow: rgb(255 255 255 / 32%);
-  margin-block-end: 18px;
-  padding: 14px 10px 8px;
-  border: 1px solid var(--ub-glass-border);
-  border-radius: 17px;
-  background: var(--ub-surface-card);
-  box-shadow: inset 0 1px 0 var(--drawer-edge), var(--ub-shadow-soft);
-}
-
-@supports ((-webkit-backdrop-filter: blur(5px)) or (backdrop-filter: blur(5px))) {
-  .drawer {
-    background: linear-gradient(165deg, var(--drawer-glow), transparent 55%), var(--drawer-frost);
-    -webkit-backdrop-filter: blur(5px) saturate(130%);
-    backdrop-filter: blur(5px) saturate(130%);
-  }
+  container-type: inline-size;
+  margin-block-end: var(--ub-space-4);
+  padding: 14px 10px 9px;
+  border: 1px solid var(--ub-separator);
+  border-radius: var(--ub-radius-lg);
+  background: var(--ub-surface-reading, var(--ub-surface-card-strong));
 }
 
 .title {
-  margin: 0 0 7px;
+  margin: 0 0 8px;
   padding-inline: 5px;
-  color: var(--ub-text-secondary);
-  font-size: 13px;
+  color: var(--ub-text-primary);
+  font-size: .9375rem;
   font-weight: 650;
   line-height: 1.35;
 }
@@ -32,14 +21,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   align-items: stretch;
-  gap: 3px 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 382px) {
+@container (min-width: 20rem) {
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@container (max-width: 14rem) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .grid > li { min-width: 0; }
@@ -51,7 +44,7 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  min-height: 84px;
+  min-height: 5.25rem;
   height: 100%;
   gap: 5px;
   padding: 6px 3px 8px;
@@ -70,7 +63,7 @@
 .tile:disabled .icon { opacity: .58; }
 
 .tile:focus-visible {
-  outline: 2px solid var(--ub-color-brand);
+  outline: 2px solid var(--ub-focus-ring);
   outline-offset: -2px;
 }
 
@@ -97,19 +90,20 @@
 .label {
   display: block;
   max-inline-size: 100%;
-  font-size: 12px;
+  font-size: .8125rem;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 1.3;
   letter-spacing: -.02em;
   word-break: keep-all;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
 .status {
   display: block;
   max-inline-size: 100%;
-  color: var(--ub-text-on-brand-secondary);
-  font-size: 10px;
+  color: var(--ub-text-secondary);
+  font-size: .6875rem;
   font-weight: 650;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -145,6 +139,7 @@
 @keyframes tile-spin { to { transform: rotate(360deg); } }
 
 .tile:not(:disabled):active .icon { transform: scale(.91); }
+.tile:not(:disabled):active { background: var(--ub-surface-muted); }
 
 @media (hover: hover) {
   .tile:not(:disabled):hover .icon { transform: translateY(-2px); }
@@ -152,23 +147,9 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .drawer {
-    --drawer-frost: rgb(46 37 34 / 71%);
-    --drawer-edge: rgb(255 234 222 / 14%);
-    --drawer-glow: rgb(255 216 193 / 7%);
-  }
-
   .iconFace {
     background: #3c302d;
     color: #f5d9c9;
-  }
-}
-
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .drawer {
-    background: var(--ub-surface-card-strong);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 

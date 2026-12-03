@@ -16,6 +16,7 @@ import { UrgentPrayerBadge } from '@/app/components/UrgentPrayerBadge'
 import { isUrgentPrayerPost } from '@/lib/urgentPrayer'
 import { indexPostEngagement, type PostEngagement } from '@/lib/postEngagement'
 import { generateBiblicalNickname } from '@/lib/profile'
+import styles from './home.module.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,6 +40,11 @@ type HomePraiseRow = {
   title: string
   artist: string
 }
+
+const feedSortOptions = [
+  { value: 'latest', label: '최신순' },
+  { value: 'popular', label: '인기순' },
+] as const
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const { supabase, user, profile } = await requireBetaUser()
@@ -116,32 +122,27 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       />
 
       <section
-        aria-label={sort === 'popular' ? '인기 게시글' : '최신 게시글'}
-        className="ub-liquid-card overflow-hidden"
+        aria-labelledby="home-feed-title"
+        className={`ub-reading-surface rounded-[20px] ${styles.feed}`}
       >
-        <nav
-          aria-label="게시글 정렬"
-          className="flex items-center gap-1.5 border-b border-[var(--ub-separator)] px-4 py-3"
-        >
-          <Link
-            href="/?sort=latest"
-            aria-current={sort === 'latest' ? 'page' : undefined}
-            className={sort === 'latest'
-              ? 'flex min-h-11 min-w-[64px] items-center justify-center whitespace-nowrap rounded-[11px] bg-[var(--ub-color-brand)] px-3 text-[13px] font-bold leading-none text-white shadow-sm'
-              : 'flex min-h-11 min-w-[64px] items-center justify-center whitespace-nowrap rounded-[11px] bg-[var(--ub-surface-muted)] px-3 text-[13px] font-semibold leading-none text-[var(--ub-text-secondary)]'}
-          >
-            최신순
-          </Link>
-          <Link
-            href="/?sort=popular"
-            aria-current={sort === 'popular' ? 'page' : undefined}
-            className={sort === 'popular'
-              ? 'flex min-h-11 min-w-[64px] items-center justify-center whitespace-nowrap rounded-[11px] bg-[var(--ub-color-brand)] px-3 text-[13px] font-bold leading-none text-white shadow-sm'
-              : 'flex min-h-11 min-w-[64px] items-center justify-center whitespace-nowrap rounded-[11px] bg-[var(--ub-surface-muted)] px-3 text-[13px] font-semibold leading-none text-[var(--ub-text-secondary)]'}
-          >
-            인기순
-          </Link>
-        </nav>
+        <header className={styles.feedHeader}>
+          <h2 id="home-feed-title" className={styles.feedTitle}>게시글</h2>
+          <nav aria-label="게시글 정렬" className={styles.feedSort}>
+            {feedSortOptions.map(({ value, label }) => (
+              <Link
+                key={value}
+                href={`/?sort=${value}`}
+                aria-current={sort === value ? 'page' : undefined}
+                className={styles.sortLink}
+              >
+                <span className={styles.sortCheck}>
+                  {sort === value && <SystemIcon name="check" size={14} strokeWidth={2.5} />}
+                </span>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </header>
 
         {error && (
           <div className="p-4">
@@ -159,68 +160,64 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </div>
         )}
 
-        {visiblePosts.map((post) => {
-          const board = getBoardPresentation(post.board)
-          const engagement = engagementByPost.get(post.id)
-          const commentCount = engagement?.comment_count ?? 0
-          const empathizeCount = engagement?.empathize_count ?? 0
-          const preview = post.content.length > 130
-            ? `${post.content.slice(0, 130)}…`
-            : post.content
-          const isUrgent = isUrgentPrayerPost(post.board, post.tags)
+        {visiblePosts.length > 0 && (
+          <ul role="list" className={styles.feedList}>
+            {visiblePosts.map((post) => {
+              const board = getBoardPresentation(post.board)
+              const engagement = engagementByPost.get(post.id)
+              const commentCount = engagement?.comment_count ?? 0
+              const empathizeCount = engagement?.empathize_count ?? 0
+              const preview = post.content.length > 130
+                ? `${post.content.slice(0, 130)}…`
+                : post.content
+              const isUrgent = isUrgentPrayerPost(post.board, post.tags)
 
-          return (
-            <Link
-              key={post.id}
-              href={`/post/${post.id}`}
-              className="block border-b border-[var(--ub-separator)] px-4 py-5 last:border-b-0 active:bg-[var(--ub-surface-pressed)]"
-            >
-              <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--ub-text-tertiary)]">
-                <Emoji3D name={board.icon} size={19} />
-                <span className="font-semibold text-[var(--ub-text-secondary)]">{board.name}</span>
-                <span>·</span>
-                <time dateTime={post.created_at}>{formatRelativeTime(post.created_at)}</time>
-                <span>·</span>
-                <span className="truncate">{getAnonymousId(post.id, post.author_user_id)}</span>
-              </div>
+              return (
+                <li key={post.id}>
+                  <Link href={`/post/${post.id}`} className={styles.feedRow}>
+                    <div className={styles.rowMeta}>
+                      <span className={styles.boardName}>
+                        <Emoji3D name={board.icon} size={18} />
+                        {board.name}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={post.created_at}>{formatRelativeTime(post.created_at)}</time>
+                      <span aria-hidden="true">·</span>
+                      <span>{getAnonymousId(post.id, post.author_user_id)}</span>
+                    </div>
 
-              <div className="mt-3 flex min-w-0 items-center gap-2">
-                {isUrgent && <UrgentPrayerBadge compact />}
-                <h2 className="min-w-0 break-words text-[18px] font-bold leading-[25px] tracking-[-0.02em] text-[var(--ub-text-primary)]">{post.title}</h2>
-              </div>
-              <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap text-[14px] leading-[21px] text-[var(--ub-text-secondary)]">
-                {preview}
-              </p>
+                    <div className={styles.rowHeader}>
+                      {isUrgent && <UrgentPrayerBadge compact />}
+                      <h3 className={styles.rowTitle}>{post.title}</h3>
+                    </div>
+                    <p className={`line-clamp-3 ${styles.rowPreview}`}>{preview}</p>
 
-              <div className="mt-4 flex items-center gap-5 text-[12px] text-[var(--ub-text-tertiary)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <SystemIcon name="heart" size={17} />
-                  {empathizeCount}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <SystemIcon name="message" size={17} />
-                  {commentCount}
-                </span>
-                <span className="ml-auto inline-flex items-center gap-1.5">
-                  <SystemIcon name="eye" size={17} />
-                  {(post.view_count ?? 0).toLocaleString('ko-KR')}
-                </span>
-              </div>
-            </Link>
-          )
-        })}
+                    <div className={styles.rowStats}>
+                      <span>
+                        <SystemIcon name="heart" size={17} />
+                        <span className="sr-only">공감 </span>{empathizeCount}
+                      </span>
+                      <span>
+                        <SystemIcon name="message" size={17} />
+                        <span className="sr-only">댓글 </span>{commentCount}
+                      </span>
+                      <span>
+                        <SystemIcon name="eye" size={17} />
+                        <span className="sr-only">조회 </span>{(post.view_count ?? 0).toLocaleString('ko-KR')}
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
 
         {visiblePosts.length === 0 && !error && (
-          <div className="px-5 py-14 text-center">
-            <p className="text-[17px] font-bold text-[var(--ub-text-primary)]">
-              아직 게시글이 없습니다
-            </p>
-            <Link
-              href="/post/new"
-              className="mt-3 inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--ub-color-brand)]"
-            >
-              첫 이야기 남기기
-            </Link>
+          <div className={styles.feedEmpty}>
+            <span className={styles.emptyIcon} aria-hidden="true"><SystemIcon name="message" size={23} /></span>
+            <p>아직 게시글이 없습니다</p>
+            <Link href="/post/new" className={styles.emptyAction}>첫 이야기 남기기</Link>
           </div>
         )}
       </section>

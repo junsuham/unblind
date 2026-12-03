@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -10,6 +11,7 @@ type AppShellProps = {
   children: ReactNode
   bottomBar?: ReactNode
   showTopLogo?: boolean
+  showTopSearch?: boolean
   contentMode?: 'scroll' | 'contained'
   topTitle?: string
   topBackHref?: string
@@ -20,33 +22,43 @@ function TopLogoBar({
   title,
   backHref,
   trailing,
+  showSearch,
 }: {
   title?: string
   backHref?: string
   trailing?: ReactNode
+  showSearch: boolean
 }) {
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchId = useId()
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchTriggerRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    if (!searchOpen) return
+  function closeSearch() {
+    setSearchOpen(false)
+    searchTriggerRef.current?.focus()
+  }
 
-    const focusFrame = window.requestAnimationFrame(() => {
-      searchInputRef.current?.focus()
-    })
+  function toggleSearch() {
+    if (searchOpen) {
+      closeSearch()
+      return
+    }
 
-    return () => window.cancelAnimationFrame(focusFrame)
-  }, [searchOpen])
+    // Keep focus inside the tap/click gesture so iOS can open the keyboard.
+    flushSync(() => setSearchOpen(true))
+    searchInputRef.current?.focus()
+  }
 
   return (
-    <div className={`ub-logo-surface ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} -mx-4 -mt-[calc(18px+env(safe-area-inset-top))] mb-4 border-b border-white/18 px-4 pt-[env(safe-area-inset-top)]`}>
-      <div className="mx-auto flex min-h-[56px] max-w-[430px] items-center gap-1">
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
+    <header className={`ub-logo-surface ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} -mx-4 -mt-[calc(18px+env(safe-area-inset-top))] mb-4 border-b border-white/18 px-4 pt-[env(safe-area-inset-top)]`}>
+      <div className="ub-header-layout mx-auto flex min-h-[56px] max-w-[430px] items-center gap-2">
+        <div className="ub-header-identity flex min-w-0 flex-1 items-center gap-1">
           {backHref ? (
             <Link
               href={backHref}
               aria-label="이전 화면으로 이동"
-              className="flex h-11 w-9 shrink-0 items-center justify-start text-[32px] font-light leading-none text-white active:scale-[0.96]"
+              className="ub-header-control ub-header-back text-[30px] font-light leading-none"
             >
               <span aria-hidden>‹</span>
             </Link>
@@ -54,12 +66,12 @@ function TopLogoBar({
             <Link
               href="/"
               aria-label="언블라인드 홈으로 이동"
-              className={`flex h-11 shrink-0 items-center justify-start active:scale-[0.96] ${title ? 'w-9' : 'w-[108px]'}`}
+              className={`ub-header-brand ${title ? 'w-[44px]' : 'w-[108px]'}`}
             >
               {title ? (
                 <Image
                   src="/brand/unblind-monogram-orange-v8.webp"
-                  alt="UNBLIND"
+                  alt=""
                   width={36}
                   height={36}
                   preload
@@ -69,7 +81,7 @@ function TopLogoBar({
               ) : (
                 <Image
                   src="/brand/unblind-wordmark-relief-v5.png"
-                  alt="UNBLIND"
+                  alt=""
                   width={104}
                   height={23}
                   preload
@@ -79,70 +91,61 @@ function TopLogoBar({
             </Link>
           )}
           {title && (
-            <h1
-              className={`ub-logo-title overflow-hidden whitespace-nowrap text-[22px] font-extrabold tracking-[-0.6px] text-white transition-[max-width,opacity] duration-200 ease-out ${
-                searchOpen ? 'max-w-0 opacity-0' : 'max-w-[180px] opacity-100'
-              }`}
-            >
-              {title}
-            </h1>
+            <h1 className="ub-logo-title min-w-0 py-2 text-[1.375rem] font-extrabold leading-tight tracking-[-0.025em] text-white">{title}</h1>
           )}
         </div>
 
-        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
-          {trailing ? (
-            trailing
-          ) : searchOpen ? (
-            <form
-              action="/search"
-              method="get"
-              role="search"
-              className="ub-top-search min-w-0 flex-1"
-            >
-              <div className="ub-search-control ub-liquid-inset flex h-10 min-w-0 items-center gap-2 rounded-full border border-[var(--ub-control-border)] pl-3 pr-1 text-[var(--ub-text-primary)]">
-                <SystemIcon
-                  name="search"
-                  size={18}
-                  className="shrink-0 text-[var(--ub-text-tertiary)]"
-                />
-                <input
-                  ref={searchInputRef}
-                  name="q"
-                  type="search"
-                  aria-label="게시글 검색"
-                  placeholder="게시글 검색"
-                  className="ub-search-input min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ub-text-primary)] outline-none placeholder:text-[var(--ub-text-tertiary)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label="검색창 닫기"
-                  className="ub-search-trigger flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ub-text-tertiary)] active:bg-[var(--ub-surface-pressed)]"
-                >
-                  <SystemIcon name="close" size={16} />
-                </button>
-              </div>
-            </form>
-          ) : (
+        <div className="ub-header-actions flex shrink-0 items-center justify-end gap-1">
+          {trailing ?? (showSearch && (
             <button
+              ref={searchTriggerRef}
               type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="게시글 검색"
-              className="ub-search-trigger flex h-11 w-11 items-center justify-center rounded-full text-white active:bg-white/10"
+              onClick={toggleSearch}
+              aria-label={searchOpen ? '검색창 닫기' : '게시글 검색'}
+              aria-controls={searchId}
+              aria-expanded={searchOpen}
+              className="ub-header-control ub-search-trigger"
             >
-              <SystemIcon name="search" size={23} />
+              <SystemIcon name={searchOpen ? 'close' : 'search'} size={22} />
             </button>
-          )}
-          <Link
-            href="/activity"
-            aria-label="내 정보"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white active:bg-white/10"
-          >
-            <SystemIcon name="person" size={25} />
+          ))}
+          <Link href="/activity" aria-label="내 정보" className="ub-header-control">
+            <SystemIcon name="person" size={23} />
           </Link>
         </div>
       </div>
-    </div>
+      {showSearch && !trailing && (
+        <form
+          id={searchId}
+          action="/search"
+          method="get"
+          role="search"
+          aria-label="빠른 게시글 검색"
+          hidden={!searchOpen}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              closeSearch()
+            }
+          }}
+          className="ub-top-search mx-auto max-w-[430px] pb-3"
+        >
+          <div className="ub-search-control ub-liquid-inset flex min-h-[46px] min-w-0 items-center gap-2 rounded-full border border-[var(--ub-control-border)] pl-3 pr-1 text-[var(--ub-text-primary)]">
+            <SystemIcon name="search" size={18} className="hidden shrink-0 text-[var(--ub-text-tertiary)] min-[360px]:block" />
+            <input
+              ref={searchInputRef}
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              aria-label="게시글 검색어"
+              placeholder="게시글 검색"
+              className="ub-search-input min-w-0 flex-1 bg-transparent text-[1rem] text-[var(--ub-text-primary)] placeholder:text-[var(--ub-text-tertiary)]"
+            />
+            <button type="submit" className="ub-button-primary ub-inline-search-submit">검색</button>
+          </div>
+        </form>
+      )}
+    </header>
   )
 }
 
@@ -150,6 +153,7 @@ export function AppShell({
   children,
   bottomBar,
   showTopLogo = true,
+  showTopSearch = true,
   contentMode = 'scroll',
   topTitle,
   topBackHref,
@@ -157,6 +161,7 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="ub-app-frame">
+      {showTopLogo && <a href="#ub-main-content" className="ub-skip-link">본문 바로가기</a>}
       <main
         className={`ub-app-scroll ub-app-surface overflow-x-hidden px-4 pt-[calc(18px+env(safe-area-inset-top))] text-[var(--ub-text-on-brand-primary)] ${
           contentMode === 'contained' ? 'ub-app-scroll--contained' : ''
@@ -167,10 +172,13 @@ export function AppShell({
             title={topTitle}
             backHref={topBackHref}
             trailing={topTrailing}
+            showSearch={showTopSearch}
           />
         )}
 
         <section
+          id="ub-main-content"
+          tabIndex={-1}
           className={`mx-auto w-full max-w-[430px] ${
             contentMode === 'contained' ? 'ub-app-content--contained' : ''
           }`}
@@ -207,7 +215,7 @@ export function PageHeader({
       {backHref && (
         <Link
           href={backHref}
-          className="ub-liquid-inset mb-4 inline-flex min-h-11 items-center rounded-[var(--ub-radius-pill)] px-4 ios-title text-[var(--ub-color-brand)] active:bg-[var(--ub-surface-pressed)]"
+          className="ub-liquid-inset mb-4 inline-flex min-h-11 items-center rounded-[var(--ub-radius-pill)] px-4 ios-title text-[var(--ub-color-brand-label)] active:bg-[var(--ub-surface-pressed)]"
         >
           ‹ {backLabel}
         </Link>
@@ -224,8 +232,8 @@ export function PageHeader({
           <h1
             className={
               titleSize === 'compact'
-                ? 'text-[27px] font-bold leading-[34px] tracking-[-0.5px] text-[var(--ub-text-on-brand-primary)]'
-                : 'ios-large-title text-[var(--ub-text-on-brand-primary)]'
+                ? 'ub-wrap-heading text-[1.6875rem] font-bold leading-[1.26] tracking-[-0.02em] text-[var(--ub-text-on-brand-primary)]'
+                : 'ub-wrap-heading ios-large-title text-[var(--ub-text-on-brand-primary)]'
             }
           >
             {title}
@@ -252,7 +260,7 @@ type GlassCardProps = {
 export function GlassCard({ children, className = '' }: GlassCardProps) {
   return (
     <div
-      className={`ub-liquid-card rounded-[var(--ub-radius-xl)] p-5 text-[var(--ub-text-primary)] ${className}`}
+      className={`ub-reading-surface rounded-[var(--ub-radius-xl)] p-5 text-[var(--ub-text-primary)] ${className}`}
     >
       {children}
     </div>
@@ -302,8 +310,9 @@ export function IosListRow({
   leading,
   trailing,
 }: IosListRowProps) {
+  const rowClass = 'ub-list-row flex min-h-[64px] items-center gap-3 px-4 py-3'
   const content = (
-    <div className="flex min-h-[64px] items-center gap-3 border-b border-[var(--ub-separator)] px-4 py-3 last:border-b-0">
+    <>
       {leading && (
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--ub-surface-brand-soft)] text-[22px]">
           {leading}
@@ -311,7 +320,7 @@ export function IosListRow({
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="ios-title truncate text-[var(--ub-text-primary)]">
+        <p className="ub-wrap-heading ios-title text-[var(--ub-text-primary)]">
           {title}
         </p>
 
@@ -326,23 +335,23 @@ export function IosListRow({
         {trailing}
 
         {href && (
-          <span className="text-[24px] leading-none text-[var(--ub-text-tertiary)]">
+          <span aria-hidden="true" className="text-[24px] leading-none text-[var(--ub-text-tertiary)]">
             ›
           </span>
         )}
       </div>
-    </div>
+    </>
   )
 
   if (href) {
     return (
-      <Link href={href} className="block active:bg-[var(--ub-surface-pressed)]">
+      <Link href={href} className={`${rowClass} ub-list-link`}>
         {content}
       </Link>
     )
   }
 
-  return content
+  return <div className={rowClass}>{content}</div>
 }
 
 type NoticeCardProps = {
@@ -361,11 +370,11 @@ export function NoticeCard({
       ? 'border-[var(--ub-danger-border)] bg-[var(--ub-danger-soft)] text-[var(--ub-danger-text)]'
       : tone === 'warning'
         ? 'border-[var(--ub-warning-border)] bg-[var(--ub-warning-soft)] text-[var(--ub-warning-text)]'
-        : 'ub-liquid-card text-[var(--ub-text-secondary)]'
+        : 'ub-reading-surface text-[var(--ub-text-secondary)]'
 
   return (
     <div
-      className={`rounded-[var(--ub-radius-lg)] border p-4 ios-secondary shadow-sm backdrop-blur-2xl ${className}`}
+      className={`rounded-[var(--ub-radius-lg)] border p-4 ios-secondary ${className}`}
     >
       <p className="ios-title text-[var(--ub-text-primary)]">{title}</p>
       <div className="mt-1">{children}</div>
@@ -382,7 +391,7 @@ export function PrimaryLink({ href, children }: PrimaryButtonLikeProps) {
   return (
     <Link
       href={href}
-      className="ub-liquid-card flex min-h-[52px] items-center justify-center rounded-[16px] px-5 ios-title text-[var(--ub-color-brand)] active:scale-[0.99]"
+      className="ub-button-primary flex min-h-[52px] items-center justify-center rounded-[16px] px-5 text-center ios-title"
     >
       {children}
     </Link>
@@ -393,7 +402,7 @@ export function SecondaryLink({ href, children }: PrimaryButtonLikeProps) {
   return (
     <Link
       href={href}
-      className="ub-liquid-inset flex min-h-[52px] items-center justify-center rounded-[16px] px-5 ios-title text-[var(--ub-color-brand)] active:scale-[0.99]"
+      className="ub-liquid-inset flex min-h-[52px] items-center justify-center rounded-[16px] px-5 text-center ios-title text-[var(--ub-color-brand-label)] active:bg-[var(--ub-surface-pressed)]"
     >
       {children}
     </Link>
@@ -478,7 +487,7 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
       const tagName = target.tagName
 
       return (
-        tagName === 'INPUT' ||
+        (target instanceof HTMLInputElement && !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(target.type)) ||
         tagName === 'TEXTAREA' ||
         tagName === 'SELECT' ||
         target.isContentEditable
@@ -570,12 +579,8 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
     return () => window.clearTimeout(prefetchTimer)
   }, [router])
 
-  if (isKeyboardActive) {
-    return null
-  }
-
   return (
-    <nav className="ub-app-tabbar z-40 flex w-full shrink-0 justify-center">
+    <nav aria-label="하단 탐색" data-input-focused={isKeyboardActive || undefined} className="ub-app-tabbar z-40 flex w-full shrink-0 justify-center">
       <div className="ub-app-tabbar-content grid w-full max-w-[430px] grid-cols-6 items-center overflow-visible px-1">
         {bottomTabs.map((tab) => {
           const isActive = active === tab.key
@@ -589,16 +594,17 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
               href={tab.href}
               prefetch
               aria-current={isActive ? 'page' : undefined}
-              className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center rounded-[14px] active:bg-black/5"
+              aria-label={hasNewActivity ? `${tab.label} · ${tab.key === 'notifications' ? '읽지 않은 알림 있음' : '새 글 또는 댓글 있음'}` : undefined}
+              className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center rounded-[14px] active:bg-[var(--ub-surface-pressed)]"
             >
               {hasNewActivity && (
-                <span className="absolute left-[calc(50%+8px)] top-2 h-2 w-2 rounded-full bg-[#ff3b30] ring-2 ring-[var(--ub-surface-glass)]" aria-label="새 글 또는 댓글 있음" />
+                <span aria-hidden="true" className="absolute z-[1] left-[calc(50%+8px)] top-2 h-2 w-2 rounded-full bg-[#ff3b30] ring-2 ring-[var(--ub-tabbar-background)]" />
               )}
               <span
                 className={
                   isWrite || isActive
-                    ? 'text-[var(--ub-color-brand)]'
-                    : 'text-[var(--ub-text-secondary)]'
+                    ? 'ub-app-tabbar-icon text-[var(--ub-color-brand-label)]'
+                    : 'ub-app-tabbar-icon text-[var(--ub-text-secondary)]'
                 }
               >
                 <SystemIcon
@@ -611,9 +617,9 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
               <span
                 className={
                   isWrite
-                    ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-semibold leading-[13px] text-[var(--ub-color-brand)]'
+                    ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-semibold leading-[13px] text-[var(--ub-color-brand-label)]'
                     : isActive
-                      ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-bold leading-[13px] text-[var(--ub-color-brand)]'
+                      ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-bold leading-[13px] text-[var(--ub-color-brand-label)]'
                       : 'ub-app-tabbar-label max-w-full truncate text-[11px] leading-[13px] text-[var(--ub-text-secondary)]'
                 }
               >

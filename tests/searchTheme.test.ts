@@ -27,10 +27,14 @@ describe('inline search appearance', () => {
     expect(globalStyles).toContain('background: var(--ub-liquid-fill-soft);')
   })
 
-  it('keeps the logo visible and expands only inside the remaining header space', () => {
-    expect(appShell).toContain('ub-top-search min-w-0 flex-1')
-    expect(appShell).toContain('searchOpen ? \'max-w-0 opacity-0\'')
+  it('keeps the page title visible and opens search on its own row', () => {
+    expect(appShell).toContain('ub-top-search mx-auto max-w-[430px]')
+    expect(appShell).toContain('aria-expanded={searchOpen}')
+    expect(appShell).toContain('aria-controls={searchId}')
+    expect(appShell).toContain('hidden={!searchOpen}')
+    expect(appShell).not.toContain('max-w-0 opacity-0')
     expect(globalStyles).toContain('@keyframes ub-search-expand')
-    expect(globalStyles).toContain('transform-origin: right center;')
+    expect(appShell).toContain("event.key === 'Escape'")
+    expect(appShell).toContain('searchTriggerRef.current?.focus()')
   })
 })

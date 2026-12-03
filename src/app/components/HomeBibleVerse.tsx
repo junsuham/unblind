@@ -42,14 +42,14 @@ export function HomeBibleVerse() {
   }, [])
 
   return (
-    <section data-home-section="verse" className="mb-4" aria-label="오늘의 말씀">
-      <p className="mb-1.5 px-1 text-[12px] font-bold tracking-[0.04em] text-[var(--ub-text-on-brand-tertiary)]">오늘의 말씀</p>
-      <div className="ub-liquid-card min-h-[76px] px-4 py-3.5 text-[var(--ub-text-primary)]">
+    <section data-home-section="verse" className="mb-4" aria-labelledby="home-verse-title">
+      <h2 id="home-verse-title" className="mb-2 px-1 text-[0.9375rem] font-semibold leading-[1.35] text-[var(--ub-text-on-brand-primary)]">오늘의 말씀</h2>
+      <div className="ub-reading-surface min-h-[76px] rounded-[20px] px-4 py-3.5 text-[var(--ub-text-primary)]">
         {verse ? (
-          <>
-            <p className="line-clamp-3 text-[15px] font-semibold leading-[22px]">“{verse.text}”</p>
-            <p className="mt-1.5 text-right text-[12px] font-medium text-[var(--ub-text-secondary)]">{verse.reference}</p>
-          </>
+          <figure className="border-s-2 border-[var(--ub-color-brand)] ps-3">
+            <blockquote className="text-base leading-[1.6] wrap-anywhere">“{verse.text}”</blockquote>
+            <figcaption className="mt-1.5 text-right text-[0.8125rem] font-medium leading-[1.4] text-[var(--ub-text-secondary)]">{verse.reference}</figcaption>
+          </figure>
         ) : (
           <div className="h-[44px] animate-pulse rounded-[10px] bg-[var(--ub-surface-muted)]" aria-hidden />
         )}

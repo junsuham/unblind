@@ -118,7 +118,7 @@ export default function SupportRequestForm() {
       <button
         type="submit"
         disabled={status === 'submitting'}
-        className="min-h-12 w-full rounded-[14px] bg-[var(--ub-color-brand)] px-4 text-[16px] font-bold text-white disabled:cursor-wait disabled:opacity-60"
+        className="ub-button-primary min-h-12 w-full rounded-[14px] px-4 text-[1rem] font-bold disabled:cursor-wait disabled:opacity-60"
       >
         {status === 'submitting' ? '접수 중…' : '문의 접수'}
       </button>

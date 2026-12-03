@@ -40,7 +40,7 @@ export default function SupportPage() {
 
         <GlassCard>
           <h2 className="text-[17px] font-bold">정책과 문의</h2>
-          <div className="mt-3 flex flex-col gap-3 text-[14px] font-semibold text-[var(--ub-color-brand)]">
+          <div className="mt-3 flex flex-col gap-3 text-[0.875rem] font-semibold text-[var(--ub-color-brand-label)]">
             <Link href="/policies/privacy">개인정보처리방침</Link>
             <Link href="/policies/terms">이용약관</Link>
             <Link href="/policies/community">커뮤니티 운영정책</Link>
