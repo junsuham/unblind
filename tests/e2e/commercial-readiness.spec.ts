@@ -127,4 +127,23 @@ test.describe('상용화 필수 공개 화면', () => {
     await page.keyboard.press('Enter')
     await expect(page.locator('#ub-main-content')).toBeFocused()
   })
+
+  test('상단과 빠른 검색에 블러 없이 단색 배경을 쓴다', async ({ page }) => {
+    await page.goto('/support')
+    await expect(page.locator('.ub-launch-splash')).toHaveCount(0)
+    const header = page.locator('.ub-logo-surface')
+    await page.getByRole('button', { name: '게시글 검색', exact: true }).click()
+    const search = header.locator('.ub-search-control')
+
+    for (const [colorScheme, background] of [
+      ['light', 'rgb(255, 253, 250)'],
+      ['dark', 'rgb(36, 32, 30)'],
+    ] as const) {
+      await page.emulateMedia({ colorScheme })
+      await expect(header).toHaveCSS('background-color', 'rgb(228, 83, 48)')
+      await expect(header).toHaveCSS('backdrop-filter', 'none')
+      await expect(search).toHaveCSS('background-color', background)
+      await expect(search).toHaveCSS('backdrop-filter', 'none')
+    }
+  })
 })

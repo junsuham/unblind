@@ -130,7 +130,7 @@ function TopLogoBar({
           }}
           className="ub-top-search mx-auto max-w-[430px] pb-3"
         >
-          <div className="ub-search-control ub-liquid-inset flex min-h-[46px] min-w-0 items-center gap-2 rounded-full border border-[var(--ub-control-border)] pl-3 pr-1 text-[var(--ub-text-primary)]">
+          <div className="ub-search-control flex min-h-[46px] min-w-0 items-center gap-2 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-reading)] pl-3 pr-1 text-[var(--ub-text-primary)]">
             <SystemIcon name="search" size={18} className="hidden shrink-0 text-[var(--ub-text-tertiary)] min-[360px]:block" />
             <input
               ref={searchInputRef}
@@ -160,7 +160,7 @@ export function AppShell({
   topTrailing,
 }: AppShellProps) {
   return (
-    <div className="ub-app-frame">
+    <div className={showTopLogo ? 'ub-app-frame ub-app-frame--brand-top' : 'ub-app-frame'}>
       {showTopLogo && <a href="#ub-main-content" className="ub-skip-link">본문 바로가기</a>}
       <main
         className={`ub-app-scroll ub-app-surface overflow-x-hidden px-4 pt-[calc(18px+env(safe-area-inset-top))] text-[var(--ub-text-on-brand-primary)] ${

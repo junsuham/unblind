@@ -394,7 +394,7 @@ export default function NewPostForm({
         onSubmit={handleSubmit}
         className="ub-writer mx-auto min-h-[100dvh] max-w-[430px]"
       >
-        <header className="sticky top-0 z-30 border-b border-[var(--ub-editor-line)] bg-[var(--ub-editor-chrome)] pt-[env(safe-area-inset-top)] shadow-[var(--ub-shadow-soft)] backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-[var(--ub-editor-line)] bg-[var(--ub-surface-reading)] pt-[env(safe-area-inset-top)] shadow-[var(--ub-shadow-soft)]">
           <div className="flex min-h-[56px] items-center justify-between px-4">
             <button
               type="button"
