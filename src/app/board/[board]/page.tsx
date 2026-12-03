@@ -52,6 +52,13 @@ const prayerFilters: Array<{ value: PrayerFilter; label: string }> = [
   { value: 'grateful', label: '감사' },
 ]
 
+const sortOptions = [
+  { value: 'latest', label: '최신순' },
+  { value: 'popular', label: '인기순' },
+] as const
+
+const readingAction = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--ub-control-border)] bg-[var(--ub-surface-reading)] px-4 py-2 text-sm font-semibold text-[var(--ub-color-brand-label)] active:bg-[var(--ub-surface-pressed)]'
+
 function isPrayerFilter(value: unknown): value is PrayerFilter {
   return prayerFilters.some((filter) => filter.value === value)
 }
@@ -142,6 +149,16 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
     Array.isArray(engagementRows) ? engagementRows as PostEngagement[] : null
   )
   const hasNextPage = rangeStart + pageSize < (count ?? 0)
+  const listTitle = sort === 'popular' ? '인기 글' : '최신 글'
+  const canStartStory = page === 1 && prayerFilter === 'all' && (board === 'faith' || board === 'daily')
+  const retryBoard = (
+    <form action={`/board/${board}`} method="get" className="mt-3">
+      <input type="hidden" name="sort" value={sort} />
+      {page > 1 && <input type="hidden" name="page" value={page} />}
+      {prayerFilter !== 'all' && <input type="hidden" name="stage" value={prayerFilter} />}
+      <button type="submit" className={readingAction}>게시글 다시 불러오기</button>
+    </form>
+  )
 
   const activeTab =
     board === 'prayer' ||
@@ -155,7 +172,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
       {board === 'prayer' && (
         <Link
           href="/pray"
-          className="ub-liquid-card mb-4 flex min-h-[106px] items-center gap-3 overflow-hidden rounded-[18px] p-2.5 active:bg-[var(--ub-surface-pressed)]"
+          className="ub-reading-surface mb-4 flex min-h-[106px] items-center gap-3 rounded-[18px] p-2.5 active:bg-[var(--ub-surface-pressed)]"
         >
           <span className="relative h-[86px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-[#c49068]">
             <Image
@@ -168,178 +185,177 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
             />
           </span>
           <span className="min-w-0 flex-1">
-            <strong className="block text-[14px] text-[var(--ub-text-primary)]">골고다 언덕</strong>
-            <span className="mt-0.5 block text-[11px] leading-[16px] text-[var(--ub-text-secondary)]">
+            <strong className="block break-words text-base text-[var(--ub-text-primary)]">골고다 언덕</strong>
+            <span className="mt-0.5 block break-words text-sm leading-snug text-[var(--ub-text-secondary)]">
               골고다 언덕을 올라 예배당에서 기도해요
             </span>
-            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ub-color-brand)]">들어가기 <span aria-hidden>→</span></span>
+            <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[var(--ub-color-brand-label)]">들어가기 <span aria-hidden>→</span></span>
           </span>
         </Link>
       )}
-      <nav aria-label="게시글 정렬" className="ub-liquid-inset mb-4 ml-auto grid w-fit grid-cols-2 rounded-[14px] p-1">
-        <Link
-          href={getBoardHref(board, { sort: 'latest', stage: prayerFilter })}
-          aria-current={sort === 'latest' ? 'page' : undefined}
-          className={`flex min-h-11 items-center rounded-[11px] px-4 text-[13px] font-semibold ${sort === 'latest' ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm' : 'text-[var(--ub-text-secondary)]'}`}
-        >
-          최신순
-        </Link>
-        <Link
-          href={getBoardHref(board, { sort: 'popular', stage: prayerFilter })}
-          aria-current={sort === 'popular' ? 'page' : undefined}
-          className={`flex min-h-11 items-center rounded-[11px] px-4 text-[13px] font-semibold ${sort === 'popular' ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm' : 'text-[var(--ub-text-secondary)]'}`}
-        >
-          인기순
-        </Link>
-      </nav>
 
-      {board === 'prayer' && (
-        <nav
-          aria-label="기도여정 필터"
-          className="mb-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {prayerFilters.map((filter) => {
-            const active = prayerFilter === filter.value
-            return (
-              <Link
-                key={filter.value}
-                href={getBoardHref(board, { sort, stage: filter.value })}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-[12px] font-bold ${
-                  active
-                    ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm'
-                    : 'ub-liquid-inset text-[var(--ub-text-secondary)]'
-                }`}
-              >
-                {filter.label}
-              </Link>
-            )
-          })}
-        </nav>
-      )}
+      <section aria-labelledby="board-posts-title">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="board-posts-title" className="px-1 text-lg leading-snug font-bold text-[var(--ub-text-on-brand-primary)]">
+            {listTitle}
+          </h2>
+          <nav aria-label="게시글 정렬" className="ub-liquid-inset flex max-w-full flex-wrap gap-1 rounded-[14px] p-1">
+            {sortOptions.map(({ value, label }) => {
+              const active = sort === value
+              return (
+                <Link
+                  key={value}
+                  href={getBoardHref(board, { sort: value, stage: prayerFilter })}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-[11px] px-3 py-1.5 text-sm font-semibold ${active ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm' : 'text-[var(--ub-text-secondary)] active:bg-[var(--ub-surface-pressed)]'}`}
+                >
+                  {active && <SystemIcon name="check" size={15} className="shrink-0" />}
+                  {label}
+                </Link>
+              )
+            })}
+          </nav>
+        </header>
 
-      {error && (
-        <div className="mb-5">
-          <NoticeCard title="글을 불러오지 못했습니다" tone="danger">
-            <p>연결을 확인한 뒤 다시 시도해주세요.</p>
-          </NoticeCard>
-        </div>
-      )}
+        {board === 'prayer' && (
+          <nav
+            aria-label="기도여정 필터"
+            className="mb-4 flex flex-wrap gap-2"
+          >
+            {prayerFilters.map((filter) => {
+              const active = prayerFilter === filter.value
+              return (
+                <Link
+                  key={filter.value}
+                  href={getBoardHref(board, { sort, stage: filter.value })}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                    active
+                      ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm'
+                      : 'ub-liquid-inset text-[var(--ub-text-secondary)] active:bg-[var(--ub-surface-pressed)]'
+                  }`}
+                >
+                  {active && <SystemIcon name="check" size={15} className="shrink-0" />}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{filter.label}</span>
+                </Link>
+              )
+            })}
+          </nav>
+        )}
 
-      {engagementError && (
-        <div className="mb-5">
-          <NoticeCard title="반응 수를 불러오지 못했습니다" tone="danger">
-            잠시 후 다시 확인해주세요.
-          </NoticeCard>
-        </div>
-      )}
+        {error && (
+          <div className="mb-5">
+            <NoticeCard title="글을 불러오지 못했습니다" tone="danger">
+              <p role="alert">연결 상태를 확인하고 다시 시도해 주세요.</p>
+              {retryBoard}
+            </NoticeCard>
+          </div>
+        )}
 
-      <section>
-        <p className="mb-2 px-1 text-[12px] font-semibold text-[var(--ub-text-tertiary)]">
-          {board === 'prayer'
-            ? prayerFilters.find((filter) => filter.value === prayerFilter)?.label
-            : '최근 글'}
-        </p>
+        {engagementError && (
+          <div className="mb-5">
+            <NoticeCard title="반응 수를 불러오지 못했습니다" tone="danger">
+              <p>게시글은 볼 수 있어요. 좋아요·기도·댓글 수를 다시 불러올 수 있습니다.</p>
+              {retryBoard}
+            </NoticeCard>
+          </div>
+        )}
 
-        <div className="ub-liquid-card overflow-hidden rounded-[20px]">
-          {visiblePosts.map((post) => {
-            const postBoard = getBoardPresentation(post.board)
-            const engagement = engagementByPost.get(post.id)
-            const commentCount = engagement?.comment_count ?? 0
-            const likeCount = engagement?.empathize_count ?? 0
-            const prayCount = engagement?.pray_count ?? 0
-            const preview =
-              post.content.length > 100
-                ? `${post.content.slice(0, 100)}…`
-                : post.content
-            const isUrgent = isUrgentPrayerPost(post.board, post.tags)
+        {visiblePosts.length > 0 && (
+          <ul role="list" className="ub-reading-surface divide-y divide-[var(--ub-separator)] rounded-[20px]">
+            {visiblePosts.map((post) => {
+              const postBoard = getBoardPresentation(post.board)
+              const engagement = engagementByPost.get(post.id)
+              const commentCount = engagement?.comment_count ?? 0
+              const likeCount = engagement?.empathize_count ?? 0
+              const prayCount = engagement?.pray_count ?? 0
+              const preview =
+                post.content.length > 100
+                  ? `${post.content.slice(0, 100)}…`
+                  : post.content
+              const isUrgent = isUrgentPrayerPost(post.board, post.tags)
 
-            return (
-              <Link
-                key={post.id}
-                href={`/post/${post.id}`}
-                className="block border-b border-[var(--ub-separator)] px-4 py-4 last:border-b-0 active:bg-[var(--ub-surface-pressed)]"
-              >
-                <div className="mb-2 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--ub-text-tertiary)]">
-                  <Emoji3D name={postBoard.icon} size={18} />
-                  <span className="font-semibold text-[var(--ub-text-secondary)]">{postBoard.name}</span>
-                  <span>·</span>
-                  <time dateTime={post.created_at}>{formatRelativeTime(post.created_at)}</time>
-                  <span>·</span>
-                  <span className="truncate">{getAnonymousId(post.id, post.author_user_id)}</span>
-                  {post.board === 'prayer' && isPrayerStage(post.prayer_stage) && (
-                    <span className="ml-auto shrink-0 rounded-full bg-[var(--ub-surface-brand-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--ub-color-brand)]">
-                      {prayerStageLabels[post.prayer_stage]}
-                    </span>
-                  )}
-                </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  {isUrgent && <UrgentPrayerBadge compact />}
-                  <h2 className="min-w-0 truncate text-[16px] font-semibold leading-[22px] text-[var(--ub-text-primary)]">{post.title}</h2>
-                </div>
-                <p className="mt-1 line-clamp-2 text-[13px] leading-[19px] text-[var(--ub-text-secondary)]">
-                  {preview}
-                </p>
-
-                <div className="mt-3 flex items-center gap-3 text-[12px] text-[var(--ub-text-tertiary)]">
-                  <span
-                    className="inline-flex items-center gap-1"
-                    aria-label={`조회수 ${post.view_count ?? 0}`}
+              return (
+                <li key={post.id} className="first:rounded-t-[20px] last:rounded-b-[20px]">
+                  <Link
+                    href={`/post/${post.id}`}
+                    className="block rounded-[inherit] px-4 py-4 focus-visible:-outline-offset-2 active:bg-[var(--ub-surface-pressed)]"
                   >
-                    <SystemIcon name="eye" size={15} />
-                    {(post.view_count ?? 0).toLocaleString('ko-KR')}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1"
-                    aria-label={`좋아요 ${likeCount}`}
-                  >
-                    <SystemIcon name="heart" size={14} />
-                    {likeCount}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1"
-                    aria-label={`기도 ${prayCount}`}
-                  >
-                    <Emoji3D name="prayer" size={17} />
-                    {prayCount}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1"
-                    aria-label={`댓글 ${commentCount}`}
-                  >
-                    <SystemIcon name="message" size={14} />
-                    {commentCount}
-                  </span>
-                </div>
-              </Link>
-            )
-          })}
+                    <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug text-[var(--ub-text-secondary)]">
+                      <Emoji3D name={postBoard.icon} size={18} />
+                      <span className="font-semibold">{postBoard.name}</span>
+                      <span aria-hidden>·</span>
+                      <time dateTime={post.created_at}>{formatRelativeTime(post.created_at)}</time>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{getAnonymousId(post.id, post.author_user_id)}</span>
+                      {post.board === 'prayer' && isPrayerStage(post.prayer_stage) && (
+                        <span className="rounded-full bg-[var(--ub-surface-brand-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ub-color-brand-label)]">
+                          {prayerStageLabels[post.prayer_stage]}
+                        </span>
+                      )}
+                    </div>
+                    {isUrgent && <div className="mb-1.5"><UrgentPrayerBadge compact /></div>}
+                    <h3 className="text-base leading-snug font-semibold text-[var(--ub-text-primary)] [overflow-wrap:anywhere]">{post.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[var(--ub-text-secondary)] [overflow-wrap:anywhere]">
+                      {preview}
+                    </p>
 
-          {visiblePosts.length === 0 && !error && (
-            <div className="px-4 py-10 text-center">
-              <p className="text-[17px] font-semibold text-[var(--ub-text-primary)]">
-                아직 글이 없습니다
-              </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ub-text-secondary)] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <SystemIcon name="eye" size={15} /><span className="sr-only">조회수 </span>{(post.view_count ?? 0).toLocaleString('ko-KR')}
+                      </span>
+                      {!engagementError && <>
+                        <span className="inline-flex items-center gap-1">
+                          <SystemIcon name="heart" size={14} /><span className="sr-only">좋아요 </span>{likeCount}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Emoji3D name="prayer" size={17} /><span className="sr-only">기도 </span>{prayCount}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <SystemIcon name="message" size={14} /><span className="sr-only">댓글 </span>{commentCount}
+                        </span>
+                      </>}
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
 
-              <p className="mt-2 text-[15px] leading-[21px] text-[var(--ub-text-secondary)]">
-                첫 번째 고민이나 기도 제목을 조용히 나눠보세요.
-              </p>
+        {visiblePosts.length === 0 && !error && (
+          <div className="ub-reading-surface rounded-[20px] px-5 py-8 text-center">
+            <h3 className="text-base font-semibold text-[var(--ub-text-primary)]">
+              {prayerFilter !== 'all'
+                ? '선택한 조건에 맞는 글이 없어요'
+                : page > 1 ? '이 페이지에 표시할 글이 없어요' : '아직 표시할 글이 없어요'}
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--ub-text-secondary)]">
+              {page > 1 || prayerFilter !== 'all'
+                ? '첫 페이지로 돌아가거나 다른 조건으로 글을 찾아보세요.'
+                : canStartStory ? '첫 이야기를 익명으로 나눠보세요.' : '언블라인드에서 함께 나눌 이야기를 찾아보세요.'}
+            </p>
+            <Link
+              href={page > 1 || prayerFilter !== 'all'
+                ? getBoardHref(board, { sort, stage: 'all' })
+                : canStartStory ? `/post/new?board=${board}` : '/'}
+              className={`${readingAction} mt-4`}
+            >
+              {prayerFilter !== 'all' ? '전체 글 보기' : page > 1 ? '첫 페이지로' : canStartStory ? '첫 이야기 쓰기' : '홈 둘러보기'}
+            </Link>
+          </div>
+        )}
 
-            </div>
-          )}
-        </div>
-
-        <p className="mt-3 px-1 text-[12px] leading-[18px] text-[var(--ub-text-tertiary)]">
+        <p className="mt-3 px-1 text-xs leading-relaxed text-[var(--ub-text-on-brand-secondary)]">
           작성자 정보는 다른 사용자에게 공개되지 않습니다.
         </p>
       </section>
 
       {(page > 1 || hasNextPage) && (
-        <nav aria-label="게시글 페이지" className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <nav aria-label="게시글 페이지" className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {page > 1 ? (
             <Link href={getBoardHref(board, { sort, page: page - 1, stage: prayerFilter })} className="ub-liquid-inset flex min-h-11 items-center justify-center rounded-[14px] px-3 text-[13px] font-semibold text-[var(--ub-text-primary)]">이전</Link>
           ) : <span />}
-          <span className="px-2 text-[12px] font-semibold text-[var(--ub-text-on-brand-tertiary)]">{page}페이지</span>
+          <span className="px-2 text-xs font-semibold text-[var(--ub-text-on-brand-secondary)]">{page}페이지</span>
           {hasNextPage ? (
             <Link href={getBoardHref(board, { sort, page: page + 1, stage: prayerFilter })} className="ub-liquid-inset flex min-h-11 items-center justify-center rounded-[14px] px-3 text-[13px] font-semibold text-[var(--ub-text-primary)]">다음</Link>
           ) : <span />}

@@ -123,7 +123,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
 
   return (
     <>
-      <section className="ub-liquid-card mb-4 p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
+      <section className="ub-reading-surface mb-4 p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
         <FaithAvatar key={storageScope} mood={checkin?.mood ?? mood} weather={checkin?.faith_weather ?? weather} storageScope={storageScope} characterName={characterName} />
         <div aria-busy={loading}>
           {loading ? (
@@ -188,7 +188,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                   aria-busy={saving}
                   onClick={saveCheckin}
                   disabled={!mood || !weather || saving}
-                  className="grid min-h-11 min-w-0 place-items-center rounded-[11px] bg-[var(--ub-color-brand)] text-white focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2 disabled:bg-[var(--ub-surface-muted)] disabled:text-[var(--ub-text-tertiary)]"
+                  className="grid min-h-11 min-w-0 place-items-center rounded-[11px] bg-[var(--ub-color-brand-action)] text-white focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2 disabled:bg-[var(--ub-surface-muted)] disabled:text-[var(--ub-text-tertiary)]"
                 >
                   {saving ? <Emoji3D name="hourglass" size={21} decorative /> : <SystemIcon name="check" size={24} strokeWidth={2.4} />}
                 </button>
@@ -232,8 +232,8 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                   onClick={() => setGuideOpen(false)}
                   className={`flex min-h-12 items-center justify-center rounded-[14px] px-4 text-[14px] font-bold ${
                     index === 0
-                      ? 'bg-[var(--ub-color-brand)] text-white'
-                      : 'bg-[var(--ub-surface-muted)] text-[var(--ub-color-brand)]'
+                      ? 'bg-[var(--ub-color-brand-action)] text-white'
+                      : 'bg-[var(--ub-surface-muted)] text-[var(--ub-color-brand-label)]'
                   }`}
                 >
                   {action.label}
