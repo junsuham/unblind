@@ -15,6 +15,7 @@ const pictograms = {
   mbti: <path d="M12 6C8.6 3.8 5.8 3.8 2.8 4.5v14c3-.7 5.8-.7 9.2 1.5 3.4-2.2 6.2-2.2 9.2-1.5v-14c-3-.7-5.8-.7-9.2 1.5Zm0 0v14m4.6-12v6.5m-2.1-4.3h4.2" />,
   shorts: <><rect x="5.5" y="2.8" width="13" height="18.4" rx="4" /><path d="M10 8.5v7l5.5-3.5Z" fill="currentColor" stroke="none" /></>,
   praise: <path d="M3.2 15v-2.7a8.8 8.8 0 0 1 17.6 0V15M3.2 16.5v-1.7a2.3 2.3 0 0 1 2.3-2.3h2.6v7.3H5.5a2.3 2.3 0 0 1-2.3-2.3Zm17.6 0v-1.7a2.3 2.3 0 0 0-2.3-2.3h-2.6v7.3h2.6a2.3 2.3 0 0 0 2.3-2.3Z" />,
+  racing: <><path d="M5 3v18M5 4c6-3 8 3 14 0v10c-6 3-8-3-14 0M5 9c6-3 8 3 14 0M12 4.8v9.8" /><path d="M2 21h8" /></>,
 } satisfies Record<string, ReactNode>
 
 export type HomeAppKind = keyof typeof pictograms

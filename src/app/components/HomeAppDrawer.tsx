@@ -33,6 +33,9 @@ export function HomeAppDrawer({
         <li>
           <HomePraisePlayer initialTracks={tracks} />
         </li>
+        <li>
+          <HomeAppLink id="home-app-racing-help" href="/bible-racing" label="바이블레이싱" kind="racing" description="큰 화면과 휴대폰으로 즐기는 실시간 썰매 레이스" />
+        </li>
       </ul>
     </section>
   )

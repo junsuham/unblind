@@ -1,0 +1,97 @@
+.frame {
+  min-height: 100svh;
+  max-width: none;
+  padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 0%, #304658, #16232e 370px, #0b151d 800px);
+  color: #f7fafc;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.frame > * { width: min(100%, 1280px); margin-inline: auto; }
+.frame[data-controller] > * { width: min(100%, 31rem); }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 42px; }
+.back { color: #e1e9f1; font-size: .875rem; font-weight: 700; text-decoration: none; }
+.connection { display: flex; align-items: center; gap: 7px; color: #dce6ee; font-size: .75rem; }
+.connection i, .dot { display: inline-block; border-radius: 50%; flex: 0 0 10px; width: 10px; height: 10px; background: var(--racer, #ffd288); }
+.connection[data-online=true] i { background: #88ebad; }
+.connection small { color: #bdcfdd; font-variant-numeric: tabular-nums; }
+.hero { margin-block: clamp(18px, 3vw, 34px); }
+.hero h1 { margin: 3px 0 5px; line-height: 1.1; font-size: clamp(1.9rem, 5.2vw, 3.1rem); font-weight: 800; }
+.hero p, .card p { margin-block: 6px 12px; color: #d8e5ee; }
+.hero .kicker, .card .kicker { margin: 0; color: #ffbd92; font-size: .72rem; font-weight: 800; letter-spacing: .13em; }
+.card { min-width: 0; border: 1px solid #4d6374; border-radius: 20px; padding: clamp(14px, 3vw, 23px); background: #192a38; }
+.card h2 { margin: 0 0 12px; font-size: clamp(1.2rem, 2.3vw, 1.55rem); line-height: 1.25; font-weight: 750; }
+.card h2 small { margin-inline-start: 5px; color: #bdd2e1; font-size: .84rem; }
+.card .subtle, .subtle { display: block; color: #bfd0dd; font-size: .88rem; }
+.entry { max-width: 40rem; }
+.setup { max-width: 61rem; }
+.setupOptions { display: grid; gap: 16px; margin-block: 18px; }
+.picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.picker legend { margin-block-end: 8px; color: #e9f1f8; font-size: .92rem; font-weight: 750; }
+.lengthChoices, .mapChoices { display: grid; gap: 8px; }
+.lengthChoices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mapChoices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice { position: relative; min-width: 0; }
+.optionInput { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.optionBody {
+  position: relative; display: grid; height: 100%; gap: 3px; padding: 8px 29px 8px 10px;
+  border: 1px solid #526b7c; border-radius: 12px; background: #213747; color: #f6fafc; line-height: 1.25;
+}
+.optionBody strong { font-size: .92rem; }
+.optionBody small { color: #cfdee9; font-size: .79rem; }
+.optionBody::after { content: ''; position: absolute; top: 12px; right: 10px; width: 12px; height: 12px; border: 1px solid #b3c8d6; border-radius: 50%; background: #162632; }
+.optionInput:checked + .optionBody { border-color: #ff9e70; background: #2e3d47; }
+.optionInput:checked + .optionBody::after { border-color: #ffd3af; background: #ff9e70; box-shadow: inset 0 0 0 2px #162632; }
+.optionInput:focus-visible + .optionBody { outline: 2px solid #ffd893; outline-offset: 2px; }
+.mapOption { grid-template-rows: auto auto 1fr; padding: 5px 5px 8px; gap: 4px; }
+.mapOption strong, .mapOption small { padding-inline: 5px; }
+.mapArt { display: block; aspect-ratio: 16 / 9; border-radius: 7px; background: linear-gradient(135deg, #637f88, #304551) center / cover no-repeat; image-rendering: pixelated; }
+.mapOption::after { top: 10px; right: 10px; box-shadow: 0 0 0 2px #182c3a; }
+.courseTag { margin-block: 0 10px; color: #ffceb2; font-size: .85rem; font-weight: 750; }
+.card .courseTag { color: #ffceb2; }
+.lobby, .raceLayout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 12px; align-items: start; }
+.raceLayout { grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); }
+.scene { position: relative; overflow: hidden; border: 1px solid #4d6374; border-radius: 20px; min-width: 0; }
+.sceneLoading { display: grid; min-height: 18rem; place-items: center; background: #213847; }
+.countdown { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; font-weight: 900; font-size: clamp(4rem, 20vw, 11rem); text-shadow: 0 5px 24px #101925, 0 2px 8px #101925; }
+.qr { display: block; width: min(100%, 248px); max-height: 248px; border-radius: 12px; margin-block: 4px 14px; }
+.code { display: block; font-size: clamp(1.7rem, 6vw, 2.75rem); line-height: 1.3; letter-spacing: .14em; font-variant-numeric: tabular-nums; margin-block-end: 12px; }
+.actions, .controls { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 8px; }
+.button, .primary, .control, .textButton {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 44px;
+  padding: 7px 13px; border: 1px solid #617787; border-radius: 10px; background: #23394a; color: #f7fafc;
+  font-size: .9rem; line-height: 1.3; font-weight: 750; text-decoration: none; cursor: pointer;
+}
+.primary { background: #ff9162; color: #251a16; border-color: #ff9162; }
+.button:disabled, .primary:disabled { opacity: .52; cursor: not-allowed; }
+.button[aria-pressed=true] { opacity: 1; border-color: #ffb381; }
+.primary:focus-visible, .button:focus-visible, .control:focus-visible, .textButton:focus-visible, .field input:focus-visible, .back:focus-visible { outline: 2px solid #ffd893; outline-offset: 2px; }
+.textButton { color: #f4d4bc; padding-inline: 6px; border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.roster { display: grid; gap: 8px; padding: 0; margin: 0 0 12px; list-style: none; }
+.roster li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; padding: 7px; border-radius: 9px; background: #203646; }
+.roster li strong { min-width: 0; font-size: .92rem; }
+.place { font-variant-numeric: tabular-nums; color: #ffceb2; text-align: center; min-width: 16px; font-weight: 800; }
+.playerStatus { margin-inline-start: auto; color: #d1e0eb; font-size: .8rem; white-space: nowrap; }
+.progress { display: block; width: 100%; height: 7px; accent-color: var(--racer, #ff9162); }
+.alert { padding: 9px 12px; color: #ffe6d7; background: #4e302e; border: 1px solid #946258; border-radius: 9px; margin-block: 8px; font-size: .9rem; }
+.footer { margin-block: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; color: #dce6ee; font-size: .83rem; }
+.field { display: block; margin-block: 0 12px; color: #dce6ee; font-size: .87rem; font-weight: 700; }
+.field input { display: block; width: 100%; min-height: 45px; background: #101d27; color: #f9fbff; border: 1px solid #617787; border-radius: 9px; margin-block-start: 4px; padding-inline: 10px; font-size: 1rem; }
+.steer { position: relative; min-height: 41px; display: grid; place-items: end center; font-size: .8rem; color: #f2f7fb; margin-top: 7px; }
+.steer::before { content: ''; position: absolute; top: 10px; left: 50%; width: min(245px, 100%); transform: translateX(-50%); height: 6px; border-radius: 8px; background: #3d596b; }
+.needle { position: absolute; top: 4px; left: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: #ff9162; }
+.control { flex: 1 1 0; min-height: clamp(46px, 10svh, 65px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.control[data-held=true] { color: #211914; background: #ffba93; border-color: #ffba93; }
+.settings { color: #cbdbe5; font-size: .84rem; margin: 9px 0; }
+.settings label { display: flex; gap: 8px; align-items: center; margin-block: 5px; }
+@media (max-width: 720px) { .raceLayout, .lobby { grid-template-columns: 1fr; } .mapChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .frame[data-controller] { padding-top: max(4px, env(safe-area-inset-top)); }
+  .frame[data-controller] .hero { margin-block: 3px 7px; }
+  .frame[data-controller] .hero h1 { font-size: 1.45rem; }
+  .frame[data-controller] .hero p { margin-block: 1px; }
+  .frame[data-controller] .header { min-height: 25px; }
+  .frame[data-controller] .card { padding-block: 9px; }
+  .frame[data-controller] .card h2 { margin-block-end: 3px; }
+}

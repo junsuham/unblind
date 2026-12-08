@@ -1,0 +1,20 @@
+# Only the stateful race service runs on Render. The existing Next app stays on Vercel.
+services:
+  - type: web
+    name: unblind-bible-racing
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: npm run racing:server
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: RACING_ALLOWED_ORIGINS
+        value: https://unbd.vercel.app
+      - key: RACING_CAPACITY
+        value: '4'
+      - key: RACING_MAX_ROOMS
+        value: '20'

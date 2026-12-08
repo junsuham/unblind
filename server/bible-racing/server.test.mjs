@@ -1,0 +1,332 @@
+import { once } from 'node:events'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { WebSocket } from 'ws'
+import { createRacingServer } from './server.mjs'
+import { COURSE, getCourse, RACE_MULTIPLIERS } from '../../src/lib/bibleRacing/course.mjs'
+import { makeRacer, rankRacers, stepRacer, STEP_MS } from '../../src/lib/bibleRacing/physics.mjs'
+
+test('fixed simulation can finish and never credits a skipped checkpoint', () => {
+  const racers = [makeRacer(0, 2, 'racing'), makeRacer(1, 2, 'racing')]
+  for (let i = 1; i < 4000; i++) {
+    const now = i * STEP_MS
+    for (const r of racers) {
+      stepRacer(r, { active: true, receivedAt: now, steer: 0, boost: false, brake: false }, now, now)
+    }
+  }
+  assert.ok(racers.every((r) => r.checkpoint === COURSE.checkpoints.length && r.status === 'finished'))
+  assert.ok(racers.every((r) => r.finishMs > 20000 && r.finishMs < 42000))
+  const bad = makeRacer(0, 1, 'racing')
+  bad.s = COURSE.length - .01
+  stepRacer(bad, { active: true, receivedAt: 0, steer: 0, boost: false, brake: false }, 0, STEP_MS)
+  assert.equal(bad.finishMs, null)
+  assert.equal(bad.event, 'fall')
+})
+
+test('each distance has a smooth full-length track and requires its own finish and all gates', () => {
+  for (const multiplier of RACE_MULTIPLIERS) {
+    const course = getCourse(multiplier)
+    assert.equal(course.length, 540 * multiplier)
+    assert.equal(course.checkpoints.length, 4 * multiplier)
+    assert.deepEqual(course.checkpoints.slice(0, 4), COURSE.checkpoints)
+    for (const section of [540, 1080].filter((m) => m < course.length)) {
+      for (const sample of [course.centerAt, course.groundAt, course.halfWidthAt]) {
+        assert.ok(Math.abs(sample(section - .001) - sample(section + .001)) < .02)
+      }
+    }
+    const racers = Array.from({ length: 4 }, (_, i) => makeRacer(i, 4, 'racing'))
+    let tick = 0
+    while (racers.some((r) => r.status === 'racing') && tick++ < 65000 * multiplier / STEP_MS) {
+      const now = tick * STEP_MS
+      for (const r of racers) stepRacer(r, { active: true, receivedAt: now, steer: 0, boost: false, brake: false }, now, now, course)
+    }
+    assert.ok(racers.every((r) => r.status === 'finished' && r.s === course.length && r.checkpoint === 4 * multiplier))
+    assert.ok(racers.every((r) => r.finishMs > 19000 * multiplier))
+
+    const partial = makeRacer(0, 1, 'racing')
+    Object.assign(partial, { s: course.length - .01, checkpoint: course.checkpoints.length - 1 })
+    stepRacer(partial, null, 0, STEP_MS, course)
+    assert.equal(partial.finishMs, null)
+    assert.equal(partial.event, 'fall')
+
+    if (multiplier > 1) {
+      const pastBase = makeRacer(0, 1, 'racing')
+      Object.assign(pastBase, { s: 539.99, checkpoint: 4 })
+      stepRacer(pastBase, null, 0, STEP_MS, course)
+      assert.ok(pastBase.s > 540)
+      assert.equal(pastBase.status, 'racing')
+    }
+  }
+})
+
+test('ties share a rank; stale input neutralizes and brakes; edge fall restores the last gate', () => {
+  const a = makeRacer(0, 1, 'racing')
+  const b = makeRacer(0, 1, 'racing')
+  a.finishMs = b.finishMs = 24001
+  rankRacers([{ slot: 0, racer: a }, { slot: 1, racer: b }])
+  assert.equal(a.rank, 1)
+  assert.equal(b.rank, 1)
+
+  const r = makeRacer(0, 1, 'racing')
+  const input = { active: true, receivedAt: 0, steer: 1, boost: false, brake: false }
+  for (let i = 0; i < 12; i++) stepRacer(r, input, i * STEP_MS, i * STEP_MS)
+  assert.ok(r.x > 0 && r.steer > .7)
+  const before = r.speed
+  for (let i = 60; i < 125; i++) stepRacer(r, input, i * STEP_MS, i * STEP_MS)
+  assert.ok(r.speed < before && r.steer < .01)
+
+  r.s = 130
+  r.checkpoint = 1
+  r.x = 25
+  for (let i = 0; i < 70; i++) stepRacer(r, null, i * STEP_MS, i * STEP_MS)
+  assert.equal(r.event, 'respawn')
+  assert.ok(r.s >= COURSE.checkpoints[0] && r.s < 125)
+})
+
+test('an inside line advances farther at the same speed without skipping gates', () => {
+  const inside = makeRacer(0, 1, 'racing')
+  const outside = makeRacer(0, 1, 'racing')
+  Object.assign(inside, { s: 55, x: -6, speed: 15 })
+  Object.assign(outside, { s: 55, x: 6, speed: 15 })
+  const input = { active: true, receivedAt: 0, steer: 0, boost: false, brake: false }
+  stepRacer(inside, input, 0, STEP_MS)
+  stepRacer(outside, input, 0, STEP_MS)
+  assert.equal(inside.speed, outside.speed)
+  assert.ok(inside.s > outside.s)
+  assert.equal(inside.checkpoint, 0)
+})
+
+test('authoritative pads and manual charge, jump and landing, and collision slowdown', () => {
+  const drive = { active: true, receivedAt: 0, steer: 0, boost: false, brake: false }
+  const [pad] = COURSE.boosts
+  const paced = makeRacer(0, 1, 'racing')
+  Object.assign(paced, { x: pad.x, s: pad.s, speed: 15, boost: 0 })
+  stepRacer(paced, drive, 0, STEP_MS)
+  assert.equal(paced.event, 'boost')
+  assert.equal(paced.boost, 1)
+  const previousSpeed = paced.speed
+  stepRacer(paced, { ...drive, boost: true }, STEP_MS, 2 * STEP_MS)
+  assert.ok(paced.speed > previousSpeed)
+  assert.equal(paced.boost, 0)
+
+  const [jump] = COURSE.jumps
+  const airborne = makeRacer(0, 1, 'racing')
+  Object.assign(airborne, { x: jump.x, s: jump.s - jump.length / 2, speed: 14, checkpoint: 1 })
+  stepRacer(airborne, drive, 0, STEP_MS)
+  assert.equal(airborne.event, 'jump')
+  assert.ok(airborne.height > 0)
+  for (let i = 1; i <= 60; i++) stepRacer(airborne, { ...drive, receivedAt: i * STEP_MS }, i * STEP_MS, (i + 1) * STEP_MS)
+  assert.equal(airborne.event, 'land')
+  assert.equal(airborne.height, 0)
+
+  const [rock] = COURSE.obstacles
+  const collided = makeRacer(0, 1, 'racing')
+  Object.assign(collided, { x: rock.x, s: rock.s - .05, speed: 14 })
+  stepRacer(collided, drive, 0, STEP_MS)
+  assert.equal(collided.event, 'collision')
+  assert.ok(collided.speed < 8 && collided.immunity > .5)
+})
+
+class Peer {
+  constructor(url, origin) {
+    this.ws = new WebSocket(url, origin ? { origin } : undefined)
+    this.items = []
+    this.waiters = new Set()
+    this.ws.on('message', (data) => {
+      const message = JSON.parse(data.toString())
+      this.items.push(message)
+      for (const wake of this.waiters) wake()
+    })
+  }
+  send(type, rest = {}) { this.ws.send(JSON.stringify({ type, ...rest })) }
+  expect(fn, timeout = 1500) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.waiters.delete(poll)
+        reject(new Error('No matching message: ' + JSON.stringify(this.items.slice(-2))))
+      }, timeout)
+      const poll = () => {
+        const i = this.items.findIndex(fn)
+        if (i < 0) return
+        clearTimeout(timer)
+        this.waiters.delete(poll)
+        const item = this.items[i]
+        this.items = this.items.slice(i + 1)
+        resolve(item)
+      }
+      this.waiters.add(poll)
+      poll()
+    })
+  }
+  forState(fn, timeout) { return this.expect((m) => m.type === 'state' && fn(m.room), timeout).then((m) => m.room) }
+  of(type) { return this.expect((m) => m.type === type) }
+}
+
+test('real WS host and phones: lobby errors, countdown, input, finishing, results, rematch and expiry', { timeout: 52_000 }, async (t) => {
+  const origin = 'https://unblind.example'
+  const { server, close } = createRacingServer({ countdownMs: 180, origins: [origin], capacity: 2 })
+  t.after(close)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const url = `ws://127.0.0.1:${server.address().port}/race`
+  const health = await fetch(`http://127.0.0.1:${server.address().port}/health`).then((response) => response.json())
+  assert.equal(health.protocol, 1)
+  const rejected = new WebSocket(url, { origin: 'https://different.example' })
+  const [err] = await once(rejected, 'error')
+  assert.match(err.message, /403/)
+  const open = async () => {
+    const peer = new Peer(url, origin)
+    await once(peer.ws, 'open')
+    return peer
+  }
+  const [host, one, two, extra] = await Promise.all(Array.from({ length: 4 }, open))
+  host.send('create')
+  const { code, token: hostToken } = await host.of('session')
+  assert.match(code, /^[A-Z2-9]{6}$/)
+  const defaultRoom = await host.forState((r) => r.phase === 'lobby')
+  assert.deepEqual([defaultRoom.multiplier, defaultRoom.mapId, defaultRoom.courseLength], [1, 'ararat', 540])
+  host.send('start')
+  assert.equal((await host.of('error')).code, 'need-players')
+  one.send('join', { code: '------', name: '다윗' })
+  assert.equal((await one.of('error')).code, 'invalid-code')
+  one.send('join', { code, name: '다윗' })
+  const oneSession = await one.of('session')
+  assert.notEqual(oneSession.token, hostToken)
+  two.send('join', { code, name: '다윗' })
+  assert.equal((await two.of('error')).code, 'name-taken')
+  two.send('join', { code, name: '룻 선수' })
+  const twoSession = await two.of('session')
+  extra.send('join', { code, name: '세 번째' })
+  assert.equal((await extra.of('error')).code, 'room-full')
+  host.send('start')
+  assert.equal((await host.of('error')).code, 'not-ready')
+  one.send('start')
+  assert.equal((await one.of('error')).code, 'forbidden')
+  one.send('ready', { ready: true })
+  two.send('ready', { ready: true })
+  await host.forState((r) => r.players.length === 2 && r.players.every((p) => p.ready))
+  host.send('start')
+  await host.forState((r) => r.phase === 'countdown')
+  await host.forState((r) => r.phase === 'racing')
+
+  let seq1 = 0
+  let seq2 = 0
+  let resumed
+  const base = performance.now()
+  const sendInterval = setInterval(() => {
+    const time = performance.now() - base
+    const peer = resumed ?? one
+    if (peer.ws.readyState === WebSocket.OPEN) peer.send('input', {
+      seq: ++seq1, steer: time < 700 ? .5 : time < 1200 ? -.5 : 0, boost: time < 200,
+      brake: false, active: true, clientMs: time,
+    })
+    if (two.ws.readyState === WebSocket.OPEN) two.send('input', {
+      seq: ++seq2, steer: 0, boost: false, brake: false, active: true, clientMs: time,
+    })
+  }, 65)
+  t.after(() => clearInterval(sendInterval))
+  const steer = await host.forState((r) => r.players.find((p) => p.id === oneSession.playerId)?.steer > .25)
+  assert.ok(steer.players.some((p) => p.s > 0))
+  const newPeer = await open()
+  newPeer.send('resume', { code, token: oneSession.token })
+  assert.equal((await newPeer.of('session')).playerId, oneSession.playerId)
+  assert.equal((await one.of('closed')).reason, 'replaced')
+  seq1 = 0
+  resumed = newPeer
+  assert.notEqual(twoSession.playerId, oneSession.playerId)
+
+  const results = await host.forState((r) => r.phase === 'results', 42_000)
+  clearInterval(sendInterval)
+  assert.equal(results.players.length, 2)
+  assert.ok(results.players.every((p) => p.status === 'finished' && p.finishMs && p.checkpoint === COURSE.checkpoints.length))
+  host.send('rematch')
+  const next = await host.forState((r) => r.phase === 'lobby' && r.round === 2)
+  assert.ok(next.players.every((p) => !p.ready && p.finishMs === null))
+  host.send('close')
+  assert.equal((await newPeer.of('closed')).reason, 'host-closed')
+  extra.send('join', { code, name: '세 번째' })
+  assert.equal((await extra.of('error')).code, 'room-expired')
+})
+
+test('WS validates room options, publishes the selected extended course, and preserves it on rematch', { timeout: 6500 }, async (t) => {
+  const service = createRacingServer({ countdownMs: 120, raceMs: 220 })
+  t.after(service.close)
+  service.server.listen(0, '127.0.0.1')
+  await once(service.server, 'listening')
+  const url = `ws://127.0.0.1:${service.server.address().port}/race`
+  const open = async () => {
+    const p = new Peer(url)
+    await once(p.ws, 'open')
+    return p
+  }
+  const [host, player1, player2, anotherHost] = await Promise.all([open(), open(), open(), open()])
+  for (const bad of [{ multiplier: 4 }, { multiplier: '2' }, { multiplier: null }, { mapId: 'unknown' }, { mapId: ['ararat'] }, { courseLength: 250 }]) {
+    host.send('create', bad)
+    assert.equal((await host.of('error')).code, 'course-invalid')
+  }
+  anotherHost.send('create', { multiplier: 2, mapId: 'red-sea' })
+  const room2 = await anotherHost.forState((r) => r.phase === 'lobby')
+  assert.deepEqual([room2.multiplier, room2.mapId, room2.courseLength], [2, 'red-sea', 1080])
+
+  host.send('create', { multiplier: 3, mapId: 'sinai' })
+  const { code } = await host.of('session')
+  const selected = [3, 'sinai', 1620]
+  const details = (r) => [r.multiplier, r.mapId, r.courseLength]
+  assert.deepEqual(details(await host.forState((r) => r.phase === 'lobby')), selected)
+  player1.send('join', { code, name: '은혜' })
+  player2.send('join', { code, name: '새싹' })
+  await Promise.all([player1.of('session'), player2.of('session')])
+  assert.deepEqual(details(await player2.forState((r) => r.phase === 'lobby')), selected)
+  player1.send('ready', { ready: true })
+  player2.send('ready', { ready: true })
+  await host.forState((r) => r.players.length === 2 && r.players.every((p) => p.ready))
+  host.send('start')
+  const countdown = await host.forState((r) => r.phase === 'countdown')
+  assert.equal(countdown.endsAt - countdown.startsAt, 660)
+  const results = await host.forState((r) => r.phase === 'results')
+  assert.deepEqual(details(results), selected)
+  host.send('rematch')
+  const next = await host.forState((r) => r.phase === 'lobby' && r.round === 2)
+  assert.deepEqual(details(next), selected)
+})
+
+test('countdown cancels on loss; a nonreturning player is DNF; lost host invalidates room', { timeout: 7000 }, async (t) => {
+  const service = createRacingServer({ countdownMs: 170, raceMs: 1000, playerGraceMs: 160, hostGraceMs: 280 })
+  t.after(service.close)
+  service.server.listen(0, '127.0.0.1')
+  await once(service.server, 'listening')
+  const url = `ws://127.0.0.1:${service.server.address().port}/race`
+  const open = async () => {
+    const peer = new Peer(url)
+    await once(peer.ws, 'open')
+    return peer
+  }
+  const [host, a, dropped] = await Promise.all([open(), open(), open()])
+  host.send('create')
+  const { code } = await host.of('session')
+  a.send('join', { code, name: '아론' })
+  dropped.send('join', { code, name: '수산나' })
+  await a.of('session')
+  const s = await dropped.of('session')
+  a.send('ready', { ready: true })
+  dropped.send('ready', { ready: true })
+  await host.forState((r) => r.players.length === 2 && r.players.every((p) => p.ready))
+  host.send('start')
+  await host.forState((r) => r.phase === 'countdown')
+  dropped.ws.terminate()
+  await host.forState((r) => r.phase === 'lobby' && r.players.some((p) => !p.connected))
+  const b = await open()
+  b.send('resume', { code, token: s.token })
+  assert.equal((await b.of('session')).playerId, s.playerId)
+  b.send('ready', { ready: true })
+  await host.forState((r) => r.players.length === 2 && r.players.every((p) => p.ready))
+  host.send('start')
+  await host.forState((r) => r.phase === 'racing')
+  b.ws.terminate()
+  const results = await host.forState((r) => r.phase === 'results')
+  assert.equal(results.players.find((p) => p.id === s.playerId)?.status, 'dnf')
+  assert.ok(results.players.every((p) => p.finishMs === null))
+  host.ws.terminate()
+  const closed = await a.of('closed')
+  assert.equal(closed.reason, 'host-timeout')
+})

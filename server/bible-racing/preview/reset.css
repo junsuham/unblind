@@ -1,0 +1,4 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #0b151d; color: #f7fafc; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+button, input { font-family: inherit; }

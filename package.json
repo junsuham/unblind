@@ -15,6 +15,8 @@
     "test:run": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium webkit",
+    "racing:server": "node server/bible-racing/server.mjs",
+    "racing:test": "node --test server/bible-racing/server.test.mjs && vitest run tests/bibleRacingSteering.test.ts",
     "test:load": "node scripts/load-smoke.mjs",
     "test:restore": "node scripts/validate-recovery.mjs",
     "builder:open": "open https://builder.io/content",
@@ -28,9 +30,12 @@
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.0",
     "next": "^16.4.6",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "web-push": "^3.6.7"
+    "three": "^0.187.0",
+    "web-push": "^3.6.7",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
@@ -39,6 +44,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",

@@ -1,10 +1,19 @@
+import { isIPv4 } from "node:net";
 import type { NextConfig } from "next";
 
 const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : null;
 
+// The QR uses the Mac's LAN hostname. Opt in to an exact private IPv4 only;
+// do not disable Next's dev-origin guard or allow public/wildcard origins.
+const racingLanHost = process.env.RACING_DEV_HOST?.trim();
+const racingLanAllowed = process.env.NODE_ENV === "development"
+  && racingLanHost && isIPv4(racingLanHost)
+  && /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(racingLanHost);
+
 const nextConfig: NextConfig = {
+  ...(racingLanAllowed ? { allowedDevOrigins: [racingLanHost] } : {}),
   async headers() {
     return [
       {
