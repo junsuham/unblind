@@ -13,7 +13,7 @@ function renderDrawer() {
 }
 
 describe('home app drawer', () => {
-  it('keeps the six navigation shortcuts and the quick praise player', () => {
+  it('keeps the existing shortcuts and places Bible Racing eighth', () => {
     const html = renderDrawer()
 
     expect(html).toContain('언블라인드 앱')
@@ -25,19 +25,21 @@ describe('home app drawer', () => {
       ['/recreation', '모임 KIT'],
       ['/mbti', '성경 MBTI'],
       ['/shorts', '크리스천 쇼츠'],
+      ['/bible-racing', '바이블레이싱'],
     ]) {
       expect(html).toMatch(new RegExp(`<a(?=[^>]*aria-label="${label}")(?=[^>]*href="${path}")`))
     }
 
     expect(html).toMatch(/<button(?=[^>]*aria-label="오늘의 찬양")(?![^>]*disabled)/)
+    expect(html.indexOf('data-app-icon="praise"')).toBeLessThan(html.lastIndexOf('data-app-icon="racing"'))
   })
 
-  it('renders seven uncluttered decorative pictograms on a shared vector grid', () => {
+  it('renders eight decorative pictograms on a shared vector grid', () => {
     const html = renderDrawer()
-    for (const name of ['journey', 'manitto', 'gratitude', 'recreation', 'mbti', 'shorts', 'praise']) {
+    for (const name of ['journey', 'manitto', 'gratitude', 'recreation', 'mbti', 'shorts', 'praise', 'racing']) {
       expect(html).toMatch(new RegExp(`data-app-icon="${name}" aria-hidden="true"><span[^>]*><svg[^>]*viewBox="0 0 24 24"[^>]*stroke="currentColor"[^>]*focusable="false"`))
     }
-    expect(html.match(/<svg/g)).toHaveLength(7)
+    expect(html.match(/<svg/g)).toHaveLength(8)
     expect(html).not.toContain('data-tone=')
     expect(html).not.toContain('<text')
   })
