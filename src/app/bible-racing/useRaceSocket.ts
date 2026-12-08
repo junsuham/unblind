@@ -57,13 +57,14 @@ export function useRaceSocket(role: RaceRole, code = '') {
   const [error, setError] = useState('')
   const [rtt, setRtt] = useState<number | null>(null)
   const socket = useRef<WebSocket | null>(null)
+  const closingSocket = useRef<WebSocket | null>(null)
   const retryNow = useRef<() => void>(() => {})
   const currentSession = useRef<RaceSession | null>(null)
   const tryingResume = useRef(false)
 
   const send = useCallback((message: RaceCommand) => {
     const ws = socket.current
-    if (ws?.readyState !== WebSocket.OPEN || ws.bufferedAmount > 16_384) return false
+    if (ws?.readyState !== WebSocket.OPEN || ws === closingSocket.current || ws.bufferedAmount > 16_384) return false
     ws.send(JSON.stringify(message))
     return true
   }, [])
@@ -136,6 +137,11 @@ export function useRaceSocket(role: RaceRole, code = '') {
           else setError(msg.message)
           tryingResume.current = false
         } else if (msg.type === 'closed') {
+          // The room is closed before the transport close reaches the browser.
+          // Don't accept new commands in that gap, even if readyState is OPEN.
+          closingSocket.current = ws
+          setConnection('offline')
+          setRtt(null)
           tryingResume.current = false
           clearSession(departures[msg.reason] ?? '경기 연결이 종료됐어요.')
         }
@@ -146,6 +152,7 @@ export function useRaceSocket(role: RaceRole, code = '') {
         clearTimeout(openTimer)
         if (disposed || socket.current !== ws) return
         socket.current = null
+        if (closingSocket.current === ws) closingSocket.current = null
         setRtt(null)
         setConnection('offline')
         if (event.code === 4001) {
@@ -177,6 +184,7 @@ export function useRaceSocket(role: RaceRole, code = '') {
       warmup?.abort()
       const closing = socket.current
       socket.current = null
+      closingSocket.current = null
       closing?.close()
     }
   }, [code, key, role, send])
