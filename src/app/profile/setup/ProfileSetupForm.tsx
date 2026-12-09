@@ -3,9 +3,10 @@
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { occupationLabels, type Occupation } from '@/lib/profile'
+import { getMissionRoomGatePath, type MissionRoomReturn } from '@/lib/missionRoomReturn'
 
 type ChurchResult = { id: string; name: string; address: string; roadAddress: string; phone: string; placeUrl: string }
-type Props = { referenceAge: number }
+type Props = { referenceAge: number; next?: MissionRoomReturn }
 const steps = ['연령 확인', '정보 수집 동의', '교회 선택', '가입 요청'] as const
 const cardClass = 'rounded-[var(--ub-radius-xl)] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-card)] p-5 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-card)] backdrop-blur-2xl'
 
@@ -26,7 +27,7 @@ function StepProgress({ current }: { current: number }) {
   )
 }
 
-export default function ProfileSetupForm({ referenceAge }: Props) {
+export default function ProfileSetupForm({ referenceAge, next }: Props) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [consented, setConsented] = useState(false)
@@ -76,7 +77,7 @@ export default function ProfileSetupForm({ referenceAge }: Props) {
     const result = await response.json().catch(() => null)
     setIsSubmitting(false)
     if (!response.ok) return setError(result?.error ?? '가입 요청을 저장하지 못했습니다.')
-    router.push('/pending'); router.refresh()
+    router.push(getMissionRoomGatePath('/pending', next)); router.refresh()
   }
 
   return <div className="space-y-5">

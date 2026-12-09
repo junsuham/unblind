@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import type { Provider } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { getSafeWebAuthReturn } from '@/lib/missionRoomReturn'
 
 type SocialProvider = Extract<Provider, 'google'>
 
@@ -38,11 +39,7 @@ function GoogleIcon() {
 
 export default function LoginPage() {
   const searchParams = useSearchParams()
-  const requestedNext = searchParams.get('next')
-  const safeNext =
-    requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
-      ? requestedNext
-      : '/'
+  const safeNext = getSafeWebAuthReturn(searchParams.get('next'))
   const [pendingProvider, setPendingProvider] =
     useState<SocialProvider | null>(null)
   const [passkeyPending, setPasskeyPending] = useState(false)

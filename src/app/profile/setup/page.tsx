@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { getMissionRoomGatePath, getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import { getVerifiedSocialAge } from '@/lib/socialAge'
 import ProfileSetupForm from './ProfileSetupForm'
 import {
@@ -14,32 +15,37 @@ export const metadata: Metadata = {
   description: '안전한 커뮤니티 운영을 위해 필요한 가입 정보를 입력합니다.',
 }
 
-export default async function ProfileSetupPage() {
+export default async function ProfileSetupPage({ searchParams }: PageProps<'/profile/setup'>) {
+  const next = getMissionRoomReturn((await searchParams).next)
   const supabase = await createServerSupabase()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
   if (!user?.email) {
-    redirect('/login')
+    redirect(getMissionRoomGatePath('/login', next))
   }
 
   const { data: profile } = await supabase
     .from('user_profiles')
-    .select('completed_at, church_info_consent_at')
+    .select('completed_at, church_info_consent_at, reference_age')
     .eq('user_id', user.id)
     .maybeSingle<{
       completed_at: string | null
       church_info_consent_at: string | null
+      reference_age: number | null
     }>()
 
   if (profile?.completed_at && profile.church_info_consent_at) {
-    redirect('/')
+    // Only return to the room if its existing age/profile gate can advance.
+    if (!next || (profile.reference_age !== null && profile.reference_age >= 20 && profile.reference_age <= 59)) {
+      redirect(next ?? '/')
+    }
   }
 
   const verifiedAge = getVerifiedSocialAge(user)
   if (!verifiedAge) {
-    redirect('/login?error=Google%20계정의%20연령%20확인이%20필요합니다.%20다시%20로그인해주세요.')
+    redirect(getMissionRoomGatePath('/login', next, 'Google 계정의 연령 확인이 필요합니다. 다시 로그인해주세요.'))
   }
 
   return (
@@ -52,6 +58,7 @@ export default async function ProfileSetupPage() {
 
       <ProfileSetupForm
         referenceAge={verifiedAge.referenceAge}
+        next={next}
       />
     </AppShell>
   )

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { requireAllowedUser } from '@/lib/betaAuth'
+import { getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import AgreementForm from './AgreementForm'
 import {
   AppShell,
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
   description: '안전한 익명 나눔을 위한 언블라인드 커뮤니티 약속입니다.',
 }
 
-export default async function OnboardingPage() {
-  const { user, allowedUser } = await requireAllowedUser()
+export default async function OnboardingPage({ searchParams }: PageProps<'/onboarding'>) {
+  const next = getMissionRoomReturn((await searchParams).next)
+  const { user, allowedUser } = await requireAllowedUser(next)
 
   const alreadyAgreed = !!allowedUser.agreed_at
 
@@ -44,7 +46,7 @@ export default async function OnboardingPage() {
         </p>
       </GlassCard>
 
-      <AgreementForm alreadyAgreed={alreadyAgreed} />
+      <AgreementForm alreadyAgreed={alreadyAgreed} next={next} />
     </AppShell>
   )
 }

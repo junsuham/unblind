@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { getMissionRoomGatePath, type MissionRoomReturn } from '@/lib/missionRoomReturn'
 
 type AllowedUser = {
   email: string
@@ -14,7 +15,7 @@ type UserProfileGate = {
   nickname: string
 }
 
-export async function requireAllowedUser() {
+export async function requireAllowedUser(next?: MissionRoomReturn) {
   const supabase = await createServerSupabase()
 
   const {
@@ -23,24 +24,17 @@ export async function requireAllowedUser() {
   } = await supabase.auth.getUser()
 
   if (userError || !user) {
-    redirect('/login')
+    redirect(getMissionRoomGatePath('/login', next))
   }
 
   if (!user.email) {
-    const searchParams = new URLSearchParams({
-      error:
-        'Google 계정에서 이메일을 받지 못했습니다. Google 계정의 이메일 제공 동의를 확인해주세요.',
-    })
-
-    redirect(`/login?${searchParams}`)
+    redirect(getMissionRoomGatePath('/login', next,
+      'Google 계정에서 이메일을 받지 못했습니다. Google 계정의 이메일 제공 동의를 확인해주세요.'))
   }
 
   if (user.app_metadata?.provider !== 'google') {
-    const searchParams = new URLSearchParams({
-      error: '현재는 Google 계정으로만 이용할 수 있습니다. Google로 다시 로그인해주세요.',
-    })
-
-    redirect(`/login?${searchParams}`)
+    redirect(getMissionRoomGatePath('/login', next,
+      '현재는 Google 계정으로만 이용할 수 있습니다. Google로 다시 로그인해주세요.'))
   }
 
   const [{ data: profile }, { data: allowedUser }] = await Promise.all([
@@ -61,11 +55,11 @@ export async function requireAllowedUser() {
     profile.reference_age < 20 ||
     profile.reference_age > 59
   ) {
-    redirect('/profile/setup')
+    redirect(getMissionRoomGatePath('/profile/setup', next))
   }
 
   if (!allowedUser || allowedUser.status !== 'active') {
-    redirect('/pending')
+    redirect(getMissionRoomGatePath('/pending', next))
   }
 
   return {
@@ -76,11 +70,11 @@ export async function requireAllowedUser() {
   }
 }
 
-export async function requireBetaUser() {
-  const result = await requireAllowedUser()
+export async function requireBetaUser(next?: MissionRoomReturn) {
+  const result = await requireAllowedUser(next)
 
   if (!result.allowedUser.agreed_at) {
-    redirect('/onboarding')
+    redirect(getMissionRoomGatePath('/onboarding', next))
   }
 
   return result
