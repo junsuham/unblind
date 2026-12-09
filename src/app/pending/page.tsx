@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { getMissionRoomGatePath, getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import LogoutButton from '@/app/components/LogoutButton'
 import {
   AppShell,
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
   description: '언블라인드 가입 승인 상태를 확인합니다.',
 }
 
-export default async function PendingPage() {
+export default async function PendingPage({ searchParams }: PageProps<'/pending'>) {
+  const next = getMissionRoomReturn((await searchParams).next)
   const supabase = await createServerSupabase()
 
   const {
@@ -24,7 +26,7 @@ export default async function PendingPage() {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login')
+    redirect(getMissionRoomGatePath('/login', next))
   }
 
   const { data: profile } = await supabase
@@ -38,7 +40,7 @@ export default async function PendingPage() {
     }>()
 
   if (!profile?.completed_at || !profile.church_info_consent_at) {
-    redirect('/profile/setup')
+    redirect(getMissionRoomGatePath('/profile/setup', next))
   }
 
   const { data: accessRecord } = user?.email
@@ -98,7 +100,7 @@ export default async function PendingPage() {
 
       <div className="mt-6 flex gap-3">
         <Link
-          href="/"
+          href={next ?? '/'}
           className="flex min-h-[52px] flex-1 items-center justify-center rounded-[16px] bg-[var(--ub-surface-pressed)] px-4 text-[17px] font-semibold text-[var(--ub-color-brand)] active:scale-[0.99]"
         >
           승인 상태 확인

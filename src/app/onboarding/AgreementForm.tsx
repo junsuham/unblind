@@ -4,10 +4,12 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { AGREEMENT_VERSION } from '@/lib/agreement'
+import type { MissionRoomReturn } from '@/lib/missionRoomReturn'
 import { NoticeCard } from '@/app/components/ui/AppShell'
 
 type AgreementFormProps = {
   alreadyAgreed?: boolean
+  next?: MissionRoomReturn
 }
 
 const checks = [
@@ -231,6 +233,7 @@ function CheckAccessory({ checked }: { checked: boolean }) {
 
 export default function AgreementForm({
   alreadyAgreed = false,
+  next,
 }: AgreementFormProps) {
   const router = useRouter()
 
@@ -280,7 +283,7 @@ export default function AgreementForm({
       return
     }
 
-    router.push('/')
+    router.push(next ?? '/')
     router.refresh()
   }
 

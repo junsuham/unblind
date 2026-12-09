@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { getMissionRoomGatePath, getMissionRoomReturn, getSafeWebAuthReturn } from '@/lib/missionRoomReturn'
 import {
   getSafeMobileAuthRedirect,
   MOBILE_AUTH_REDIRECT_COOKIE,
@@ -20,10 +21,8 @@ const emailOtpTypes = new Set<EmailOtpType>([
 ])
 
 function getLoginUrl(requestUrl: URL, message: string) {
-  const loginUrl = new URL('/login', requestUrl.origin)
-  loginUrl.searchParams.set('error', message)
-
-  return loginUrl
+  const next = getMissionRoomReturn(requestUrl.searchParams.get('next'))
+  return new URL(getMissionRoomGatePath('/login', next, message), requestUrl.origin)
 }
 
 export async function GET(request: NextRequest) {
@@ -33,7 +32,7 @@ export async function GET(request: NextRequest) {
   const type = requestUrl.searchParams.get('type')
   const authError = requestUrl.searchParams.get('error')
   const authErrorCode = requestUrl.searchParams.get('error_code')
-  const next = requestUrl.searchParams.get('next') ?? '/'
+  const safeNext = getSafeWebAuthReturn(requestUrl.searchParams.get('next'))
   const mobileRedirect = getSafeMobileAuthRedirect(
     request.cookies.get(MOBILE_AUTH_REDIRECT_COOKIE)?.value
   )
@@ -152,11 +151,6 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(getLoginUrl(requestUrl, message))
       }
     }
-
-    const safeNext =
-      next.startsWith('/') && !next.startsWith('//')
-        ? next
-        : '/'
 
     return NextResponse.redirect(new URL(safeNext, requestUrl.origin))
   } catch (error) {
