@@ -139,7 +139,9 @@ describe('relief brand logo set', () => {
   it('keeps the first-entry wordmark compact and uses one brand orange', () => {
     expect(webLoginSource).toContain('width={150}')
     expect(webLoginSource).toContain('height={33}')
-    expect(webLoginSource).toContain('bg-[#e45330]')
+    expect(webLoginSource).toContain('ub-login-hero')
+    expect(webTokenSource).toContain('--ub-login-background: #e45330;')
+    expect(webGlobalStyles).toContain('background-image: var(--ub-app-background);')
     expect(webLoginSource).not.toContain('maskImage')
     expect(mobileLoginSource).toContain('height: 33')
     expect(mobileLoginSource).toContain('width: 150')

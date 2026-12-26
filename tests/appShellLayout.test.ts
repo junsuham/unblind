@@ -60,12 +60,15 @@ describe('app shell bottom tab bar', () => {
       '{ media: "(prefers-color-scheme: dark)", color: "#100d0c" }',
     )
     expect(manifest).toContain("theme_color: '#e45330'")
-    expect(globalStyles).toContain('--ub-system-background: #f1ece9;')
-    expect(globalStyles).toContain('--ub-system-background: #100d0c;')
-    expect(globalStyles).toContain('--ub-bottom-surface: #f4f0ed;')
-    expect(globalStyles).toContain('--ub-bottom-surface: #1c1c1e;')
+    expect(globalStyles).toContain('--ub-system-background: #e45330;')
+    expect(globalStyles).toContain('--ub-system-background: #120908;')
+    expect(globalStyles).toContain('--ub-bottom-surface: #f5ae93;')
+    expect(globalStyles).toContain('--ub-bottom-surface: #2b120f;')
     expect(globalStyles).toContain(
-      '--ub-tabbar-background: var(--ub-bottom-surface);',
+      '--ub-tabbar-background: rgba(255, 248, 244, 0.9);',
+    )
+    expect(globalStyles).toContain(
+      '--ub-tabbar-background: rgba(24, 15, 13, 0.86);',
     )
     expect(globalStyles).toMatch(
       /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-bottom-surface\);/,

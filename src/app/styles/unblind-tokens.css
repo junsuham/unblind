@@ -9,22 +9,28 @@
 
   /* Surfaces */
   --ub-surface-app: #f4f0ed;
+  /* Soft multi-radial coral gradient shared by the app frame, reading scroll and login hero.
+     The darkest stop (#E45330, luminance ~0.23) is the reference for the on-brand text tokens. */
   --ub-app-background:
-    radial-gradient(circle at 50% 0%, rgba(228, 83, 48, 0.09), transparent 28rem),
-    linear-gradient(180deg, #f8f5f3 0%, #f1ece9 100%);
+    radial-gradient(ellipse 90% 70% at 15% 12%, #FFAB87 0%, rgba(255, 171, 135, 0) 62%),
+    radial-gradient(ellipse 80% 65% at 88% 18%, #F2643D 0%, rgba(242, 100, 61, 0) 60%),
+    radial-gradient(ellipse 85% 75% at 75% 88%, #FFE0CE 0%, rgba(255, 224, 206, 0) 64%),
+    radial-gradient(ellipse 70% 60% at 10% 82%, #E85E3A 0%, rgba(232, 94, 58, 0) 58%),
+    linear-gradient(155deg, #F99672 0%, #E45330 48%, #F4B699 100%);
+  --ub-login-background: #e45330;
   --ub-surface-logo: var(--ub-color-brand);
-  --ub-surface-card: rgba(255, 255, 255, 0.74);
-  --ub-surface-card-strong: rgba(255, 255, 255, 0.88);
+  --ub-surface-card: rgba(255, 251, 248, 0.9);
+  --ub-surface-card-strong: rgba(255, 252, 250, 0.95);
   --ub-surface-reading: #fffdfa;
-  --ub-surface-glass: rgba(255, 255, 255, 0.7);
+  --ub-surface-glass: rgba(255, 251, 248, 0.9);
   --ub-surface-soft: rgba(255, 255, 255, 0.16);
-  --ub-surface-input: rgba(255, 255, 255, 0.86);
+  --ub-surface-input: rgba(255, 255, 255, 0.92);
   --ub-surface-muted: rgba(232, 226, 222, 0.72);
   --ub-surface-pressed: #e5e5ea;
   --ub-surface-brand-soft: #fff1e9;
-  --ub-liquid-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.54) 72%, rgba(255, 243, 238, 0.48));
-  --ub-liquid-fill-strong: linear-gradient(138deg, rgba(255, 255, 255, 0.91), rgba(255, 255, 255, 0.68) 72%, rgba(255, 241, 234, 0.59));
-  --ub-liquid-fill-soft: linear-gradient(138deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.34));
+  --ub-liquid-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.95), rgba(255, 251, 248, 0.9) 72%, rgba(255, 247, 242, 0.88));
+  --ub-liquid-fill-strong: linear-gradient(138deg, rgba(255, 255, 255, 0.98), rgba(255, 252, 250, 0.94) 72%, rgba(255, 248, 243, 0.92));
+  --ub-liquid-fill-soft: linear-gradient(138deg, rgba(255, 253, 251, 0.92), rgba(255, 250, 247, 0.86));
   --ub-liquid-specular: rgba(255, 255, 255, 0.94);
   --ub-liquid-bottom-highlight: rgba(255, 255, 255, 0.48);
   --ub-liquid-sheen: linear-gradient(166deg, rgba(255, 255, 255, 0.34), transparent 38%);
@@ -35,15 +41,19 @@
   --ub-editor-placeholder: rgba(43, 35, 32, 0.48);
   --ub-editor-line: rgba(74, 54, 44, 0.16);
 
-  /* Text on the main app surface. The token name is kept for compatibility. */
-  --ub-text-on-brand-primary: #211713;
-  --ub-text-on-brand-secondary: rgba(33, 23, 19, 0.74);
-  --ub-text-on-brand-tertiary: rgba(33, 23, 19, 0.58);
+  /* Text on the main app surface (the coral gradient). Solid deep inks keep WCAG AA (>=4.5:1)
+     even over the darkest stop (#E45330): primary 5.3:1, secondary 4.8:1, tertiary 4.6:1.
+     The token name is kept for compatibility. */
+  --ub-text-on-brand-primary: #130907;
+  --ub-text-on-brand-secondary: #22120e;
+  --ub-text-on-brand-tertiary: #2a1511;
+  /* Accent text placed directly on the gradient (links, icon buttons): 4.7:1 on #E45330. */
+  --ub-text-on-brand-accent: #2e0f06;
 
   /* Text on cards */
   --ub-text-primary: #000000;
-  --ub-text-secondary: rgba(43, 35, 32, 0.76);
-  --ub-text-tertiary: rgba(43, 35, 32, 0.62);
+  --ub-text-secondary: rgba(43, 35, 32, 0.8);
+  --ub-text-tertiary: rgba(43, 35, 32, 0.7);
 
   /* Lines */
   --ub-separator: rgba(74, 54, 44, 0.14);
@@ -147,9 +157,14 @@
     --ub-color-brand-label: #ff9778;
     --ub-surface-logo: #e45330;
     --ub-surface-app: #140f0d;
+    /* Warm obsidian with ember glows (system dark). Brightest glow is ~#7C2F1C (luminance ~0.06). */
     --ub-app-background:
-      radial-gradient(circle at 50% 0%, rgba(228, 83, 48, 0.18), transparent 32rem),
-      linear-gradient(180deg, #17110f 0%, #100d0c 100%);
+      radial-gradient(ellipse 88% 65% at 18% 10%, rgba(228, 83, 48, 0.48) 0%, rgba(228, 83, 48, 0) 60%),
+      radial-gradient(ellipse 75% 60% at 88% 22%, rgba(168, 48, 22, 0.36) 0%, rgba(168, 48, 22, 0) 58%),
+      radial-gradient(ellipse 85% 70% at 78% 90%, rgba(92, 34, 24, 0.55) 0%, rgba(92, 34, 24, 0) 62%),
+      radial-gradient(ellipse 70% 60% at 12% 85%, rgba(44, 20, 18, 0.72) 0%, rgba(44, 20, 18, 0) 60%),
+      linear-gradient(160deg, #1E0E0B 0%, #120908 52%, #1C0D0B 100%);
+    --ub-login-background: #120908;
     --ub-surface-card: rgba(42, 37, 36, 0.76);
     --ub-surface-card-strong: rgba(37, 33, 32, 0.88);
     --ub-surface-reading: #24201e;
@@ -172,8 +187,9 @@
     --ub-editor-placeholder: rgba(255, 248, 244, 0.45);
     --ub-editor-line: rgba(255, 229, 214, 0.16);
     --ub-text-on-brand-primary: #fff8f4;
-    --ub-text-on-brand-secondary: rgba(255, 248, 244, 0.8);
-    --ub-text-on-brand-tertiary: rgba(255, 248, 244, 0.62);
+    --ub-text-on-brand-secondary: rgba(255, 248, 244, 0.86);
+    --ub-text-on-brand-tertiary: rgba(255, 248, 244, 0.74);
+    --ub-text-on-brand-accent: #ffa98d;
     --ub-text-primary: #f7f7f8;
     --ub-text-secondary: rgba(249, 242, 239, 0.8);
     --ub-text-tertiary: rgba(249, 242, 239, 0.66);
