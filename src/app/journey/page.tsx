@@ -244,7 +244,7 @@ export default async function FaithJourneyPage() {
         <section>
           <div className="mb-2 flex items-center justify-between px-1">
             <h2 className="text-[14px] font-extrabold text-[var(--ub-text-on-brand-primary)]">내 기도여정</h2>
-            <Link href="/board/prayer" className="text-[12px] font-bold text-[var(--ub-color-brand)]">전체 보기</Link>
+            <Link href="/board/prayer" className="text-[12px] font-bold text-[var(--ub-text-on-brand-accent)]">전체 보기</Link>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(prayerStageLabels) as PrayerStage[]).map((stage) => (

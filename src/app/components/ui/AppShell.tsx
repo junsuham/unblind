@@ -287,7 +287,7 @@ export function IosListGroup({ children, title, footer }: IosListGroupProps) {
       </div>
 
       {footer && (
-        <div className="mt-2 px-4 ios-caption text-[var(--ub-text-on-brand-primary)]/80">
+        <div className="mt-2 px-4 ios-caption text-[var(--ub-text-on-brand-secondary)]">
           {footer}
         </div>
       )}

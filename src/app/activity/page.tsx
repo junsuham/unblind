@@ -72,7 +72,7 @@ export default async function ActivityPage() {
               href="/admin"
               aria-label="관리자 센터"
               title="관리자 센터"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--ub-color-brand)] transition-colors active:bg-[var(--ub-surface-pressed)]"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--ub-text-on-brand-accent)] transition-colors active:bg-[var(--ub-surface-pressed)]"
             >
               <SystemIcon name="settings" size={21} />
             </Link>

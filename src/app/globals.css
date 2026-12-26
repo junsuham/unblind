@@ -10,9 +10,9 @@
 
 :root {
   color-scheme: light dark;
-  --ub-system-background: #f1ece9;
-  --ub-bottom-surface: #f4f0ed;
-  --ub-tabbar-background: var(--ub-bottom-surface);
+  --ub-system-background: #e45330;
+  --ub-bottom-surface: #f5ae93;
+  --ub-tabbar-background: rgba(255, 248, 244, 0.9);
 }
 
 html {
@@ -28,9 +28,9 @@ html {
   }
 
   :root {
-    --ub-system-background: #100d0c;
-    --ub-bottom-surface: #1c1c1e;
-    --ub-tabbar-background: var(--ub-bottom-surface);
+    --ub-system-background: #120908;
+    --ub-bottom-surface: #2b120f;
+    --ub-tabbar-background: rgba(24, 15, 13, 0.86);
   }
 }
 
@@ -51,7 +51,19 @@ html:has(.ub-login-hero),
 body:has(.ub-login-hero),
 html.ub-login-active,
 html.ub-login-active body {
-  background: #e45330 !important;
+  background: var(--ub-login-background) !important;
+}
+
+.ub-login-hero {
+  background-color: var(--ub-login-background);
+  background-image: var(--ub-app-background);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ub-login-hero .ub-brand-logo {
+    opacity: 0.94;
+    filter: brightness(0) invert(1);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -798,6 +810,14 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   backdrop-filter: blur(18px) saturate(150%);
 }
 
+@media (prefers-color-scheme: dark) {
+  .ub-on-brand-glass {
+    border-color: rgba(255, 228, 214, 0.3);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.28), 0 10px 24px rgba(0, 0, 0, 0.28);
+  }
+}
+
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   .ub-card,
   .ub-list,
@@ -832,6 +852,12 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
   .ub-on-brand-glass {
     background: #fff4ef;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  .ub-on-brand-glass {
+    background: #2e201c;
   }
 }
 
