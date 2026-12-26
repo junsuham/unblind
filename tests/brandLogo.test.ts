@@ -125,8 +125,10 @@ describe('relief brand logo set', () => {
   })
 
   it('uses each composition in the context where it remains legible', () => {
-    expect(shellSource).toContain('/brand/unblind-monogram-orange-v8.webp')
-    expect(shellSource).not.toContain('/brand/unblind-monogram-flat-v7.png')
+    // Every web header mark is the flat UNBLIND type wordmark; no monogram artwork ships in the web UI.
+    expect(shellSource).not.toContain('unblind-monogram')
+    expect(shellSource).not.toContain('/brand/')
+    expect(shellSource).not.toContain("from 'next/image'")
     // Web UI wordmarks are flat solid type; the relief PNGs stay as source artwork for native only.
     expect(shellSource).not.toContain('/brand/unblind-wordmark-relief-v5.png')
     expect(shellSource).toContain('<UnblindWordmark')
@@ -134,7 +136,10 @@ describe('relief brand logo set', () => {
     expect(webLoginSource).toContain('<UnblindWordmark')
     expect(mobileLoginSource).toContain('unblind-wordmark-relief-v5.png')
     expect(splashSource).toContain('/brand/unblind-slogan-relief-v5.png')
-    expect(adminLayoutSource).toContain('/brand/unblind-monogram-relief-v5.png')
+    expect(adminLayoutSource).not.toContain('unblind-monogram')
+    expect(adminLayoutSource).not.toContain('/brand/')
+    expect(adminLayoutSource).toContain('<UnblindWordmark')
+    expect(webGlobalStyles).not.toContain('unblind-monogram')
     expect(mobileScreenSource).toContain('unblind-monogram-relief-v5.png')
     expect(mobileHomeSource).toContain('unblind-wordmark-relief-v5.png')
   })
@@ -155,28 +160,40 @@ describe('relief brand logo set', () => {
     expect(mobileThemeSource.match(/#E45330/g)?.length).toBeGreaterThanOrEqual(6)
   })
 
-  it('restores the home wordmark and picks the monogram for the header surface', async () => {
+  it('puts the UNBLIND wordmark beside every titled header with a hairline instead of a monogram', async () => {
     expect(webHomeSource).toContain('<AppShell bottomBar={<BottomTabBar active="home" />}>')
-    expect(shellSource).toMatch(/\{title \? \(\s*<Image\s+src="\/brand\/unblind-monogram-orange-v8.webp"[\s\S]*?\) : \(\s*<UnblindWordmark size="bar" \/>\s*\)\}/)
-    expect(adminLayoutSource).toContain('className="ub-admin-brand-mark"')
-    expect(webGlobalStyles).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*\.ub-admin-brand-mark \{[^}]*background: #ffd5b9;[^}]*mask: url\('\/brand\/unblind-monogram-flat-v7.png'\)/)
+    expect(shellSource).toContain('<UnblindWordmark size={title ? \'compact\' : \'bar\'} />')
+    expect(shellSource).toContain('ub-header-divider')
+    expect(shellSource).toContain('ub-header-title')
+    expect(shellSource).not.toContain('ub-logo-surface--monogram')
+    expect(adminLayoutSource).toContain('<UnblindWordmark size="bar" />')
+    expect(adminLayoutSource).toContain('ub-admin-brand-divider')
+    expect(adminLayoutSource).not.toContain('ub-admin-brand-mark')
+    expect(webGlobalStyles).not.toContain('.ub-admin-brand-mark')
+    expect(webGlobalStyles).toContain('.ub-admin-brand-divider')
     expect(webGlobalStyles).not.toContain('.ub-home-brand-mark')
+    expect(webGlobalStyles).toMatch(/\.ub-header-title\s*\{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/)
+    expect(webGlobalStyles).toMatch(/\.ub-header-divider\s*\{[^}]*width: 1px;[^}]*height: 14px;/)
+    // The retired artwork stays in public/brand as source for native builds and older tests.
     const uploaded = sharp(fileURLToPath(new URL('../public/brand/unblind-monogram-orange-v8.webp', import.meta.url)))
     await expect(uploaded.metadata()).resolves.toMatchObject({ format: 'webp', width: 96, height: 96, hasAlpha: true })
     await expect(pngAlphaRange('../public/brand/unblind-monogram-flat-v7.png')).resolves.toEqual({ min: 0, max: 255 })
   })
 
   it('keeps in-app logos subordinate to page content', () => {
-    expect(shellSource).toContain('width={36}')
-    expect(shellSource).toContain('height={36}')
-    expect(shellSource).toContain('size="bar"')
+    expect(shellSource).toContain('size={title ? \'compact\' : \'bar\'}')
+    expect(shellSource).toContain('text-[1rem]')
+    expect(shellSource).toContain('text-[1.0625rem]')
     const barWordmark = webGlobalStyles.match(/\.ub-wordmark--bar\s*\{([\s\S]*?)\}/)?.[1]
     expect(barWordmark).toContain('font-size: 20px;')
+    const compactWordmark = webGlobalStyles.match(/\.ub-wordmark--compact\s*\{([\s\S]*?)\}/)?.[1]
+    expect(compactWordmark).toContain('font-size: 15px;')
     const heroWordmark = webGlobalStyles.match(/\.ub-wordmark--hero\s*\{([\s\S]*?)\}/)?.[1]
     expect(heroWordmark).toContain('font-size: 31px;')
     expect(splashSource).toContain('width={172}')
     expect(splashSource).toContain('height={172}')
-    expect(adminLayoutSource).toContain('width={26}')
+    expect(adminLayoutSource).toContain('<UnblindWordmark size="bar" />')
+    expect(adminLayoutSource).not.toContain('width={26}')
     expect(mobileScreenSource).toContain('height: 48')
     expect(mobileScreenSource).toContain('width: 48')
     expect(mobileHomeSource).toContain('width: 112')

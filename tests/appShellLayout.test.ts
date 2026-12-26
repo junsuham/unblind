@@ -52,19 +52,22 @@ describe('app shell bottom tab bar', () => {
     expect(appShell).toContain('ub-app-tabbar-content ub-app-tabbar-grid')
   })
 
-  it('labels the prayer tab 바이블월드 with a wider column so the five characters never truncate', () => {
-    expect(appShell).toMatch(/key: 'prayer',\s*label: '바이블월드',\s*href: '\/pray',\s*icon: 'prayer'/)
-    expect(appShell).not.toMatch(/key: 'prayer',\s*label: '기도'/)
+  it('labels the prayer tab 기도 with six equal columns and opens the prayer request board', () => {
+    expect(appShell).toMatch(/key: 'prayer',\s*label: '기도',\s*href: '\/board\/prayer',\s*icon: 'prayer'/)
+    expect(appShell).not.toContain('바이블월드')
+    expect(appShell).toContain("const routes = ['/', '/board/prayer', '/board/faith', '/board/daily', '/notifications', '/post/new']")
     const grid = globalStyles.match(/\.ub-app-tabbar-grid\s*\{([\s\S]*?)\}/)?.[1]
     expect(grid).toBeDefined()
-    expect(grid).toContain('grid-template-columns: 0.86fr 1.42fr 0.86fr 0.86fr 0.86fr 0.96fr;')
+    expect(grid).toContain('grid-template-columns: repeat(6, minmax(0, 1fr));')
     expect(grid).toContain('column-gap: 4px;')
     const label = globalStyles.match(/\.ub-app-tabbar-label\s*\{([\s\S]*?)\}/)?.[1]
     expect(label).toContain('white-space: nowrap;')
   })
 
   it('renders the UNBLIND wordmark as flat solid type instead of a filtered relief image', () => {
-    expect(appShell).toContain('<UnblindWordmark size="bar" />')
+    expect(appShell).toContain('<UnblindWordmark size={title ? \'compact\' : \'bar\'} />')
+    expect(appShell).toContain('<UnblindWordmark')
+    expect(appShell).not.toContain('unblind-monogram')
     expect(appShell).not.toContain('/brand/unblind-wordmark-relief-v5.png')
     expect(appShell).toContain("from './UnblindWordmark'")
     expect(loginPage).toContain('<UnblindWordmark size="hero" label="UNBLIND" />')
@@ -77,6 +80,26 @@ describe('app shell bottom tab bar', () => {
     expect(globalStyles).not.toContain('filter: brightness(0) invert(1);')
     expect(globalStyles).not.toContain('.ub-logo-surface .ub-brand-logo')
     expect(globalStyles).toContain('.ub-wordmark--hero')
+    expect(globalStyles).toContain('.ub-wordmark--compact')
+  })
+
+  it('keeps the UNBLIND wordmark and page title apart inside the titled capsule', () => {
+    const titled = globalStyles.match(/\.ub-logo-surface--titled\s*\{([\s\S]*?)\}/)?.[1]
+    expect(titled).toBeDefined()
+    expect(titled).toContain('container: ub-titled-header / inline-size;')
+    expect(globalStyles).not.toContain('.ub-logo-surface--monogram')
+    const divider = globalStyles.match(/\.ub-header-divider\s*\{([\s\S]*?)\}/)?.[1]
+    expect(divider).toBeDefined()
+    expect(divider).toContain('flex: none;')
+    expect(divider).toContain('width: 1px;')
+    expect(divider).toContain('height: 14px;')
+    const title = globalStyles.match(/\.ub-header-title\s*\{([\s\S]*?)\}/)?.[1]
+    expect(title).toBeDefined()
+    expect(title).toContain('min-width: 0;')
+    expect(title).toContain('text-overflow: ellipsis;')
+    expect(title).toContain('white-space: nowrap;')
+    expect(appShell).toContain('className="ub-header-divider"')
+    expect(appShell).toMatch(/\{title && !backHref && <span aria-hidden="true" className="ub-header-divider" \/>\}/)
   })
 
   it('paints the active tab as a roomy coral glass pill instead of squeezing the icon', () => {

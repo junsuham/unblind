@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { SystemIcon, type SystemIconName } from './SystemIcon'
 import { UnblindWordmark } from './UnblindWordmark'
@@ -53,7 +52,7 @@ function TopLogoBar({
 
   return (
     <header
-      className={`ub-logo-surface ub-topbar ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} ${
+      className={`ub-logo-surface ub-topbar ${title ? 'ub-logo-surface--titled' : 'ub-logo-surface--wordmark'} ${
         showSearch && searchOpen ? 'ub-logo-surface--searching' : ''
       } mx-auto mb-4 max-w-[430px]`}
     >
@@ -71,25 +70,20 @@ function TopLogoBar({
             <Link
               href="/"
               aria-label="언블라인드 홈으로 이동"
-              className={`ub-header-brand ${title ? 'w-[44px]' : 'w-[108px]'}`}
+              className={`ub-header-brand ${title ? 'ub-header-brand--titled' : 'w-[108px]'}`}
             >
-              {title ? (
-                <Image
-                  src="/brand/unblind-monogram-orange-v8.webp"
-                  alt=""
-                  width={36}
-                  height={36}
-                  preload
-                  unoptimized
-                  className="block h-9 w-9 object-contain"
-                />
-              ) : (
-                <UnblindWordmark size="bar" />
-              )}
+              <UnblindWordmark size={title ? 'compact' : 'bar'} />
             </Link>
           )}
+          {title && !backHref && <span aria-hidden="true" className="ub-header-divider" />}
           {title && (
-            <h1 className="ub-logo-title min-w-0 py-2 text-[1.375rem] font-extrabold leading-tight tracking-[-0.025em] text-[var(--ub-text-primary)]">{title}</h1>
+            <h1
+              className={`ub-logo-title ub-header-title min-w-0 flex-1 truncate font-bold leading-tight tracking-[-0.02em] text-[var(--ub-text-primary)] ${
+                backHref ? 'text-[1.0625rem]' : 'text-[1rem]'
+              }`}
+            >
+              {title}
+            </h1>
           )}
         </div>
 
@@ -440,8 +434,8 @@ const bottomTabs: {
   },
   {
     key: 'prayer',
-    label: '바이블월드',
-    href: '/pray',
+    label: '기도',
+    href: '/board/prayer',
     icon: 'prayer',
   },
   {
@@ -570,7 +564,7 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
   }, [active])
 
   useEffect(() => {
-    const routes = ['/', '/pray', '/board/faith', '/board/daily', '/notifications', '/post/new']
+    const routes = ['/', '/board/prayer', '/board/faith', '/board/daily', '/notifications', '/post/new']
     const prefetchTimer = window.setTimeout(() => {
       routes.forEach((route) => router.prefetch(route))
     }, 700)

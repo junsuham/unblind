@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import type { Metadata } from 'next'
 import AdminNavigation from './components/AdminNavigation'
 import { AdminIcon } from './components/AdminIcon'
+import { UnblindWordmark } from '@/app/components/ui/UnblindWordmark'
 
 export const metadata: Metadata = {
   title: '관리자 센터 | 언블라인드',
@@ -21,19 +21,13 @@ export default function AdminLayout({
           <Link
             href="/admin"
             aria-label="관리자 센터 홈으로 이동"
-            className="flex min-h-11 items-center gap-2 active:opacity-70"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 active:opacity-70"
           >
-            <span className="ub-admin-brand-mark" aria-hidden="true">
-              <Image
-                src="/brand/unblind-monogram-relief-v5.png"
-                alt=""
-                width={26}
-                height={26}
-                className="ub-brand-logo block h-[26px] w-[26px] object-contain"
-              />
-            </span>
+            <UnblindWordmark size="bar" />
 
-            <span className="text-[17px] font-semibold tracking-[-0.2px] text-[var(--admin-text)]">
+            <span aria-hidden="true" className="ub-admin-brand-divider" />
+
+            <span className="truncate text-[17px] font-semibold tracking-[-0.2px] text-[var(--admin-text)]">
               관리자 센터
             </span>
           </Link>

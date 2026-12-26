@@ -168,7 +168,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
       : undefined
 
   return (
-    <AppShell topTitle={board === 'prayer' ? '🍁 기도의 방' : boardName} bottomBar={<BottomTabBar active={activeTab} />}>
+    <AppShell topTitle={boardName} bottomBar={<BottomTabBar active={activeTab} />}>
       {board === 'prayer' && (
         <Link
           href="/pray"

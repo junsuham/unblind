@@ -1,6 +1,9 @@
 type UnblindWordmarkProps = {
-  /** `bar` sits inside the floating header capsule; `hero` leads the login screen. */
-  size?: 'bar' | 'hero'
+  /**
+   * `bar` sits inside the floating header capsule; `compact` shares the capsule
+   * with a page title; `hero` leads the login screen.
+   */
+  size?: 'bar' | 'compact' | 'hero'
   /** Accessible name. Omit it when a surrounding link already carries its own label. */
   label?: string
   className?: string

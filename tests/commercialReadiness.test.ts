@@ -77,7 +77,10 @@ describe('commercial readiness regression guard', () => {
     expect(prayerRoomPage).not.toContain('<PrayerSession')
     expect(prayerRoomPage).not.toContain('기도 요청 쓰기')
     expect(prayerRoomPage).not.toContain('기도 게시판')
-    expect(appShell).toMatch(/key: 'prayer',\s*label: '바이블월드',\s*href: '\/pray',\s*icon: 'prayer'/)
+    expect(appShell).toMatch(/key: 'prayer',\s*label: '기도',\s*href: '\/board\/prayer',\s*icon: 'prayer'/)
+    // The prayer tab lands on the prayer request board titled 기도 요청; /pray stays as the Golgotha room.
+    expect(board).toContain('<AppShell topTitle={boardName} bottomBar={<BottomTabBar active={activeTab} />}>')
+    expect(board).not.toContain('🍁 기도의 방')
   })
 
   it('does not allow a stale development worker to cache old layouts', () => {
