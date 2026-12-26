@@ -502,19 +502,34 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 @media (display-mode: standalone) {
+  /*
+   * Installed iOS WebKit (iOS 26+, WebKit 301108 / 301994 / 313800) with viewport-fit=cover
+   * and a black-translucent status bar lays the viewport out short by the top safe-area inset
+   * and clips fixed content at that line. Growing the root element to the full large viewport
+   * (100% + top inset) makes WebKit expand the layout viewport itself to the physical screen,
+   * so the fixed frame reaches the home indicator without being clipped. Where the top inset
+   * is 0 (Android, opaque status bar) min() caps the value at 100%, so nothing scrolls.
+   * Browser tabs, desktop and Android keep their existing layout.
+   */
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+
+  /* Same expansion for the app shell, with no extra inset added on body (no double counting). */
+  html:has(.ub-app-frame) {
+    height: auto;
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+
   .ub-app-frame {
     /*
-     * Installed WebKit stops the layout viewport above the home indicator, so fixed
-     * inset: 0 alone ends short of the physical screen edge. Extend the frame to the
-     * full dynamic viewport and keep the same gradient continuous to the very bottom.
-     * Standalone WebKit also counts the bottom safe area twice when positioning fixed
-     * children; the compact inset below subtracts that overlap.
+     * The frame stays anchored to the full-screen viewport edge instead of reaching past it:
+     * a taller frame would be cut off at WebKit's clip line. The capsule keeps a small gap
+     * above the home indicator now that the viewport runs to the bottom of the screen
+     * (34pt on iPhone 15/16 Pro resolves to 20pt).
      */
-    --ub-pwa-bottom-inset: clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px);
+    --ub-pwa-bottom-inset: clamp(10px, calc(env(safe-area-inset-bottom, 0px) - 14px), 20px);
     inset: 0;
-    height: 100dvh;
-    min-height: -webkit-fill-available;
-    min-height: 100lvh;
     grid-template-rows: minmax(0, 1fr);
     background: var(--ub-app-background);
   }
@@ -545,7 +560,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   }
 
   .ub-app-tabbar {
-    bottom: var(--ub-pwa-bottom-inset, clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px));
+    bottom: var(--ub-pwa-bottom-inset, clamp(10px, calc(env(safe-area-inset-bottom, 0px) - 14px), 20px));
   }
 }
 

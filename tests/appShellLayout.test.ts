@@ -151,34 +151,73 @@ describe('app shell bottom tab bar', () => {
   })
 
   it('keeps the floating glass navigation capsule in installed PWA mode', () => {
-    const standaloneFrameRule = globalStyles.match(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame\s*\{([\s\S]*?)\}/,
+    const standaloneBlock = globalStyles.match(
+      /@media \(display-mode: standalone\) \{([\s\S]*?)\n\}/,
+    )?.[1]
+    expect(standaloneBlock).toBeDefined()
+    const standaloneFrameRule = standaloneBlock.match(
+      /\n  \.ub-app-frame \{([\s\S]*?)\n  \}/,
     )?.[1]
     expect(standaloneFrameRule).toBeDefined()
     expect(standaloneFrameRule).toContain('inset: 0;')
-    expect(standaloneFrameRule).toContain('height: 100dvh;')
-    expect(standaloneFrameRule).toContain('min-height: -webkit-fill-available;')
-    expect(standaloneFrameRule).toContain('min-height: 100lvh;')
+    // The frame must never grow past the standalone viewport: iOS clips fixed content at its short edge.
+    expect(standaloneFrameRule).not.toContain('height: 100dvh;')
+    expect(standaloneFrameRule).not.toContain('-webkit-fill-available')
+    expect(standaloneFrameRule).not.toContain('100lvh')
     expect(standaloneFrameRule).toContain('grid-template-rows: minmax(0, 1fr);')
     expect(standaloneFrameRule).toContain('background: var(--ub-app-background);')
     expect(standaloneFrameRule).toContain(
-      '--ub-pwa-bottom-inset: clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px);',
+      '--ub-pwa-bottom-inset: clamp(10px, calc(env(safe-area-inset-bottom, 0px) - 14px), 20px);',
     )
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-scroll\s*\{[\s\S]*?padding-bottom: 0 !important;[\s\S]*?scroll-padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
+    expect(standaloneBlock).toMatch(
+      /\n  \.ub-app-scroll \{[\s\S]*?padding-bottom: 0 !important;[\s\S]*?scroll-padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
     )
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-main--with-tabbar > section\s*\{[\s\S]*?padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
+    expect(standaloneBlock).toMatch(
+      /\n  \.ub-app-main--with-tabbar > section \{[\s\S]*?padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
     )
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-tabbar\s*\{[\s\S]*?bottom: var\(--ub-pwa-bottom-inset, clamp\(6px, calc\(env\(safe-area-inset-bottom, 0px\) - 22px\), 12px\)\);/,
+    expect(standaloneBlock).toMatch(
+      /\n  \.ub-app-tabbar \{[\s\S]*?bottom: var\(--ub-pwa-bottom-inset, clamp\(10px, calc\(env\(safe-area-inset-bottom, 0px\) - 14px\), 20px\)\);/,
     )
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame--brand-top::before\s*\{[\s\S]*?background: linear-gradient\(180deg, var\(--ub-status-veil\) 0%, transparent 100%\);/,
+    expect(standaloneBlock).toMatch(
+      /\n  \.ub-app-frame--brand-top::before \{[\s\S]*?background: linear-gradient\(180deg, var\(--ub-status-veil\) 0%, transparent 100%\);/,
     )
     expect(globalStyles).not.toContain('background: var(--ub-surface-logo);')
     expect(globalStyles).toContain('backdrop-filter: blur(24px) saturate(195%);')
     expect(routeLoading).not.toContain('ub-app-tabbar')
+  })
+
+  it('expands the standalone root element to the full screen instead of stretching the frame', () => {
+    const standaloneBlock = globalStyles.match(
+      /@media \(display-mode: standalone\) \{([\s\S]*?)\n\}/,
+    )?.[1]
+    expect(standaloneBlock).toBeDefined()
+    const rootRule = standaloneBlock.match(/\n  html \{([\s\S]*?)\n  \}/)?.[1]
+    expect(rootRule).toBeDefined()
+    expect(rootRule).toContain(
+      'min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));',
+    )
+    const shellRootRule = standaloneBlock.match(
+      /\n  html:has\(\.ub-app-frame\) \{([\s\S]*?)\n  \}/,
+    )?.[1]
+    expect(shellRootRule).toBeDefined()
+    expect(shellRootRule).toContain('height: auto;')
+    expect(shellRootRule).toContain(
+      'min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));',
+    )
+    // The top inset is added on html only; body keeps a plain 100% so it is never counted twice.
+    const shellRule = globalStyles.match(
+      /html:has\(\.ub-app-frame\),\nbody:has\(\.ub-app-frame\) \{([\s\S]*?)\n\}/,
+    )?.[1]
+    expect(shellRule).toBeDefined()
+    expect(shellRule).toContain('height: 100%;')
+    expect(shellRule).toContain('min-height: 100%;')
+    expect(shellRule).not.toContain('safe-area-inset-top')
+    // Browser tabs and desktop keep the plain 100% root height.
+    const baseHtml = globalStyles.match(/^html \{([\s\S]*?)\n\}/m)?.[1]
+    expect(baseHtml).toBeDefined()
+    expect(baseHtml).toContain('min-height: 100%;')
+    expect(baseHtml).not.toContain('100lvh')
+    expect(globalStyles).not.toMatch(/^html \{[^}]*100lvh/m)
   })
 
   it('gives home the same tab spacing and standalone inset as the other tabs', () => {
