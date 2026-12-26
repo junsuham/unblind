@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import {
@@ -294,6 +295,12 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
           <li aria-current={completed ? 'step' : undefined}>③ 비밀 결과</li>
         </ol>}
       </section>
+
+      {completed && (
+        <Link href={`/manitto/maker/${code}/check`} className={styles.checkLink}>
+          <SystemIcon name="check" size={16} /> 이름으로 마니또·미션 확인하기
+        </Link>
+      )}
 
       {(notice || error) && <div className={styles.feedback}>
         {notice && <p role="status">{notice}</p>}

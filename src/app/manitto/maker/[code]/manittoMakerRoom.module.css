@@ -84,6 +84,24 @@
 }
 .loading { color: var(--ub-text-on-brand-secondary); }
 
+.checkLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--ub-color-brand-rgb), 0.35);
+  border-radius: 16px;
+  background: var(--ub-surface-card-strong);
+  color: var(--ub-color-brand-label);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  word-break: keep-all;
+}
+.checkLink:focus-visible { outline: 2px solid var(--ub-focus-ring); outline-offset: 2px; }
+
 .primary,
 .secondary {
   min-height: 44px;
