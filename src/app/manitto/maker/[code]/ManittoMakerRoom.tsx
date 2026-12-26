@@ -212,6 +212,19 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
     })
   }
 
+  async function prepareReinvite(person: RosterPerson) {
+    if (!window.confirm(`${person.name}님의 기존 확인 링크가 무효화되고 새 1회용 개인 초대 링크가 발급됩니다. 기기를 바꿨거나 링크를 잃어버렸을 때만 재발급해 주세요. 진행할까요?`)) return
+    setShareDetails(null)
+    await act({ action: 'reinvite', participantId: person.id }, (result) => {
+      if (!isManittoMakerToken(result.inviteToken)) throw new Error('개인 초대를 만들지 못했어요.')
+      setShareDetails({
+        title: `${person.name}님의 기도 마니또 재발급 초대`,
+        url: `${window.location.origin}${roomPath}#invite=${result.inviteToken}`,
+        purpose: 'guest-invite',
+      })
+    })
+  }
+
   function preparePrivateLink() {
     if (!tokenRef.current) return
     setShareDetails({
@@ -290,7 +303,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
       {state.isHost && (
         <section className={styles.card} aria-label="방장 관리">
           <ManittoMakerRoster people={participants} completed={completed} pending={pending} hasSpace={hasSpace}
-            add={add} rename={rename} remove={remove} prepareInvite={prepareInvite} />
+            add={add} rename={rename} remove={remove} prepareInvite={prepareInvite} prepareReinvite={prepareReinvite} />
           {!me && !completed && hasSpace && state.hostName && !organizerInRoster && (
             <button type="button" onClick={() => void join(state.hostName!)} disabled={pending} className={styles.secondary}>
               {state.hostName}님도 참가하기

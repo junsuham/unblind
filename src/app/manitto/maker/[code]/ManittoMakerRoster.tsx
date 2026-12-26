@@ -12,9 +12,10 @@ type Props = {
   rename: (participantId: string, name: string) => Promise<boolean>
   remove: (person: RosterPerson) => Promise<void>
   prepareInvite: (person: RosterPerson) => Promise<void>
+  prepareReinvite: (person: RosterPerson) => Promise<void>
 }
 
-export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, rename, remove, prepareInvite }: Props) {
+export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, rename, remove, prepareInvite, prepareReinvite }: Props) {
   const [newName, setNewName] = useState('')
   const [editing, setEditing] = useState<RosterPerson | null>(null)
 
@@ -32,8 +33,8 @@ export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, 
     <>
       <h3>{completed ? '개인 초대 보내기' : '참가자 명단'}</h3>
       <p className={styles.copy}>{completed
-        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 방장도 다른 참가자의 결과는 볼 수 없어요.'
-        : '방장이 직접 이름을 넣거나 공통 입장 링크를 나눌 수 있어요.'}</p>
+        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 방장도 다른 참가자의 결과는 볼 수 없어요. 기기를 바꿨거나 링크를 잃어버렸을 때만 \'링크 재발급\'을 눌러 주세요.'
+        : '방장이 직접 이름을 넣거나 공통 입장 링크를 나눌 수 있어요. 기기를 바꿨거나 링크를 잃어버린 참가자만 \'링크 재발급\'을 눌러 주세요.'}</p>
       {!completed && (
         <form className={styles.addForm} onSubmit={(event) => void addParticipant(event)}>
           <label className="sr-only" htmlFor="manitto-participant-name">참가자 이름</label>
@@ -60,8 +61,13 @@ export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, 
                     <span>{person.invitePending ? '개인 초대 대기' : '참가 등록 완료'}</span>
                   </div>
                   <div className={styles.rowActions}>
-                    {person.invitePending && <button type="button" className={styles.rowAction} aria-label={`${person.name}님 개인 초대`}
-                      disabled={pending} onClick={() => void prepareInvite(person)}>개인 초대</button>}
+                    {person.invitePending ? (
+                      <button type="button" className={styles.rowAction} aria-label={`${person.name}님 개인 초대`}
+                        disabled={pending} onClick={() => void prepareInvite(person)}>개인 초대</button>
+                    ) : (
+                      <button type="button" className={styles.rowAction} aria-label={`${person.name}님 링크 재발급`}
+                        disabled={pending} onClick={() => void prepareReinvite(person)}>링크 재발급</button>
+                    )}
                     {!completed && <>
                       <button type="button" className={styles.rowAction} aria-label={`${person.name}님 이름 수정`}
                         disabled={pending} onClick={() => setEditing(person)}>수정</button>

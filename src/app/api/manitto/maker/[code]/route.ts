@@ -162,7 +162,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
     return Response.json({ token }, { status: 201, headers: noStore })
   }
 
-  if (['draw', 'remove', 'add', 'rename', 'invite'].includes(body?.action)) {
+  if (['draw', 'remove', 'add', 'rename', 'invite', 'reinvite'].includes(body?.action)) {
     const user = await getCommunityRequestUser(request)
     if (!user || user.id !== room.host_user_id) return Response.json({ error: '진행자 권한이 필요합니다.' }, { status: 403, headers: noStore })
     const blocked = await guardMutation(request, { bucket: 'manitto-maker-manage', identity: user.id, limit: 70, windowSeconds: 60 })
@@ -183,6 +183,33 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
       })
       if (error) return Response.json({ error: '참가자를 제외하지 못했습니다. 추첨 상태를 확인해주세요.' }, { status: 409, headers: noStore })
       return Response.json({ ok: true }, { headers: noStore })
+    }
+
+    if (body.action === 'reinvite') {
+      // Reissuing a personal link replaces only the participant's own credential
+      // (one-time invite hash, pending again). The assignment is never read,
+      // changed, or returned, so the organizer still cannot see any result.
+      const inviteToken = randomBytes(32).toString('base64url')
+      const { data: updated, error } = await supabaseAdmin.from('manitto_maker_participants')
+        .update({ token_hash: digestToken(inviteToken), invite_pending: true })
+        .eq('room_id', room.id)
+        .eq('id', participantId)
+        .eq('invite_pending', false)
+        .select('id')
+        .maybeSingle<{ id: string }>()
+      if (error) return Response.json({ error: '링크를 재발급하지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+      if (!updated) {
+        const { data: existing, error: existingError } = await supabaseAdmin.from('manitto_maker_participants')
+          .select('id, invite_pending')
+          .eq('room_id', room.id)
+          .eq('id', participantId)
+          .maybeSingle<{ id: string; invite_pending: boolean }>()
+        if (existingError) return Response.json({ error: '참가자 정보를 확인하지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+        if (!existing) return Response.json({ error: '참가자를 찾을 수 없어요. 명단을 새로고침해주세요.' }, { status: 404, headers: noStore })
+        if (existing.invite_pending) return Response.json({ error: '아직 개인 초대를 등록하지 않은 참가자예요. 개인 초대 버튼으로 링크를 확인해주세요.' }, { status: 409, headers: noStore })
+        return Response.json({ error: '링크를 재발급하지 못했어요. 명단을 새로고침한 뒤 다시 시도해주세요.' }, { status: 409, headers: noStore })
+      }
+      return Response.json({ ok: true, inviteToken }, { headers: noStore })
     }
 
     const name = typeof body.name === 'string' ? normalizeManittoMakerName(body.name) : ''
