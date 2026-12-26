@@ -19,21 +19,41 @@
     linear-gradient(155deg, #F99672 0%, #E45330 48%, #F4B699 100%);
   --ub-login-background: #e45330;
   --ub-surface-logo: var(--ub-color-brand);
-  --ub-surface-card: rgba(255, 251, 248, 0.9);
-  --ub-surface-card-strong: rgba(255, 252, 250, 0.95);
+  /* Liquid glass v3 — translucent cards so the coral gradient reads through the glass. */
+  --ub-surface-card: rgba(255, 250, 247, 0.56);
+  --ub-surface-card-strong: rgba(255, 252, 250, 0.68);
+  --ub-surface-card-solid: rgba(255, 250, 247, 0.92);
+  --ub-surface-card-strong-solid: rgba(255, 252, 250, 0.9);
+  /* Solid reading fallback (used by editor chrome and reduced-transparency). */
   --ub-surface-reading: #fffdfa;
-  --ub-surface-glass: rgba(255, 251, 248, 0.9);
-  --ub-surface-soft: rgba(255, 255, 255, 0.16);
-  --ub-surface-input: rgba(255, 255, 255, 0.92);
-  --ub-surface-muted: rgba(232, 226, 222, 0.72);
-  --ub-surface-pressed: #e5e5ea;
-  --ub-surface-brand-soft: #fff1e9;
-  --ub-liquid-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.95), rgba(255, 251, 248, 0.9) 72%, rgba(255, 247, 242, 0.88));
-  --ub-liquid-fill-strong: linear-gradient(138deg, rgba(255, 255, 255, 0.98), rgba(255, 252, 250, 0.94) 72%, rgba(255, 248, 243, 0.92));
-  --ub-liquid-fill-soft: linear-gradient(138deg, rgba(255, 253, 251, 0.92), rgba(255, 250, 247, 0.86));
-  --ub-liquid-specular: rgba(255, 255, 255, 0.94);
-  --ub-liquid-bottom-highlight: rgba(255, 255, 255, 0.48);
-  --ub-liquid-sheen: linear-gradient(166deg, rgba(255, 255, 255, 0.34), transparent 38%);
+  --ub-surface-glass: rgba(255, 255, 255, 0.46);
+  --ub-surface-glass-strong: rgba(255, 252, 250, 0.66);
+  --ub-glass-pill: rgba(255, 255, 255, 0.48);
+  --ub-glass-tile: rgba(255, 255, 255, 0.4);
+  --ub-glass-tile-border: rgba(255, 255, 255, 0.66);
+  --ub-glass-tile-selected: rgba(228, 83, 48, 0.16);
+  --ub-glass-tile-selected-border: rgba(228, 83, 48, 0.42);
+  --ub-glass-tile-selected-glow: 0 8px 18px -8px rgba(184, 52, 22, 0.5);
+  --ub-glass-blur: blur(24px) saturate(195%);
+  --ub-glass-blur-soft: blur(18px) saturate(185%);
+  --ub-glass-rim: linear-gradient(140deg, var(--ub-glass-rim-a) 0%, var(--ub-glass-rim-b) 38%, rgba(255, 255, 255, 0.06) 62%, var(--ub-glass-rim-c) 100%);
+  --ub-glass-rim-a: rgba(255, 255, 255, 0.95);
+  --ub-glass-rim-b: rgba(255, 214, 198, 0.3);
+  --ub-glass-rim-c: rgba(228, 83, 48, 0.2);
+  --ub-glass-spec: inset 0 1.5px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+  --ub-glass-shadow: 0 22px 48px -20px rgba(102, 28, 10, 0.26), 0 4px 12px rgba(102, 28, 10, 0.08);
+  --ub-glass-shadow-soft: 0 14px 34px -18px rgba(102, 28, 10, 0.22), 0 3px 10px rgba(102, 28, 10, 0.06);
+  --ub-surface-soft: rgba(255, 255, 255, 0.2);
+  --ub-surface-input: rgba(255, 255, 255, 0.6);
+  --ub-surface-muted: rgba(255, 255, 255, 0.3);
+  --ub-surface-pressed: rgba(28, 17, 14, 0.12);
+  --ub-surface-brand-soft: rgba(228, 83, 48, 0.14);
+  --ub-liquid-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.66), rgba(255, 250, 247, 0.52) 72%, rgba(255, 247, 242, 0.48));
+  --ub-liquid-fill-strong: linear-gradient(138deg, rgba(255, 255, 255, 0.74), rgba(255, 250, 247, 0.6) 72%, rgba(255, 247, 242, 0.56));
+  --ub-liquid-fill-soft: linear-gradient(138deg, rgba(255, 255, 255, 0.56), rgba(255, 250, 247, 0.44));
+  --ub-liquid-specular: rgba(255, 255, 255, 0.92);
+  --ub-liquid-bottom-highlight: rgba(255, 255, 255, 0.26);
+  --ub-liquid-sheen: linear-gradient(166deg, rgba(255, 255, 255, 0.42), transparent 40%);
   --ub-editor-surface: #f5f0ed;
   --ub-editor-chrome: rgba(255, 255, 255, 0.78);
   --ub-editor-text: #211713;
@@ -50,17 +70,17 @@
   /* Accent text placed directly on the gradient (links, icon buttons): 4.7:1 on #E45330. */
   --ub-text-on-brand-accent: #2e0f06;
 
-  /* Text on cards */
-  --ub-text-primary: #000000;
-  --ub-text-secondary: rgba(43, 35, 32, 0.8);
-  --ub-text-tertiary: rgba(43, 35, 32, 0.7);
+  /* Text on cards — deep inks stay above 4.5:1 on the translucent glass over the coral gradient. */
+  --ub-text-primary: #1c110e;
+  --ub-text-secondary: #3a251f;
+  --ub-text-tertiary: #553830;
 
   /* Lines */
   --ub-separator: rgba(74, 54, 44, 0.14);
-  --ub-glass-border: rgba(255, 255, 255, 0.82);
-  --ub-glass-highlight: rgba(255, 255, 255, 0.64);
-  --ub-glass-shade: rgba(133, 82, 63, 0.08);
-  --ub-control-border: #d1d1d6;
+  --ub-glass-border: rgba(255, 255, 255, 0.72);
+  --ub-glass-highlight: rgba(255, 255, 255, 0.7);
+  --ub-glass-shade: rgba(102, 28, 10, 0.1);
+  --ub-control-border: rgba(74, 54, 44, 0.22);
 
   /* States */
   --ub-danger: #ff3b30;
@@ -133,7 +153,7 @@
 
   /* Shadows */
   --ub-shadow-card: 0 16px 42px rgba(72, 38, 26, 0.1);
-  --ub-shadow-glass: 0 22px 52px rgba(72, 38, 26, 0.14);
+  --ub-shadow-glass: 0 22px 48px -20px rgba(102, 28, 10, 0.26), 0 4px 12px rgba(102, 28, 10, 0.08);
   --ub-shadow-soft: 0 8px 25px rgba(72, 38, 26, 0.08);
 
   /* UIKit component metrics */
@@ -165,21 +185,36 @@
       radial-gradient(ellipse 70% 60% at 12% 85%, rgba(44, 20, 18, 0.72) 0%, rgba(44, 20, 18, 0) 60%),
       linear-gradient(160deg, #1E0E0B 0%, #120908 52%, #1C0D0B 100%);
     --ub-login-background: #120908;
-    --ub-surface-card: rgba(42, 37, 36, 0.76);
-    --ub-surface-card-strong: rgba(37, 33, 32, 0.88);
+    --ub-surface-card: rgba(30, 20, 18, 0.48);
+    --ub-surface-card-strong: rgba(36, 24, 21, 0.6);
+    --ub-surface-card-solid: rgba(30, 20, 18, 0.92);
+    --ub-surface-card-strong-solid: rgba(36, 24, 21, 0.9);
     --ub-surface-reading: #24201e;
-    --ub-surface-glass: rgba(37, 33, 32, 0.76);
+    --ub-surface-glass: rgba(58, 38, 33, 0.46);
+    --ub-surface-glass-strong: rgba(42, 28, 24, 0.6);
+    --ub-glass-pill: rgba(58, 38, 33, 0.5);
+    --ub-glass-tile: rgba(255, 240, 234, 0.08);
+    --ub-glass-tile-border: rgba(255, 230, 216, 0.18);
+    --ub-glass-tile-selected: rgba(255, 120, 86, 0.22);
+    --ub-glass-tile-selected-border: rgba(255, 138, 102, 0.5);
+    --ub-glass-tile-selected-glow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+    --ub-glass-rim-a: rgba(255, 236, 224, 0.42);
+    --ub-glass-rim-b: rgba(255, 156, 126, 0.14);
+    --ub-glass-rim-c: rgba(0, 0, 0, 0.35);
+    --ub-glass-spec: inset 0 1px 0 rgba(255, 234, 222, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+    --ub-glass-shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.78), 0 4px 14px rgba(0, 0, 0, 0.38);
+    --ub-glass-shadow-soft: 0 16px 38px -18px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.3);
     --ub-surface-soft: rgba(255, 255, 255, 0.08);
-    --ub-surface-input: rgba(52, 47, 45, 0.88);
-    --ub-surface-muted: rgba(83, 72, 67, 0.56);
-    --ub-surface-pressed: #3a3a3c;
-    --ub-surface-brand-soft: #2a1a14;
-    --ub-liquid-fill: linear-gradient(138deg, rgba(57, 49, 46, 0.79), rgba(35, 31, 30, 0.68) 72%, rgba(30, 26, 25, 0.63));
-    --ub-liquid-fill-strong: linear-gradient(138deg, rgba(59, 52, 49, 0.92), rgba(35, 31, 30, 0.83) 72%, rgba(29, 25, 24, 0.78));
-    --ub-liquid-fill-soft: linear-gradient(138deg, rgba(76, 65, 61, 0.42), rgba(34, 30, 29, 0.45));
-    --ub-liquid-specular: rgba(255, 237, 225, 0.3);
-    --ub-liquid-bottom-highlight: rgba(255, 226, 209, 0.08);
-    --ub-liquid-sheen: linear-gradient(166deg, rgba(255, 229, 215, 0.12), transparent 38%);
+    --ub-surface-input: rgba(52, 47, 45, 0.6);
+    --ub-surface-muted: rgba(255, 240, 234, 0.1);
+    --ub-surface-pressed: rgba(255, 255, 255, 0.14);
+    --ub-surface-brand-soft: rgba(255, 120, 86, 0.2);
+    --ub-liquid-fill: linear-gradient(138deg, rgba(64, 46, 40, 0.56), rgba(34, 24, 21, 0.46) 72%, rgba(30, 20, 18, 0.44));
+    --ub-liquid-fill-strong: linear-gradient(138deg, rgba(66, 48, 42, 0.66), rgba(36, 24, 21, 0.56) 72%, rgba(30, 20, 18, 0.52));
+    --ub-liquid-fill-soft: linear-gradient(138deg, rgba(70, 50, 44, 0.42), rgba(42, 30, 26, 0.38));
+    --ub-liquid-specular: rgba(255, 234, 222, 0.3);
+    --ub-liquid-bottom-highlight: rgba(0, 0, 0, 0.3);
+    --ub-liquid-sheen: linear-gradient(166deg, rgba(255, 229, 215, 0.14), transparent 40%);
     --ub-editor-surface: #120f0e;
     --ub-editor-chrome: rgba(31, 28, 27, 0.88);
     --ub-editor-text: #fff8f4;
@@ -190,14 +225,14 @@
     --ub-text-on-brand-secondary: rgba(255, 248, 244, 0.86);
     --ub-text-on-brand-tertiary: rgba(255, 248, 244, 0.74);
     --ub-text-on-brand-accent: #ffa98d;
-    --ub-text-primary: #f7f7f8;
-    --ub-text-secondary: rgba(249, 242, 239, 0.8);
-    --ub-text-tertiary: rgba(249, 242, 239, 0.66);
+    --ub-text-primary: #fcf5f2;
+    --ub-text-secondary: rgba(252, 245, 242, 0.8);
+    --ub-text-tertiary: rgba(252, 245, 242, 0.62);
     --ub-separator: rgba(255, 229, 214, 0.14);
-    --ub-glass-border: rgba(255, 233, 221, 0.2);
-    --ub-glass-highlight: rgba(255, 234, 222, 0.12);
-    --ub-glass-shade: rgba(0, 0, 0, 0.14);
-    --ub-control-border: #55555a;
+    --ub-glass-border: rgba(255, 230, 216, 0.22);
+    --ub-glass-highlight: rgba(255, 234, 222, 0.14);
+    --ub-glass-shade: rgba(0, 0, 0, 0.18);
+    --ub-control-border: rgba(255, 230, 216, 0.28);
     --ub-danger-soft: rgba(255, 69, 58, 0.16);
     --ub-danger-border: rgba(255, 105, 97, 0.34);
     --ub-danger-text: #ffb4ad;
@@ -205,7 +240,7 @@
     --ub-warning-border: rgba(255, 138, 86, 0.24);
     --ub-warning-text: #ffd1bd;
     --ub-shadow-card: 0 16px 40px rgba(0, 0, 0, 0.28);
-    --ub-shadow-glass: 0 20px 56px rgba(0, 0, 0, 0.4);
+    --ub-shadow-glass: 0 24px 56px -22px rgba(0, 0, 0, 0.78), 0 4px 14px rgba(0, 0, 0, 0.38);
     --ub-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.24);
     --ub-focus-ring: rgba(255, 138, 86, 0.92);
     --ub-pressed-overlay: rgba(255, 255, 255, 0.1);
@@ -218,8 +253,14 @@
   :root {
     --ub-surface-card: #ffffff;
     --ub-surface-card-strong: #ffffff;
+    --ub-surface-glass: #ffffff;
+    --ub-surface-glass-strong: #ffffff;
     --ub-surface-reading: #ffffff;
-    --ub-text-secondary: rgba(0, 0, 0, 0.78);
+    --ub-glass-pill: #ffffff;
+    --ub-glass-tile: #ffffff;
+    --ub-glass-tile-border: rgba(0, 0, 0, 0.32);
+    --ub-text-secondary: rgba(0, 0, 0, 0.86);
+    --ub-text-tertiary: rgba(0, 0, 0, 0.74);
     --ub-separator: rgba(0, 0, 0, 0.5);
     --ub-glass-border: rgba(0, 0, 0, 0.42);
   }
@@ -229,9 +270,34 @@
   :root {
     --ub-surface-card: #242426;
     --ub-surface-card-strong: #1c1c1e;
+    --ub-surface-glass: #242426;
+    --ub-surface-glass-strong: #1c1c1e;
     --ub-surface-reading: #1c1c1e;
+    --ub-glass-pill: #2a2422;
+    --ub-glass-tile: #2a2422;
     --ub-text-secondary: rgba(255, 255, 255, 0.86);
     --ub-separator: rgba(255, 255, 255, 0.42);
     --ub-glass-border: rgba(255, 138, 86, 0.52);
+  }
+}
+
+/* Only when the OS asks for reduced transparency do surfaces turn nearly opaque. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ub-surface-card: var(--ub-surface-card-solid);
+    --ub-surface-card-strong: var(--ub-surface-card-strong-solid);
+    --ub-surface-glass: rgba(255, 250, 247, 0.94);
+    --ub-surface-glass-strong: rgba(255, 252, 250, 0.94);
+    --ub-glass-pill: rgba(255, 250, 247, 0.94);
+    --ub-glass-tile: rgba(255, 250, 247, 0.94);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
+  :root {
+    --ub-surface-glass: rgba(32, 22, 19, 0.94);
+    --ub-surface-glass-strong: rgba(36, 24, 21, 0.94);
+    --ub-glass-pill: rgba(46, 32, 28, 0.94);
+    --ub-glass-tile: rgba(46, 32, 28, 0.94);
   }
 }

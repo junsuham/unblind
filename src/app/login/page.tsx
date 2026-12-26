@@ -113,12 +113,12 @@ export default function LoginPage() {
   const isSubmitting = pendingProvider !== null || passkeyPending
 
   return (
-    <main className="ub-login-hero relative flex min-h-[100dvh] flex-col overflow-hidden px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(22px+env(safe-area-inset-top))] text-white">
+    <main className="ub-login-hero relative flex min-h-[100dvh] flex-col overflow-hidden px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(22px+env(safe-area-inset-top))] text-white">
       <div aria-hidden className="pointer-events-none absolute -right-24 top-[22%] h-80 w-80 rounded-full border-[48px] border-black/5" />
       <div aria-hidden className="pointer-events-none absolute -left-24 bottom-[12%] h-72 w-72 rotate-12 rounded-[72px] border-[44px] border-black/5" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-[430px] flex-1 flex-col">
-        <div className="flex justify-center pt-[4vh]">
+        <div className="flex justify-center pt-[3vh]">
           <Image
             src="/brand/unblind-wordmark-relief-v5.png"
             alt="UNBLIND"
@@ -129,45 +129,48 @@ export default function LoginPage() {
           />
         </div>
 
-        <section className="flex flex-1 flex-col items-center justify-center pb-[7vh] text-center">
-          <p className="text-[18px] font-semibold leading-[26px] tracking-[-0.02em] text-[var(--ub-text-on-brand-secondary)]">
-            세상을 바꾸는 사랑의 목소리
-          </p>
-          <h1 className="mt-3 break-keep text-[36px] font-extrabold leading-[45px] tracking-[-0.045em] text-white sm:text-[40px] sm:leading-[50px]">
-            기독교 익명 중보 커뮤니티
-          </h1>
-          <p className="mt-6 max-w-[340px] break-keep text-[14px] font-semibold leading-[21px] text-[var(--ub-text-on-brand-secondary)]">
-            “내가 너희를 사랑한 것 같이 너희도 서로 사랑하라” · 요한복음 15:12
-          </p>
-        </section>
+        <section className="ub-login-card my-auto px-5 pb-5 pt-7 text-center sm:px-6">
+          <div className="flex flex-col items-center">
+            <p className="text-[16px] font-semibold leading-[24px] tracking-[-0.02em] text-[var(--ub-text-on-brand-secondary)]">
+              세상을 바꾸는 사랑의 목소리
+            </p>
+            <h1 className="mt-2 break-keep text-[32px] font-extrabold leading-[40px] tracking-[-0.045em] text-[var(--ub-text-on-brand-primary)] sm:text-[36px] sm:leading-[45px]">
+              기독교 익명 중보 커뮤니티
+            </h1>
+            <p className="mt-4 max-w-[340px] break-keep text-[13.5px] font-semibold leading-[20px] text-[var(--ub-text-on-brand-secondary)]">
+              “내가 너희를 사랑한 것 같이 너희도 서로 사랑하라” · 요한복음 15:12
+            </p>
+          </div>
 
-        <div className="relative z-10">
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => handleSocialLogin('google')}
-            className="flex min-h-[58px] w-full items-center justify-center gap-3 rounded-[17px] border border-white/60 bg-white px-5 text-[17px] font-bold text-[#191919] shadow-[0_12px_30px_rgba(92,24,0,0.2)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
-          >
-            <GoogleIcon />
-            {pendingProvider === 'google'
-              ? 'Google 연결 중…'
-              : 'Google로 계속하기'}
-          </button>
-          {passkeySupported && (
+          <div className="mt-6">
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={() => void handlePasskeyLogin()}
-              className="ub-on-brand-glass mt-2 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[17px] px-5 text-[16px] font-bold text-[var(--ub-text-on-brand-primary)] active:scale-[0.99] disabled:opacity-55"
+              onClick={() => handleSocialLogin('google')}
+              className="ub-login-provider flex min-h-[58px] w-full items-center justify-center gap-3 rounded-[18px] px-5 text-[17px] font-bold transition-transform disabled:cursor-not-allowed disabled:opacity-55"
             >
-              {passkeyPending ? 'Face ID·지문 확인 중…' : 'Face ID·지문으로 로그인'}
+              <GoogleIcon />
+              {pendingProvider === 'google'
+                ? 'Google 연결 중…'
+                : 'Google로 계속하기'}
             </button>
-          )}
-          <p className="mt-3 break-keep px-2 text-center text-[12px] font-medium leading-[18px] text-[var(--ub-text-on-brand-secondary)]">
-            계속하면 <Link href="/policies/terms" className="underline underline-offset-2">이용약관</Link>과{' '}
-            <Link href="/policies/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 동의하게 됩니다.
-          </p>
-        </div>
+            {passkeySupported && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void handlePasskeyLogin()}
+                className="ub-on-brand-glass mt-2.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[16px] font-bold text-[var(--ub-text-on-brand-primary)] active:scale-[0.99] disabled:opacity-55"
+              >
+                {passkeyPending ? 'Face ID·지문 확인 중…' : 'Face ID·지문으로 로그인'}
+              </button>
+            )}
+          </div>
+        </section>
+
+        <p className="mt-4 break-keep px-2 text-center text-[12px] font-medium leading-[18px] text-[var(--ub-text-on-brand-secondary)]">
+          계속하면 <Link href="/policies/terms" className="underline underline-offset-2">이용약관</Link>과{' '}
+          <Link href="/policies/privacy" className="underline underline-offset-2">개인정보 처리방침</Link>에 동의하게 됩니다.
+        </p>
 
         {errorMessage && (
           <div role="alert" className="ub-on-brand-glass mt-3 rounded-[16px] p-4 text-[14px] leading-[20px] text-[var(--ub-text-on-brand-secondary)]">

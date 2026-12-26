@@ -128,22 +128,22 @@ test.describe('상용화 필수 공개 화면', () => {
     await expect(page.locator('#ub-main-content')).toBeFocused()
   })
 
-  test('상단과 빠른 검색에 블러 없이 단색 배경을 쓴다', async ({ page }) => {
+  // v3 full liquid glass redesign (replaces the PR #2 flat opaque top bar).
+  test('상단과 빠른 검색은 플로팅 리퀴드 글래스 캡슐로 표시된다', async ({ page }) => {
     await page.goto('/support')
     await expect(page.locator('.ub-launch-splash')).toHaveCount(0)
     const header = page.locator('.ub-logo-surface')
+    await expect(header).toHaveCSS('border-radius', '999px')
     await page.getByRole('button', { name: '게시글 검색', exact: true }).click()
     const search = header.locator('.ub-search-control')
 
-    for (const [colorScheme, background] of [
-      ['light', 'rgb(255, 253, 250)'],
-      ['dark', 'rgb(36, 32, 30)'],
-    ] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      await expect(header).toHaveCSS('background-color', 'rgb(228, 83, 48)')
-      await expect(header).toHaveCSS('backdrop-filter', 'none')
-      await expect(search).toHaveCSS('background-color', background)
-      await expect(search).toHaveCSS('backdrop-filter', 'none')
+      expect(await header.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur(24px)')
+      await expect(search).toHaveClass(/rounded-full/)
+      const searchRadius = await search.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
+      expect(searchRadius).toBeGreaterThanOrEqual(23)
+      expect(await search.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur(18px)')
     }
   })
 })

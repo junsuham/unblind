@@ -44,11 +44,15 @@ export function HomeBibleVerse() {
   return (
     <section data-home-section="verse" className="mb-4" aria-labelledby="home-verse-title">
       <h2 id="home-verse-title" className="mb-2 px-1 text-[0.9375rem] font-semibold leading-[1.35] text-[var(--ub-text-on-brand-primary)]">오늘의 말씀</h2>
-      <div className="ub-reading-surface min-h-[76px] rounded-[20px] px-4 py-3.5 text-[var(--ub-text-primary)]">
+      <div className="ub-reading-surface relative min-h-[76px] overflow-hidden rounded-[24px] px-5 py-4 text-[var(--ub-text-primary)]">
         {verse ? (
-          <figure className="border-s-2 border-[var(--ub-color-brand)] ps-3">
-            <blockquote className="text-base leading-[1.6] wrap-anywhere">“{verse.text}”</blockquote>
-            <figcaption className="mt-1.5 text-right text-[0.8125rem] font-medium leading-[1.4] text-[var(--ub-text-secondary)]">{verse.reference}</figcaption>
+          <figure className="relative">
+            <span aria-hidden="true" className="pointer-events-none absolute -left-0.5 -top-3 font-serif text-[52px] leading-none text-[rgba(228,83,48,0.22)]">“</span>
+            <blockquote className="relative text-[1.0625rem] font-semibold leading-[1.62] wrap-anywhere">{verse.text}</blockquote>
+            <figcaption className="mt-2.5 flex items-center justify-end gap-1.5 text-[0.8125rem] font-semibold leading-[1.4] text-[var(--ub-text-secondary)]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--ub-color-brand)]" />
+              {verse.reference}
+            </figcaption>
           </figure>
         ) : (
           <div className="h-[44px] animate-pulse rounded-[10px] bg-[var(--ub-surface-muted)]" aria-hidden />

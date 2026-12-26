@@ -51,8 +51,12 @@ function TopLogoBar({
   }
 
   return (
-    <header className={`ub-logo-surface ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} -mx-4 -mt-[calc(18px+env(safe-area-inset-top))] mb-4 border-b border-white/18 px-4 pt-[env(safe-area-inset-top)]`}>
-      <div className="ub-header-layout mx-auto flex min-h-[56px] max-w-[430px] items-center gap-2">
+    <header
+      className={`ub-logo-surface ub-topbar ${title ? 'ub-logo-surface--monogram' : 'ub-logo-surface--wordmark'} ${
+        showSearch && searchOpen ? 'ub-logo-surface--searching' : ''
+      } mx-auto mb-4 max-w-[430px]`}
+    >
+      <div className="ub-header-layout flex min-h-[44px] min-w-0 items-center gap-2">
         <div className="ub-header-identity flex min-w-0 flex-1 items-center gap-1">
           {backHref ? (
             <Link
@@ -91,11 +95,11 @@ function TopLogoBar({
             </Link>
           )}
           {title && (
-            <h1 className="ub-logo-title min-w-0 py-2 text-[1.375rem] font-extrabold leading-tight tracking-[-0.025em] text-white">{title}</h1>
+            <h1 className="ub-logo-title min-w-0 py-2 text-[1.375rem] font-extrabold leading-tight tracking-[-0.025em] text-[var(--ub-text-primary)]">{title}</h1>
           )}
         </div>
 
-        <div className="ub-header-actions flex shrink-0 items-center justify-end gap-1">
+        <div className="ub-header-actions flex shrink-0 items-center justify-end gap-1.5">
           {trailing ?? (showSearch && (
             <button
               ref={searchTriggerRef}
@@ -128,9 +132,9 @@ function TopLogoBar({
               closeSearch()
             }
           }}
-          className="ub-top-search mx-auto max-w-[430px] pb-3"
+          className="ub-top-search mx-auto max-w-[430px] pt-2"
         >
-          <div className="ub-search-control flex min-h-[46px] min-w-0 items-center gap-2 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-reading)] pl-3 pr-1 text-[var(--ub-text-primary)]">
+          <div className="ub-search-control flex min-h-[46px] min-w-0 items-center gap-2 rounded-full pl-3 pr-1 text-[var(--ub-text-primary)]">
             <SystemIcon name="search" size={18} className="hidden shrink-0 text-[var(--ub-text-tertiary)] min-[360px]:block" />
             <input
               ref={searchInputRef}
@@ -165,7 +169,7 @@ export function AppShell({
       <main
         className={`ub-app-scroll ub-app-surface overflow-x-hidden px-4 pt-[calc(18px+env(safe-area-inset-top))] text-[var(--ub-text-on-brand-primary)] ${
           contentMode === 'contained' ? 'ub-app-scroll--contained' : ''
-        } ${bottomBar ? 'pb-6' : 'pb-[calc(24px+env(safe-area-inset-bottom))]'}`}
+        } ${bottomBar ? 'ub-app-main--with-tabbar' : 'pb-[calc(24px+env(safe-area-inset-bottom))]'}`}
       >
         {showTopLogo && (
           <TopLogoBar
@@ -580,8 +584,8 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
   }, [router])
 
   return (
-    <nav aria-label="하단 탐색" data-input-focused={isKeyboardActive || undefined} className="ub-app-tabbar z-40 flex w-full shrink-0 justify-center">
-      <div className="ub-app-tabbar-content grid w-full max-w-[430px] grid-cols-6 items-center overflow-visible px-1">
+    <nav aria-label="하단 탐색" data-input-focused={isKeyboardActive || undefined} className="ub-app-tabbar">
+      <div className="ub-app-tabbar-content grid grid-cols-6 items-center gap-1">
         {bottomTabs.map((tab) => {
           const isActive = active === tab.key
           const isBoard = tab.key === 'prayer' || tab.key === 'faith' || tab.key === 'daily'
@@ -595,15 +599,15 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
               prefetch
               aria-current={isActive ? 'page' : undefined}
               aria-label={hasNewActivity ? `${tab.label} · ${tab.key === 'notifications' ? '읽지 않은 알림 있음' : '새 글 또는 댓글 있음'}` : undefined}
-              className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center rounded-[14px] active:bg-[var(--ub-surface-pressed)]"
+              className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center active:bg-[var(--ub-glass-tile)]"
             >
               {hasNewActivity && (
-                <span aria-hidden="true" className="absolute z-[1] left-[calc(50%+8px)] top-2 h-2 w-2 rounded-full bg-[#ff3b30] ring-2 ring-[var(--ub-tabbar-background)]" />
+                <span aria-hidden="true" className="absolute z-[1] left-[calc(50%+10px)] top-1.5 h-2 w-2 rounded-full bg-[#ff3b30] ring-2 ring-white/80" />
               )}
               <span
                 className={
                   isWrite || isActive
-                    ? 'ub-app-tabbar-icon text-[var(--ub-color-brand-label)]'
+                    ? 'ub-app-tabbar-icon text-[var(--ub-tabbar-active-ink)]'
                     : 'ub-app-tabbar-icon text-[var(--ub-text-secondary)]'
                 }
               >
@@ -617,9 +621,9 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
               <span
                 className={
                   isWrite
-                    ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-semibold leading-[13px] text-[var(--ub-color-brand-label)]'
+                    ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-semibold leading-[13px] text-[var(--ub-tabbar-active-ink)]'
                     : isActive
-                      ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-bold leading-[13px] text-[var(--ub-color-brand-label)]'
+                      ? 'ub-app-tabbar-label max-w-full truncate text-[11px] font-bold leading-[13px] text-[var(--ub-tabbar-active-ink)]'
                       : 'ub-app-tabbar-label max-w-full truncate text-[11px] leading-[13px] text-[var(--ub-text-secondary)]'
                 }
               >

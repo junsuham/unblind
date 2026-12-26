@@ -25,10 +25,11 @@
   flex-wrap: wrap;
   gap: 2px;
   max-inline-size: 100%;
-  padding: 2px;
-  border: 1px solid var(--ub-separator);
-  border-radius: 15px;
-  background: var(--ub-surface-muted);
+  padding: 3px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-glass-pill);
+  box-shadow: var(--ub-glass-spec);
 }
 
 .sortLink {
@@ -39,8 +40,8 @@
   gap: 3px;
   min-inline-size: var(--ub-control-min);
   min-block-size: var(--ub-control-min);
-  padding: 5px 10px;
-  border-radius: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
   color: var(--ub-text-primary);
   font-size: .8125rem;
   font-weight: 600;
@@ -48,9 +49,10 @@
 }
 
 .sortLink[aria-current='page'] {
-  background: var(--ub-color-brand-action);
+  background: var(--ub-color-brand);
   color: white;
   font-weight: 750;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 18px -10px rgba(184, 52, 22, 0.55);
 }
 
 .sortCheck {
