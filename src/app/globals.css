@@ -452,10 +452,10 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
-/* The prayer board tab is labelled 바이블월드 (five characters), so its column gets extra room. */
+/* Six equal columns: the restored 기도 tab label is as short as its neighbours. */
 .ub-app-tabbar-grid {
   display: grid;
-  grid-template-columns: 0.86fr 1.42fr 0.86fr 0.86fr 0.86fr 0.96fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   column-gap: 4px;
 }
@@ -729,8 +729,9 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   transition: border-radius 0.2s ease, padding 0.2s ease, background 0.2s ease;
 }
 
-.ub-logo-surface--monogram {
+.ub-logo-surface--titled {
   container: ub-titled-header / inline-size;
+  padding-left: 14px;
 }
 
 .ub-logo-surface--wordmark {
@@ -762,6 +763,33 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   flex-shrink: 0;
   align-items: center;
   border-radius: var(--ub-radius-pill);
+}
+
+/* Inside a titled capsule the compact wordmark keeps its own width beside the hairline. */
+.ub-header-brand--titled {
+  width: auto;
+  justify-content: flex-start;
+}
+
+.ub-header-divider {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin-inline: 3px;
+  border-radius: 999px;
+  background: var(--ub-text-tertiary);
+  opacity: 0.32;
+}
+
+/* A page title shares the capsule with the wordmark, so it truncates instead of crowding it. */
+.ub-header-title {
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 
 .ub-header-control {
@@ -820,29 +848,23 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   letter-spacing: 0.045em;
 }
 
+.ub-wordmark--compact {
+  font-size: 15px;
+  letter-spacing: 0.055em;
+}
+
 .ub-wordmark--hero {
   font-size: 31px;
   letter-spacing: 0.085em;
   padding-left: 0.085em;
 }
 
-.ub-admin-brand-mark {
-  display: block;
-  inline-size: 26px;
-  block-size: 26px;
+.ub-admin-brand-divider {
   flex: none;
-}
-
-@supports ((-webkit-mask-image: url('')) or (mask-image: url(''))) {
-  @media (prefers-color-scheme: dark) {
-    .ub-admin-brand-mark {
-      background: #ffd5b9;
-      -webkit-mask: url('/brand/unblind-monogram-flat-v7.png') center / contain no-repeat;
-      mask: url('/brand/unblind-monogram-flat-v7.png') center / contain no-repeat;
-    }
-
-    .ub-admin-brand-mark > img { visibility: hidden; }
-  }
+  width: 1px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--admin-separator);
 }
 
 .ub-provider-google {
