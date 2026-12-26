@@ -103,14 +103,15 @@ describe('app shell bottom tab bar', () => {
   it('keeps the iOS bottom safe area and tab bar on one continuous surface', () => {
     expect(rootLayout).toContain('statusBarStyle: "black-translucent"')
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: light)", color: "#e45330" }',
+      '{ media: "(prefers-color-scheme: light)", color: "#f3815b" }',
     )
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: dark)", color: "#100d0c" }',
+      '{ media: "(prefers-color-scheme: dark)", color: "#34140e" }',
     )
     expect(manifest).toContain("theme_color: '#e45330'")
     expect(globalStyles).toContain('--ub-system-background: #e45330;')
-    expect(globalStyles).toContain('--ub-system-background: #120908;')
+    expect(globalStyles).toContain('--ub-system-background: #240f0b;')
+    expect(globalStyles).not.toContain('--ub-system-background: #120908;')
     expect(globalStyles).toContain('--ub-bottom-surface: #f5ae93;')
     expect(globalStyles).toContain('--ub-bottom-surface: #2b120f;')
     expect(globalStyles).toContain(
@@ -120,14 +121,33 @@ describe('app shell bottom tab bar', () => {
       '--ub-tabbar-background: rgba(36, 24, 21, 0.62);',
     )
     expect(globalStyles).toMatch(
-      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\);/,
+      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\) no-repeat;[\s\S]*?background-color: var\(--ub-system-background\);/,
     )
-    expect(globalStyles).toContain('--ub-status-veil: rgba(228, 83, 48, 0.9);')
-    expect(globalStyles).toContain('--ub-status-veil: rgba(16, 13, 12, 0.92);')
+    expect(globalStyles).toContain('--ub-status-veil: rgba(243, 129, 91, 0.34);')
+    expect(globalStyles).toContain('--ub-status-veil: rgba(42, 17, 12, 0.35);')
+    expect(globalStyles).not.toContain('--ub-status-veil: rgba(16, 13, 12, 0.92);')
     const standaloneBlock = globalStyles.match(/@media \(display-mode: standalone\) \{([\s\S]*?)\n\}/)?.[1]
     expect(standaloneBlock).toBeDefined()
     expect(standaloneBlock).toContain('background: var(--ub-app-background);')
     expect(standaloneBlock).not.toContain('var(--ub-bottom-surface)')
+  })
+
+  it('paints the app gradient across the whole screen so no black strip shows at the top or bottom', () => {
+    const baseHtml = globalStyles.match(/^html \{([\s\S]*?)\n\}/m)?.[1]
+    expect(baseHtml).toBeDefined()
+    expect(baseHtml).toContain('background: var(--ub-app-background) no-repeat;')
+    expect(baseHtml).toContain('background-color: var(--ub-system-background);')
+    const baseBody = globalStyles.match(/\nbody \{([\s\S]*?)\n\}/)?.[1]
+    expect(baseBody).toBeDefined()
+    expect(baseBody).toContain('background: var(--ub-app-background) no-repeat;')
+    expect(baseBody).toContain('background-color: var(--ub-system-background);')
+    expect(globalStyles).not.toContain('@media (prefers-color-scheme: dark) {\n  body {')
+    const backdrop = globalStyles.match(/\.ub-app-frame::after\s*\{([\s\S]*?)\}/)?.[1]
+    expect(backdrop).toBeDefined()
+    expect(backdrop).toContain('position: fixed;')
+    expect(backdrop).toContain('inset: -80px -20px;')
+    expect(backdrop).toContain('background: var(--ub-app-background);')
+    expect(backdrop).toContain('pointer-events: none;')
   })
 
   it('keeps the floating glass navigation capsule in installed PWA mode', () => {
@@ -138,6 +158,7 @@ describe('app shell bottom tab bar', () => {
     expect(standaloneFrameRule).toContain('inset: 0;')
     expect(standaloneFrameRule).toContain('height: 100dvh;')
     expect(standaloneFrameRule).toContain('min-height: -webkit-fill-available;')
+    expect(standaloneFrameRule).toContain('min-height: 100lvh;')
     expect(standaloneFrameRule).toContain('grid-template-rows: minmax(0, 1fr);')
     expect(standaloneFrameRule).toContain('background: var(--ub-app-background);')
     expect(standaloneFrameRule).toContain(
@@ -153,7 +174,7 @@ describe('app shell bottom tab bar', () => {
       /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-tabbar\s*\{[\s\S]*?bottom: var\(--ub-pwa-bottom-inset, clamp\(6px, calc\(env\(safe-area-inset-bottom, 0px\) - 22px\), 12px\)\);/,
     )
     expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame--brand-top::before\s*\{[\s\S]*?background: linear-gradient\(180deg, var\(--ub-status-veil\) 0%, var\(--ub-status-veil\) 60%, transparent 100%\);/,
+      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame--brand-top::before\s*\{[\s\S]*?background: linear-gradient\(180deg, var\(--ub-status-veil\) 0%, transparent 100%\);/,
     )
     expect(globalStyles).not.toContain('background: var(--ub-surface-logo);')
     expect(globalStyles).toContain('backdrop-filter: blur(24px) saturate(195%);')
@@ -194,7 +215,7 @@ describe('app shell bottom tab bar', () => {
     )
     expect(globalStyles).not.toContain('html:has(.ub-launch-splash),')
     expect(globalStyles).toMatch(
-      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\);/,
+      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\) no-repeat;/,
     )
   })
 })

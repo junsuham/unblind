@@ -1,7 +1,9 @@
 import {
   MANITTO_MAKER_MAX_MEMBERS,
+  buildManittoMakerRoomStats,
   computeMissionProgress,
   isManittoMakerCode,
+  isManittoMakerMissionsColumnMissing,
   isManittoMakerMissionId,
   isManittoMakerName,
   manittoMakerMissions,
@@ -35,8 +37,6 @@ type ParticipantRow = {
   completed_missions?: unknown
 }
 
-type DbError = { code?: string | null; message?: string | null } | null | undefined
-
 const notFoundNameMessage = '등록된 이름을 찾지 못했어요. 모임 명단에 적힌 이름을 정확히 입력해 주세요.'
 const missionsUnavailableMessage = '미션 저장 DB 설정이 아직 적용되지 않았어요.'
 const saveFailedMessage = '미션 달성 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'
@@ -59,13 +59,6 @@ async function loadRoom(code: string) {
 // applied PostgREST answers with 42703 (undefined column) or PGRST204 (column
 // missing from the schema cache), so lookup keeps working and only mission
 // saving reports that it is not ready yet.
-function isMissingMissionsColumn(error: DbError) {
-  if (!error) return false
-  if (error.code === '42703' || error.code === 'PGRST204') return true
-  const message = error.message ?? ''
-  return /completed_missions/i.test(message) && /does not exist|schema cache|unknown column/i.test(message)
-}
-
 async function loadParticipants(roomId: string): Promise<
   { rows: ParticipantRow[]; missionsAvailable: boolean } | { error: true }
 > {
@@ -75,7 +68,7 @@ async function loadParticipants(roomId: string): Promise<
     .limit(MANITTO_MAKER_MAX_MEMBERS)
     .returns<ParticipantRow[]>()
   if (!withMissions.error) return { rows: withMissions.data ?? [], missionsAvailable: true }
-  if (!isMissingMissionsColumn(withMissions.error)) return { error: true }
+  if (!isManittoMakerMissionsColumnMissing(withMissions.error)) return { error: true }
 
   const basic = await supabaseAdmin.from('manitto_maker_participants')
     .select('id, name, recipient_id')
@@ -94,27 +87,6 @@ async function loadParticipants(roomId: string): Promise<
 function matchByName(rows: ParticipantRow[], name: string) {
   const target = normalizeManittoMakerName(name).toLowerCase()
   return rows.find((row) => normalizeManittoMakerName(row.name).toLowerCase() === target) ?? null
-}
-
-// Anonymous aggregate only: never exposes names or who is matched to whom.
-function buildRoomStats(rows: ParticipantRow[], missionsAvailable: boolean) {
-  const missionCount = manittoMakerMissions.length
-  const participantCount = rows.length
-  let activeCount = 0
-  let totalChecks = 0
-  for (const row of rows) {
-    const count = missionsAvailable ? sanitizeManittoMakerMissions(row.completed_missions).length : 0
-    if (count > 0) activeCount += 1
-    totalChecks += count
-  }
-  const possibleChecks = participantCount * missionCount
-  return {
-    participantCount,
-    activeCount,
-    totalChecks,
-    possibleChecks,
-    averagePercent: possibleChecks > 0 ? Math.round((totalChecks / possibleChecks) * 100) : 0,
-  }
 }
 
 export async function POST(request: Request, context: RouteContext<'/api/manitto/maker/[code]/check'>) {
@@ -179,7 +151,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
       })),
       completedMissions,
       myProgress: computeMissionProgress(completedMissions),
-      roomStats: buildRoomStats(rows, missionsAvailable),
+      roomStats: buildManittoMakerRoomStats(rows, missionsAvailable),
       missionsAvailable,
     })
   }
@@ -199,7 +171,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
     .select('id, completed_missions')
     .maybeSingle<{ id: string; completed_missions: unknown }>()
   if (updateError) {
-    return json({ error: isMissingMissionsColumn(updateError) ? missionsUnavailableMessage : saveFailedMessage }, 503)
+    return json({ error: isManittoMakerMissionsColumnMissing(updateError) ? missionsUnavailableMessage : saveFailedMessage }, 503)
   }
   if (!updated) return json({ error: saveFailedMessage }, 503)
 
@@ -208,7 +180,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
   return json({
     completedMissions,
     myProgress: computeMissionProgress(completedMissions),
-    roomStats: buildRoomStats(nextRows, true),
+    roomStats: buildManittoMakerRoomStats(nextRows, true),
     missionsAvailable: true,
   })
 }

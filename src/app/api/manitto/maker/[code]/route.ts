@@ -1,12 +1,17 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { getCommunityRequestUser } from '@/lib/communityRequestUser'
 import {
+  MANITTO_MAKER_MAX_MEMBERS,
   MANITTO_MAKER_MIN_MEMBERS,
   MANITTO_MAKER_TOKEN_HEADER,
+  buildManittoMakerRoomStats,
+  computeMissionProgress,
   isManittoMakerCode,
+  isManittoMakerMissionsColumnMissing,
   isManittoMakerName,
   isManittoMakerToken,
   normalizeManittoMakerName,
+  type ManittoMakerRoomStats,
 } from '@/lib/manittoMakerShared'
 import { guardMutation } from '@/lib/mutationGuard'
 import { getRequestIdentity } from '@/lib/rateLimitKey'
@@ -32,6 +37,19 @@ type RoomRow = {
   expires_at: string
 }
 
+type HostParticipantRow = {
+  id: string
+  name: string
+  invite_pending: boolean
+  completed_missions?: unknown
+}
+
+type LateParticipantRow = {
+  id: string
+  name: string
+  recipient_id: string | null
+}
+
 async function loadRoom(code: string) {
   if (!isManittoMakerCode(code)) return null
   const { data, error } = await supabaseAdmin.from('manitto_maker_rooms')
@@ -40,6 +58,33 @@ async function loadRoom(code: string) {
     .gt('expires_at', new Date().toISOString())
     .maybeSingle<RoomRow>()
   return error ? null : data
+}
+
+// Host roster never selects or returns recipient_id: the organizer can see the
+// participant list and mission progress, but never who is matched to whom.
+async function loadHostParticipants(roomId: string): Promise<
+  { rows: HostParticipantRow[]; missionsAvailable: boolean } | { error: true }
+> {
+  const withMissions = await supabaseAdmin.from('manitto_maker_participants')
+    .select('id, name, invite_pending, completed_missions')
+    .eq('room_id', roomId)
+    .order('joined_at', { ascending: true })
+    .limit(MANITTO_MAKER_MAX_MEMBERS)
+    .returns<HostParticipantRow[]>()
+  if (!withMissions.error) return { rows: withMissions.data ?? [], missionsAvailable: true }
+  if (!isManittoMakerMissionsColumnMissing(withMissions.error)) return { error: true }
+
+  const basic = await supabaseAdmin.from('manitto_maker_participants')
+    .select('id, name, invite_pending')
+    .eq('room_id', roomId)
+    .order('joined_at', { ascending: true })
+    .limit(MANITTO_MAKER_MAX_MEMBERS)
+    .returns<Omit<HostParticipantRow, 'completed_missions'>[]>()
+  if (basic.error) return { error: true }
+  return {
+    rows: (basic.data ?? []).map((row) => ({ ...row, completed_missions: [] })),
+    missionsAvailable: false,
+  }
 }
 
 function digestToken(token: string) {
@@ -60,7 +105,16 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
     participantCount: number
     isHost: boolean
     hostName?: string
-    participants?: { id: string; name: string; invitePending: boolean }[]
+    missionsAvailable?: boolean
+    roomStats?: ManittoMakerRoomStats
+    participants?: {
+      id: string
+      name: string
+      invitePending: boolean
+      missionCompleted: number
+      missionTotal: number
+      missionPercent: number
+    }[]
     me?: { name: string; recipientName: string | null }
     tokenInvalid?: boolean
   } = {
@@ -100,15 +154,22 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
     if (user?.id === room.host_user_id) {
       result.isHost = true
       result.hostName = room.host_name
-      const { data: participants, error } = await supabaseAdmin.from('manitto_maker_participants')
-        .select('id, name, invite_pending').eq('room_id', room.id).order('joined_at', { ascending: true }).limit(50)
-        .returns<{ id: string; name: string; invite_pending: boolean }[]>()
-      if (error) return Response.json({ error: '참가자 목록을 불러오지 못했습니다.' }, { status: 503, headers: noStore })
-      result.participants = (participants ?? []).map((participant) => ({
-        id: participant.id,
-        name: participant.name,
-        invitePending: participant.invite_pending,
-      }))
+      const loaded = await loadHostParticipants(room.id)
+      if ('error' in loaded) return Response.json({ error: '참가자 목록을 불러오지 못했습니다.' }, { status: 503, headers: noStore })
+      const { rows, missionsAvailable } = loaded
+      result.missionsAvailable = missionsAvailable
+      result.roomStats = buildManittoMakerRoomStats(rows, missionsAvailable)
+      result.participants = rows.map((participant) => {
+        const progress = computeMissionProgress(missionsAvailable ? participant.completed_missions : [])
+        return {
+          id: participant.id,
+          name: participant.name,
+          invitePending: participant.invite_pending,
+          missionCompleted: progress.completed,
+          missionTotal: progress.total,
+          missionPercent: progress.percent,
+        }
+      })
     }
   }
   return Response.json(result, { headers: noStore })
@@ -162,7 +223,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
     return Response.json({ token }, { status: 201, headers: noStore })
   }
 
-  if (['draw', 'remove', 'add', 'rename', 'invite', 'reinvite'].includes(body?.action)) {
+  if (['draw', 'remove', 'add', 'rename', 'invite', 'reinvite', 'add_late'].includes(body?.action)) {
     const user = await getCommunityRequestUser(request)
     if (!user || user.id !== room.host_user_id) return Response.json({ error: '진행자 권한이 필요합니다.' }, { status: 403, headers: noStore })
     const blocked = await guardMutation(request, { bucket: 'manitto-maker-manage', identity: user.id, limit: 70, windowSeconds: 60 })
@@ -171,6 +232,89 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
       const { data, error } = await supabaseAdmin.rpc('draw_manitto_maker_room', { p_room_id: room.id, p_host_user_id: user.id })
       if (error) return Response.json({ error: `추첨하지 못했습니다. 참가자가 ${MANITTO_MAKER_MIN_MEMBERS}명 이상인지, 이미 추첨했는지 확인해주세요.` }, { status: 409, headers: noStore })
       return Response.json({ ok: true, participantCount: data }, { headers: noStore })
+    }
+
+    if (body.action === 'add_late') {
+      // A latecomer joins after the draw by splicing one random existing edge
+      // A -> B into A -> newcomer -> B. The cycle stays single and complete, the
+      // unique recipient index stays satisfied, and the response never names A or B.
+      if (room.status !== 'drawn') {
+        return Response.json({ error: '추첨이 끝난 뒤에만 지각 참가자를 추가할 수 있어요.' }, { status: 409, headers: noStore })
+      }
+      const name = typeof body.name === 'string' ? normalizeManittoMakerName(body.name) : ''
+      if (!isManittoMakerName(name)) {
+        return Response.json({ error: '참가자 이름을 1~24자로 입력해주세요.' }, { status: 400, headers: noStore })
+      }
+      const { data: participants, error: rosterError } = await supabaseAdmin.from('manitto_maker_participants')
+        .select('id, name, recipient_id')
+        .eq('room_id', room.id)
+        .limit(MANITTO_MAKER_MAX_MEMBERS)
+        .returns<LateParticipantRow[]>()
+      if (rosterError) return Response.json({ error: '명단을 불러오지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+      const rows = participants ?? []
+      if (rows.length >= room.capacity) {
+        return Response.json({ error: '모집 인원이 가득 차 지각 참가자를 추가할 수 없어요.' }, { status: 409, headers: noStore })
+      }
+      const nameKey = name.toLowerCase()
+      if (rows.some((row) => normalizeManittoMakerName(row.name).toLowerCase() === nameKey)) {
+        return Response.json({ error: '같은 이름이 있어요. 구분할 수 있는 별명을 사용해주세요.' }, { status: 409, headers: noStore })
+      }
+      const edges = rows.flatMap((a) => {
+        const b = a.recipient_id ? rows.find((row) => row.id === a.recipient_id) : undefined
+        return b && b.id !== a.id ? [{ a, b }] : []
+      })
+      if (edges.length === 0) {
+        return Response.json({ error: '추첨 결과를 확인하지 못했어요. 명단을 새로고침해주세요.' }, { status: 409, headers: noStore })
+      }
+      const { a, b } = edges[randomInt(0, edges.length)]
+      const inviteToken = randomBytes(32).toString('base64url')
+
+      // Step 1: the newcomer starts with no recipient so it never touches the unique recipient index.
+      const { data: inserted, error: insertError } = await supabaseAdmin.from('manitto_maker_participants')
+        .insert({ room_id: room.id, name, token_hash: digestToken(inviteToken), invite_pending: true, recipient_id: null })
+        .select('id')
+        .maybeSingle<{ id: string }>()
+      if (insertError?.code === '23505') {
+        return Response.json({ error: '같은 이름이 있어요. 구분할 수 있는 별명을 사용해주세요.' }, { status: 409, headers: noStore })
+      }
+      if (insertError || !inserted) {
+        return Response.json({ error: '지각 참가자를 추가하지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+      }
+      const newId = inserted.id
+
+      // Step 2: claim newId on A and free B in the same conditional update.
+      const { data: rewired, error: rewireError } = await supabaseAdmin.from('manitto_maker_participants')
+        .update({ recipient_id: newId })
+        .eq('room_id', room.id)
+        .eq('id', a.id)
+        .eq('recipient_id', b.id)
+        .select('id')
+        .maybeSingle<{ id: string }>()
+      if (rewireError || !rewired) {
+        await supabaseAdmin.from('manitto_maker_participants').delete().eq('room_id', room.id).eq('id', newId)
+        if (rewireError) return Response.json({ error: '지각 참가자를 추가하지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+        return Response.json({ error: '명단이 바뀌고 있어요. 명단을 새로고침한 뒤 다시 시도해주세요.' }, { status: 409, headers: noStore })
+      }
+
+      // Step 3: give the newcomer the freed edge to B.
+      const { data: linked, error: linkError } = await supabaseAdmin.from('manitto_maker_participants')
+        .update({ recipient_id: b.id })
+        .eq('room_id', room.id)
+        .eq('id', newId)
+        .is('recipient_id', null)
+        .select('id')
+        .maybeSingle<{ id: string }>()
+      if (linkError || !linked) {
+        // Compensate: restore A -> B and remove the newcomer so the original cycle stands.
+        await supabaseAdmin.from('manitto_maker_participants')
+          .update({ recipient_id: b.id })
+          .eq('room_id', room.id)
+          .eq('id', a.id)
+          .eq('recipient_id', newId)
+        await supabaseAdmin.from('manitto_maker_participants').delete().eq('room_id', room.id).eq('id', newId)
+        return Response.json({ error: '지각 참가자를 추가하지 못했어요. 잠시 뒤 다시 시도해주세요.' }, { status: 503, headers: noStore })
+      }
+      return Response.json({ ok: true, inviteToken }, { headers: noStore })
     }
 
     const participantId = typeof body.participantId === 'string' ? body.participantId : ''

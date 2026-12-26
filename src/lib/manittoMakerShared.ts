@@ -72,3 +72,49 @@ export function getManittoMakerMission(code: string): ManittoMakerMission {
   const index = [...code].reduce((sum, character) => sum + character.charCodeAt(0), 0)
   return manittoMakerMissions[index % manittoMakerMissions.length]
 }
+
+export type ManittoMakerRoomStats = {
+  participantCount: number
+  activeCount: number
+  totalChecks: number
+  possibleChecks: number
+  averagePercent: number
+}
+
+type MissionStatsRow = { completed_missions?: unknown }
+
+// Anonymous aggregate only: never exposes names or who is matched to whom.
+export function buildManittoMakerRoomStats(
+  rows: readonly MissionStatsRow[],
+  missionsAvailable: boolean,
+): ManittoMakerRoomStats {
+  const missionCount = manittoMakerMissions.length
+  const participantCount = rows.length
+  let activeCount = 0
+  let totalChecks = 0
+  for (const row of rows) {
+    const count = missionsAvailable ? sanitizeManittoMakerMissions(row.completed_missions).length : 0
+    if (count > 0) activeCount += 1
+    totalChecks += count
+  }
+  const possibleChecks = participantCount * missionCount
+  return {
+    participantCount,
+    activeCount,
+    totalChecks,
+    possibleChecks,
+    averagePercent: possibleChecks > 0 ? Math.round((totalChecks / possibleChecks) * 100) : 0,
+  }
+}
+
+export type ManittoMakerDbError = { code?: string | null; message?: string | null } | null | undefined
+
+// The mission column is added by a separate SQL migration. Until that SQL is
+// applied PostgREST answers with 42703 (undefined column) or PGRST204 (column
+// missing from the schema cache), so room screens keep working without missions.
+export function isManittoMakerMissionsColumnMissing(error: ManittoMakerDbError): boolean {
+  if (!error) return false
+  if (error.code === '42703' || error.code === 'PGRST204') return true
+  const message = error.message ?? ''
+  return /completed_missions/i.test(message) && /does not exist|schema cache|unknown column/i.test(message)
+}

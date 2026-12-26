@@ -3,15 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from '../src/app/api/manitto/maker/[code]/route'
 import { MANITTO_MAKER_TOKEN_HEADER, isManittoMakerToken } from '../src/lib/manittoMakerShared'
 
-const { from, rpc, getUser } = vi.hoisted(() => ({
+const { from, rpc, getUser, guardMutation } = vi.hoisted(() => ({
   from: vi.fn(),
   rpc: vi.fn(),
   getUser: vi.fn(),
+  guardMutation: vi.fn(),
 }))
 
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: { from, rpc } }))
 vi.mock('@/lib/communityRequestUser', () => ({ getCommunityRequestUser: getUser }))
-vi.mock('@/lib/mutationGuard', () => ({ guardMutation: vi.fn().mockResolvedValue(null) }))
+vi.mock('@/lib/mutationGuard', () => ({ guardMutation }))
 
 const organizer = '00000000-0000-4000-8000-000000000001'
 const personId = '00000000-0000-4000-8000-000000000002'
@@ -36,19 +37,65 @@ function roomQuery() {
   return query
 }
 
-function rosterQuery(rows: Array<Record<string, unknown>>) {
+function rosterQuery(result: Array<Record<string, unknown>> | { data: unknown; error: unknown }) {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
     order: vi.fn(),
     limit: vi.fn(),
-    returns: vi.fn().mockResolvedValue({ data: rows, error: null }),
+    returns: vi.fn().mockResolvedValue(Array.isArray(result) ? { data: result, error: null } : result),
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
   query.order.mockReturnValue(query)
   query.limit.mockReturnValue(query)
   return query
+}
+
+function rosterParticipantsQuery(result: Array<Record<string, unknown>> | { data: unknown; error: unknown }) {
+  const query = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    limit: vi.fn(),
+    returns: vi.fn().mockResolvedValue(Array.isArray(result) ? { data: result, error: null } : result),
+  }
+  query.select.mockReturnValue(query)
+  query.eq.mockReturnValue(query)
+  query.limit.mockReturnValue(query)
+  return query
+}
+
+function insertQuery(result: { data: unknown; error: unknown }) {
+  const query = {
+    insert: vi.fn(),
+    select: vi.fn(),
+    maybeSingle: vi.fn().mockResolvedValue(result),
+  }
+  query.insert.mockReturnValue(query)
+  query.select.mockReturnValue(query)
+  return query
+}
+
+function conditionalUpdateQuery(result: { data: unknown; error: unknown }) {
+  const query = {
+    update: vi.fn(),
+    eq: vi.fn(),
+    is: vi.fn(),
+    select: vi.fn(),
+    maybeSingle: vi.fn().mockResolvedValue(result),
+  }
+  query.update.mockReturnValue(query)
+  query.eq.mockReturnValue(query)
+  query.is.mockReturnValue(query)
+  query.select.mockReturnValue(query)
+  return query
+}
+
+function deleteQuery() {
+  const secondEq = vi.fn().mockResolvedValue({ error: null })
+  const firstEq = vi.fn().mockReturnValue({ eq: secondEq })
+  const del = vi.fn().mockReturnValue({ eq: firstEq })
+  return { delete: del, eq: firstEq, secondEq }
 }
 
 function participantQuery(result: { data: unknown; error: unknown }) {
@@ -77,6 +124,7 @@ describe('prayer manitto private invitations', () => {
     from.mockReset()
     rpc.mockReset().mockResolvedValue({ error: null })
     getUser.mockReset().mockResolvedValue(null)
+    guardMutation.mockReset().mockResolvedValue(null)
     from.mockReturnValueOnce(roomQuery())
   })
 
@@ -98,7 +146,9 @@ describe('prayer manitto private invitations', () => {
     const response = await GET(new Request(`${url}?host=1`), context)
     const result = await response.json()
     expect(result).toMatchObject({ isHost: true, hostName: '방장' })
-    expect(result.participants).toEqual([{ id: personId, name: '룻', invitePending: true }])
+    expect(result.participants).toEqual([{ id: personId, name: '룻', invitePending: true, missionCompleted: 0, missionTotal: 4, missionPercent: 0 }])
+    expect(result.missionsAvailable).toBe(true)
+    expect(result.roomStats).toEqual({ participantCount: 1, activeCount: 0, totalChecks: 0, possibleChecks: 4, averagePercent: 0 })
     expect(result).not.toHaveProperty('me')
   })
 
@@ -235,5 +285,304 @@ describe('prayer manitto private invitations', () => {
     const result = await response.json()
     expect(result).not.toHaveProperty('inviteToken')
     expect(result).not.toHaveProperty('recipientName')
+  })
+})
+
+describe('host room mission progress and late participant insertion', () => {
+  const personB = '00000000-0000-4000-8000-000000000004'
+  const personC = '00000000-0000-4000-8000-000000000005'
+  const newId = '00000000-0000-4000-8000-000000000006'
+  const drawnRows = [
+    { id: personId, name: '민수', recipient_id: personB },
+    { id: personB, name: '지영', recipient_id: personC },
+    { id: personC, name: '하늘', recipient_id: personId },
+  ]
+
+  beforeEach(() => {
+    from.mockReset()
+    rpc.mockReset().mockResolvedValue({ error: null })
+    getUser.mockReset().mockResolvedValue(null)
+    guardMutation.mockReset().mockResolvedValue(null)
+    from.mockReturnValueOnce(roomQuery())
+  })
+
+  it('returns host roomStats and per-participant mission progress without any assignment', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const roster = rosterQuery([
+      { id: personId, name: '민수', invite_pending: false, completed_missions: ['pray', 'word'] },
+      { id: personB, name: '지영', invite_pending: true, completed_missions: ['pray', 'bogus'] },
+      { id: personC, name: '하늘', invite_pending: true, completed_missions: [] },
+    ])
+    from.mockReturnValueOnce(roster)
+    const response = await GET(new Request(`${url}?host=1`), context)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    const result = await response.json()
+    expect(result.missionsAvailable).toBe(true)
+    expect(result.roomStats).toEqual({
+      participantCount: 3,
+      activeCount: 2,
+      totalChecks: 3,
+      possibleChecks: 12,
+      averagePercent: 25,
+    })
+    expect(result.participants).toEqual([
+      { id: personId, name: '민수', invitePending: false, missionCompleted: 2, missionTotal: 4, missionPercent: 50 },
+      { id: personB, name: '지영', invitePending: true, missionCompleted: 1, missionTotal: 4, missionPercent: 25 },
+      { id: personC, name: '하늘', invitePending: true, missionCompleted: 0, missionTotal: 4, missionPercent: 0 },
+    ])
+    expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, completed_missions')
+    expect(roster.select.mock.calls.join()).not.toContain('recipient')
+    expect(JSON.stringify(result)).not.toContain('recipient')
+  })
+
+  it.each(['42703', 'PGRST204'])('keeps the host room working when completed_missions is missing (%s)', async (errorCode) => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const withMissions = rosterQuery({
+      data: null,
+      error: { code: errorCode, message: 'column manitto_maker_participants.completed_missions does not exist' },
+    })
+    const basic = rosterQuery({
+      data: drawnRows.map(({ id, name }) => ({ id, name, invite_pending: false })),
+      error: null,
+    })
+    from.mockReturnValueOnce(withMissions)
+    from.mockReturnValueOnce(basic)
+    const response = await GET(new Request(`${url}?host=1`), context)
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result.missionsAvailable).toBe(false)
+    expect(result.roomStats).toEqual({ participantCount: 3, activeCount: 0, totalChecks: 0, possibleChecks: 12, averagePercent: 0 })
+    expect(result.participants[0]).toEqual({ id: personId, name: '민수', invitePending: false, missionCompleted: 0, missionTotal: 4, missionPercent: 0 })
+    expect(withMissions.select).toHaveBeenCalledWith('id, name, invite_pending, completed_missions')
+    expect(basic.select).toHaveBeenCalledWith('id, name, invite_pending')
+    expect(basic.select.mock.calls.join()).not.toContain('completed_missions')
+    expect(JSON.stringify(result)).not.toContain('recipient')
+  })
+
+  it('reports a host roster load failure without falling back to a wrong query', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 2, error: null }) }) })
+    from.mockReturnValueOnce(rosterQuery({ data: null, error: { code: '500', message: 'database unavailable' } }))
+    const response = await GET(new Request(`${url}?host=1`), context)
+    expect(response.status).toBe(503)
+    expect(from).toHaveBeenCalledTimes(3)
+  })
+
+  it('splices a late participant into one random existing edge without revealing who changed', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    from.mockReturnValueOnce(insertQuery({ data: { id: newId }, error: null }))
+    const step2 = conditionalUpdateQuery({ data: { id: newId }, error: null })
+    const step3 = conditionalUpdateQuery({ data: { id: newId }, error: null })
+    from.mockReturnValueOnce(step2)
+    from.mockReturnValueOnce(step3)
+
+    const response = await POST(mutation({ action: 'add_late', name: '  지각이  ' }), context)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    const result = await response.json()
+    expect(Object.keys(result).sort()).toEqual(['inviteToken', 'ok'])
+    expect(result.ok).toBe(true)
+    expect(isManittoMakerToken(result.inviteToken)).toBe(true)
+
+    expect(guardMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ bucket: 'manitto-maker-manage' }),
+    )
+    expect(from.mock.results[1].value.select).toHaveBeenCalledWith('id, name, recipient_id')
+    expect(from.mock.results[1].value.limit).toHaveBeenCalledWith(50)
+
+    // Newcomer is inserted pending, with no recipient yet and a hashed invite token.
+    const insert = from.mock.results[2].value
+    expect(insert.insert).toHaveBeenCalledWith({
+      room_id: roomId,
+      name: '지각이',
+      token_hash: sha256(result.inviteToken),
+      invite_pending: true,
+      recipient_id: null,
+    })
+
+    // Exactly one existing edge A -> B became A -> newcomer -> B.
+    expect(step2.update).toHaveBeenCalledWith({ recipient_id: newId })
+    expect(step2.eq).toHaveBeenCalledWith('room_id', roomId)
+    const pickedA = step2.eq.mock.calls.find(([column]) => column === 'id')?.[1]
+    const pickedB = step2.eq.mock.calls.find(([column]) => column === 'recipient_id')?.[1]
+    const originalA = drawnRows.find((row) => row.id === pickedA)
+    expect(originalA?.recipient_id).toBe(pickedB)
+    expect(pickedA).not.toBe(newId)
+    expect(pickedB).not.toBe(newId)
+    expect(pickedA).not.toBe(pickedB)
+    expect(step2.select).toHaveBeenCalledWith('id')
+
+    expect(step3.update).toHaveBeenCalledWith({ recipient_id: pickedB })
+    expect(step3.eq).toHaveBeenCalledWith('room_id', roomId)
+    expect(step3.eq).toHaveBeenCalledWith('id', newId)
+    expect(step3.is).toHaveBeenCalledWith('recipient_id', null)
+    expect(step3.select).toHaveBeenCalledWith('id')
+
+    // Resulting assignment graph is still one complete cycle with unique recipients.
+    const recipients = new Map<string, string>()
+    for (const row of drawnRows) recipients.set(row.id, row.id === pickedA ? newId : row.recipient_id!)
+    recipients.set(newId, pickedB!)
+    const ids = [...drawnRows.map((row) => row.id), newId]
+    expect(recipients.size).toBe(ids.length)
+    expect(new Set(recipients.values()).size).toBe(ids.length)
+    expect([...recipients.values()].sort()).toEqual([...ids].sort())
+    for (const [fromId, toId] of recipients) expect(fromId).not.toBe(toId)
+    const visited: string[] = []
+    let cursor = ids[0]
+    for (let index = 0; index < ids.length; index += 1) {
+      visited.push(cursor)
+      cursor = recipients.get(cursor)!
+    }
+    expect(cursor).toBe(ids[0])
+    expect(new Set(visited).size).toBe(ids.length)
+
+    // Response never names any participant, assignee, or assignment column.
+    const serialized = JSON.stringify(result)
+    for (const forbidden of ['민수', '지영', '하늘', personId, personB, personC, 'recipient']) {
+      expect(serialized).not.toContain(forbidden)
+    }
+  })
+
+  it('rejects add_late for visitors and for non-host users', async () => {
+    const anonymous = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(anonymous.status).toBe(403)
+    expect(from).toHaveBeenCalledTimes(1)
+
+    getUser.mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000009' })
+    from.mockReturnValueOnce(roomQuery())
+    const stranger = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(stranger.status).toBe(403)
+    expect(from).toHaveBeenCalledTimes(2)
+    expect(from.mock.results.every((call) => call.value.insert === undefined)).toBe(true)
+  })
+
+  it('rejects add_late before the draw', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    room.status = 'open'
+    try {
+      const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+      expect(response.status).toBe(409)
+      expect((await response.json()).error).toContain('추첨')
+      expect(from).toHaveBeenCalledTimes(1)
+    } finally {
+      room.status = 'drawn'
+    }
+  })
+
+  it('rejects an empty late participant name before loading the roster', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    const response = await POST(mutation({ action: 'add_late', name: '   ' }), context)
+    expect(response.status).toBe(400)
+    expect(from).toHaveBeenCalledTimes(1)
+    expect(from.mock.results.every((call) => call.value.insert === undefined)).toBe(true)
+  })
+
+  it('rejects a duplicate late participant name case-insensitively before inserting', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    const response = await POST(mutation({ action: 'add_late', name: ' 민수 ' }), context)
+    expect(response.status).toBe(409)
+    expect((await response.json()).error).toBe('같은 이름이 있어요. 구분할 수 있는 별명을 사용해주세요.')
+    expect(from).toHaveBeenCalledTimes(2)
+    expect(from.mock.results.every((call) => call.value.insert === undefined)).toBe(true)
+  })
+
+  it('rejects a late participant when the room is at capacity', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    room.capacity = 3
+    try {
+      from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+      const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+      expect(response.status).toBe(409)
+      expect((await response.json()).error).toContain('가득')
+      expect(from.mock.results.every((call) => call.value.insert === undefined)).toBe(true)
+    } finally {
+      room.capacity = 20
+    }
+  })
+
+  it('refuses to splice when the drawn room has no assignment edge', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery([
+      { id: personId, name: '민수', recipient_id: null },
+      { id: personB, name: '지영', recipient_id: null },
+    ]))
+    const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(response.status).toBe(409)
+    expect(from.mock.results.every((call) => call.value.insert === undefined)).toBe(true)
+  })
+
+  it('maps a unique-name violation during insert to 409 without touching assignments', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    from.mockReturnValueOnce(insertQuery({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } }))
+    const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(response.status).toBe(409)
+    expect((await response.json()).error).toBe('같은 이름이 있어요. 구분할 수 있는 별명을 사용해주세요.')
+    expect(from).toHaveBeenCalledTimes(3)
+    expect(from.mock.results.every((call) => call.value.update === undefined)).toBe(true)
+  })
+
+  it('deletes the newcomer and returns 503 when the first edge update errors', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    from.mockReturnValueOnce(insertQuery({ data: { id: newId }, error: null }))
+    from.mockReturnValueOnce(conditionalUpdateQuery({ data: null, error: { message: 'database unavailable' } }))
+    const cleanup = deleteQuery()
+    from.mockReturnValueOnce(cleanup)
+    const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(response.status).toBe(503)
+    expect(await response.json()).not.toHaveProperty('inviteToken')
+    expect(from).toHaveBeenCalledTimes(5)
+    expect(cleanup.delete).toHaveBeenCalledTimes(1)
+    expect(cleanup.eq).toHaveBeenCalledWith('room_id', roomId)
+    expect(cleanup.secondEq).toHaveBeenCalledWith('id', newId)
+  })
+
+  it('rolls back and returns 409 when the first edge update matches no row', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    from.mockReturnValueOnce(insertQuery({ data: { id: newId }, error: null }))
+    from.mockReturnValueOnce(conditionalUpdateQuery({ data: null, error: null }))
+    const cleanup = deleteQuery()
+    from.mockReturnValueOnce(cleanup)
+    const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(response.status).toBe(409)
+    expect(await response.json()).not.toHaveProperty('inviteToken')
+    expect(from).toHaveBeenCalledTimes(5)
+    expect(cleanup.delete).toHaveBeenCalledTimes(1)
+    expect(cleanup.secondEq).toHaveBeenCalledWith('id', newId)
+  })
+
+  it('restores the original edge and removes the newcomer when the second update fails', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce(rosterParticipantsQuery(drawnRows))
+    from.mockReturnValueOnce(insertQuery({ data: { id: newId }, error: null }))
+    const step2 = conditionalUpdateQuery({ data: { id: newId }, error: null })
+    from.mockReturnValueOnce(step2)
+    from.mockReturnValueOnce(conditionalUpdateQuery({ data: null, error: { message: 'database unavailable' } }))
+    const compensate = conditionalUpdateQuery({ data: { id: personId }, error: null })
+    from.mockReturnValueOnce(compensate)
+    const cleanup = deleteQuery()
+    from.mockReturnValueOnce(cleanup)
+
+    const response = await POST(mutation({ action: 'add_late', name: '지각이' }), context)
+    expect(response.status).toBe(503)
+    expect(await response.json()).not.toHaveProperty('inviteToken')
+    expect(from).toHaveBeenCalledTimes(7)
+
+    const pickedA = step2.eq.mock.calls.find(([column]) => column === 'id')?.[1]
+    const pickedB = step2.eq.mock.calls.find(([column]) => column === 'recipient_id')?.[1]
+    expect(compensate.update).toHaveBeenCalledWith({ recipient_id: pickedB })
+    expect(compensate.eq).toHaveBeenCalledWith('room_id', roomId)
+    expect(compensate.eq).toHaveBeenCalledWith('id', pickedA)
+    expect(compensate.eq).toHaveBeenCalledWith('recipient_id', newId)
+    expect(cleanup.eq).toHaveBeenCalledWith('room_id', roomId)
+    expect(cleanup.secondEq).toHaveBeenCalledWith('id', newId)
   })
 })
