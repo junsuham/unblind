@@ -22,12 +22,14 @@ const avatarGroups: Array<{ gender: BibleAvatarPreset['gender']; label: string }
 ]
 
 export function FaithAvatar({
-  mood, weather, storageScope, characterName,
+  mood, weather, storageScope, characterName, compact = false,
 }: {
   mood: FaithMood | null
   weather: FaithWeather | null
   storageScope: string
   characterName: string
+  /** Square 62px tile for the compact home check-in row. */
+  compact?: boolean
 }) {
   const { ready, avatar } = useFaithAvatar(storageScope, characterName)
   const scene = useBibleAvatarScene(storageScope)
@@ -82,20 +84,20 @@ export function FaithAvatar({
   }
 
   return (
-    <div className={styles.studio}>
+    <div className={compact ? `${styles.studio} ${styles.compact}` : styles.studio}>
       <div className={styles.scene} data-weather={weather ?? 'unset'} data-mood={mood ?? 'unset'}>
         <Image
           src={visibleScene.src}
           alt=""
           fill
-          sizes="(max-width: 520px) calc(100vw - 32px), 480px"
+          sizes={compact ? '72px' : '(max-width: 520px) calc(100vw - 32px), 480px'}
           loading="eager"
           className={styles.sceneImage}
           unoptimized
         />
         <FaithAvatarWeather weather={weather} sceneId={visibleScene.id} />
         {ready ? (
-          <FaithAvatarSprite avatar={avatar} name={characterName} size={228} className={styles.sprite} mood={mood} />
+          <FaithAvatarSprite avatar={avatar} name={characterName} size={compact ? 55 : 228} className={styles.sprite} mood={mood} />
         ) : (
           <span className={styles.loadingSprite} role="status">캐릭터 불러오는 중…</span>
         )}
@@ -110,7 +112,7 @@ export function FaithAvatar({
         )}
       </div>
       <div className={styles.caption}>
-        <div className={styles.identity}>
+        <div className={compact ? styles.srOnly : styles.identity}>
           <strong className={styles.name}>{characterName}</strong>
           {ready && <span className={styles.currentAvatar}>{avatar.name} 캐릭터</span>}
         </div>

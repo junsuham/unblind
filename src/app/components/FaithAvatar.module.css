@@ -231,6 +231,91 @@
   .characters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Compact home check-in: the studio unwraps into the check-in card's 2-column grid. */
+.compact {
+  display: contents;
+}
+.compact .scene {
+  grid-column: 1;
+  grid-row: 1;
+  width: 62px;
+  height: 62px;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 18px;
+  background: #f3c2a2;
+  box-shadow: var(--ub-glass-spec);
+}
+.compact .scene::after {
+  bottom: 10%;
+  width: 20px;
+  height: 4px;
+}
+.compact .sprite {
+  bottom: -1px;
+  width: 55px;
+  height: 64px;
+  filter: drop-shadow(0 2px 3px rgba(40, 16, 8, 0.4));
+}
+.compact .loadingSprite {
+  padding: 3px 5px;
+  font-size: 9px;
+  text-align: center;
+}
+.compact .sceneLabel,
+.compact .weatherLabel {
+  width: 1px;
+  height: 1px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.compact .caption {
+  grid-column: 1;
+  grid-row: 2;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  gap: 4px;
+}
+.compact .srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.compact .pickerActions { gap: 4px; }
+.compact .customizeButton {
+  position: relative;
+  inline-size: 29px;
+  min-block-size: 29px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.compact .customizeButton::after {
+  content: '';
+  position: absolute;
+  inset: -6px -3px;
+}
+.compact .characterButton > span { font-size: 16px; }
+.compact .picker {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: 6px;
+}
+
 @media (max-width: 359px) {
   .caption { padding-inline: 8px; }
 }
