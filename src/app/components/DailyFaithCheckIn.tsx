@@ -123,7 +123,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
 
   return (
     <>
-      <section className="ub-reading-surface mb-4 rounded-[20px] p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
+      <section className="ub-reading-surface mb-4 rounded-[24px] p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
         <FaithAvatar key={storageScope} mood={checkin?.mood ?? mood} weather={checkin?.faith_weather ?? weather} storageScope={storageScope} characterName={characterName} />
         <div aria-busy={loading}>
           {loading ? (
@@ -133,7 +133,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
               type="button"
               onClick={() => setGuideOpen(true)}
               aria-label={`오늘 마음 ${selectedMood?.label ?? ''}, 신앙 날씨 ${selectedWeather?.label ?? ''} · 맞춤 안내 보기`}
-              className="mt-3 flex min-h-[48px] w-full items-center gap-3 rounded-[13px] bg-[var(--ub-surface-muted)] px-3 focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
+              className="ub-glass-tile mt-3 flex min-h-[48px] w-full items-center gap-3 rounded-[16px] px-3 focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
             >
               <span className="flex min-w-0 flex-1 items-center gap-3" aria-hidden="true">
                 <span className="text-[24px] leading-none">{selectedMood?.emoji}</span>
@@ -152,11 +152,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                     aria-label={option.label}
                     aria-pressed={mood === option.value}
                     onClick={() => setMood(option.value)}
-                    className={`grid min-h-11 min-w-0 place-items-center rounded-[11px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] ${
-                      mood === option.value
-                        ? 'bg-[var(--ub-surface-brand-soft)] ring-1 ring-inset ring-[var(--ub-color-brand)]'
-                        : 'bg-[var(--ub-surface-muted)]'
-                    }`}
+                    className="ub-glass-tile grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
                   >
                     <span className="text-[22px] leading-none" aria-hidden="true">{option.emoji}</span>
                   </button>
@@ -172,11 +168,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                       aria-label={option.label}
                       aria-pressed={weather === option.value}
                       onClick={() => setWeather(option.value)}
-                      className={`grid min-h-11 min-w-0 place-items-center rounded-[11px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] ${
-                        weather === option.value
-                          ? 'bg-[var(--ub-surface-brand-soft)] ring-1 ring-inset ring-[var(--ub-color-brand)]'
-                          : 'bg-[var(--ub-surface-muted)]'
-                      }`}
+                      className="ub-glass-tile grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
                     >
                       <FaithWeatherIcon weather={option.value} />
                     </button>
@@ -188,7 +180,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                   aria-busy={saving}
                   onClick={saveCheckin}
                   disabled={!mood || !weather || saving}
-                  className="grid min-h-11 min-w-0 place-items-center rounded-[11px] bg-[var(--ub-color-brand-action)] text-white focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2 disabled:bg-[var(--ub-surface-muted)] disabled:text-[var(--ub-text-tertiary)]"
+                  className="ub-checkin-submit grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2"
                 >
                   {saving ? <Emoji3D name="hourglass" size={21} decorative /> : <SystemIcon name="check" size={24} strokeWidth={2.4} />}
                 </button>
@@ -205,7 +197,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
             role="dialog"
             aria-modal="true"
             aria-labelledby="faith-guide-title"
-            className="w-full max-w-[430px] rounded-[26px] bg-[var(--ub-surface-card-strong)] p-5 text-[var(--ub-text-primary)] shadow-2xl"
+            className="ub-glass-card ub-glass-card--strong w-full max-w-[430px] p-5 text-[var(--ub-text-primary)] shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

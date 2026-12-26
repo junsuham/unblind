@@ -22,9 +22,11 @@ describe('inline search appearance', () => {
   it('uses theme-aware semantic colors for the search field', () => {
     expect(appShell).toContain('ub-liquid-inset')
     expect(appShell).toContain('text-[var(--ub-text-primary)]')
-    expect(appShell).toContain('border-[var(--ub-control-border)]')
     expect(globalStyles).toContain('color-scheme: light dark;')
     expect(globalStyles).toContain('background: var(--ub-liquid-fill-soft);')
+    // v3: the search field is a floating liquid glass pill instead of a solid field.
+    expect(globalStyles).toMatch(/\.ub-search-control\s*\{[^}]*border: 1px solid var\(--ub-glass-border\);[^}]*background: var\(--ub-glass-pill\);/)
+    expect(appShell).not.toContain('bg-[var(--ub-surface-reading)]')
   })
 
   it('keeps the page title visible and opens search on its own row', () => {

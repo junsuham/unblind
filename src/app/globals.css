@@ -12,7 +12,11 @@
   color-scheme: light dark;
   --ub-system-background: #e45330;
   --ub-bottom-surface: #f5ae93;
-  --ub-tabbar-background: rgba(255, 248, 244, 0.9);
+  --ub-tabbar-background: rgba(255, 252, 250, 0.66);
+  --ub-tabbar-solid: #fffaf7;
+  --ub-tabbar-active: rgba(228, 83, 48, 0.16);
+  --ub-tabbar-active-border: rgba(255, 255, 255, 0.58);
+  --ub-tabbar-active-ink: #8f2710;
 }
 
 html {
@@ -30,7 +34,11 @@ html {
   :root {
     --ub-system-background: #120908;
     --ub-bottom-surface: #2b120f;
-    --ub-tabbar-background: rgba(24, 15, 13, 0.86);
+    --ub-tabbar-background: rgba(36, 24, 21, 0.62);
+    --ub-tabbar-solid: #1e1412;
+    --ub-tabbar-active: rgba(255, 120, 86, 0.22);
+    --ub-tabbar-active-border: rgba(255, 200, 180, 0.26);
+    --ub-tabbar-active-ink: #ffb59f;
   }
 }
 
@@ -120,12 +128,17 @@ a {
 }
 
 .ub-logo-surface .ub-search-control:focus-within {
-  outline-color: #fff;
+  outline-color: var(--ub-focus-ring);
 }
 
 .ub-search-control {
   outline: none;
   color-scheme: light dark;
+  border: 1px solid var(--ub-glass-border);
+  background: var(--ub-glass-pill);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: var(--ub-glass-spec);
 }
 
 .ub-search-input {
@@ -237,8 +250,48 @@ a {
 .ub-liquid-card,
 .ub-liquid-inset {
   color: var(--ub-text-primary);
-  -webkit-backdrop-filter: blur(var(--ub-blur-glass)) saturate(160%);
-  backdrop-filter: blur(var(--ub-blur-glass)) saturate(160%);
+  -webkit-backdrop-filter: var(--ub-glass-blur);
+  backdrop-filter: var(--ub-glass-blur);
+}
+
+/*
+ * Liquid glass v3 surface (from the approved v3 design): translucent fill,
+ * backdrop blur + saturation, inset specular edge and a diagonal dual-rim
+ * gradient drawn as a masked pseudo-element. The rim never intercepts taps.
+ */
+.ub-reading-surface,
+.ub-card,
+.ub-list,
+.ub-liquid-card,
+.ub-liquid-inset,
+.ub-glass-card,
+.ub-login-card {
+  position: relative;
+  -webkit-backdrop-filter: var(--ub-glass-blur);
+  backdrop-filter: var(--ub-glass-blur);
+}
+
+.ub-reading-surface::before,
+.ub-card::before,
+.ub-list::before,
+.ub-liquid-card::before,
+.ub-liquid-inset::before,
+.ub-glass-card::before,
+.ub-login-card::before,
+.ub-topbar::before,
+.ub-app-tabbar-content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--ub-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 @keyframes pwa-install-rise {
@@ -321,11 +374,15 @@ a {
   z-index: 0;
   inset: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   width: 100%;
   overflow: hidden;
   background: var(--ub-app-background);
   isolation: isolate;
+}
+
+.ub-app-main--with-tabbar {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
 }
 
 .ub-app-scroll {
@@ -364,37 +421,58 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   background: var(--ub-color-brand);
 }
 
+/* Floating liquid glass capsule tab bar — hovers above the gradient instead of a flat bottom strip. */
 .ub-app-tabbar {
-  /*
-   * Browser mode keeps the full iOS home-indicator inset inside one explicit
-   * border-box. Installed PWAs receive a compact, viewport-bound override
-   * below because standalone WebKit otherwise reserves an oversized strip.
-   */
   box-sizing: border-box;
-  position: relative;
-  height: calc(55px + env(safe-area-inset-bottom, 0px));
-  min-height: 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background-color: var(--ub-tabbar-background);
-  border-top: 0.5px solid var(--ub-separator);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 -8px 24px rgba(42, 18, 10, 0.08);
-  isolation: isolate;
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  justify-content: center;
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
   transform: translate3d(0, 0, 0);
-  border-radius: 20px 20px 0 0;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
 }
 
 .ub-app-tabbar-content {
-  height: 54px;
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 5px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-tabbar-background);
+  -webkit-backdrop-filter: blur(24px) saturate(195%);
+  backdrop-filter: blur(24px) saturate(195%);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
 .ub-app-tabbar-link {
-  min-height: 50px;
+  min-height: 52px;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.16s ease;
+}
+
+.ub-app-tabbar-link:active {
+  transform: scale(0.96);
+}
+
+.ub-app-tabbar-link[aria-current='page'] {
+  border-color: var(--ub-tabbar-active-border);
+  background: var(--ub-tabbar-active);
+  box-shadow: var(--ub-glass-spec), 0 6px 14px -8px rgba(184, 52, 22, 0.45);
 }
 
 .ub-app-tabbar-label {
-  margin-top: 3px;
+  margin-top: 0;
+  letter-spacing: -0.01em;
 }
 
 .ub-app-tabbar-link:focus-visible {
@@ -407,17 +485,6 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   isolation: isolate;
 }
 
-.ub-app-tabbar-link[aria-current='page'] .ub-app-tabbar-icon::before {
-  position: absolute;
-  z-index: -1;
-  inset: -3px -9px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: var(--ub-surface-brand-soft);
-  opacity: 0.72;
-  content: '';
-}
-
 @media (any-pointer: coarse) {
   .ub-app-tabbar[data-input-focused='true'] {
     display: none;
@@ -428,7 +495,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   .ub-app-frame {
     inset: 0;
     grid-template-rows: minmax(0, 1fr);
-    /* Keep the viewport behind the overlaid bar identical to its safe area. */
+    /* Keep the viewport behind the floating capsule identical to its safe area. */
     background: var(--ub-bottom-surface);
   }
 
@@ -445,63 +512,20 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
   .ub-app-scroll {
     padding-bottom: 0 !important;
-    scroll-padding-bottom: 50px;
+    scroll-padding-bottom: 104px;
   }
 
   .ub-app-scroll > section {
     min-height: 100%;
-    padding-bottom: 50px;
+    padding-bottom: 24px;
+  }
+
+  .ub-app-main--with-tabbar > section {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
 
   .ub-app-tabbar {
-    --ub-pwa-bottom-inset: clamp(
-      6px,
-      calc(env(safe-area-inset-bottom, 0px) - 22px),
-      12px
-    );
-
-    position: absolute;
-    z-index: 40;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 50px;
-    padding-bottom: var(--ub-pwa-bottom-inset);
-    border: 0;
-    border-top: 0.5px solid var(--ub-separator);
-    border-radius: 0;
-    background-color: var(--ub-tabbar-background);
-    background-image: linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.1),
-      rgba(255, 255, 255, 0)
-    );
-    box-shadow: 0 -10px 28px rgba(42, 18, 10, 0.12);
-    isolation: isolate;
-    transform: none;
-    -webkit-backdrop-filter: blur(22px) saturate(155%);
-    backdrop-filter: blur(22px) saturate(155%);
-  }
-
-  .ub-app-tabbar::before {
-    content: none;
-  }
-
-  .ub-app-tabbar-content {
-    height: calc(50px - var(--ub-pwa-bottom-inset));
-    transform: translateY(
-      max(12px, calc(var(--ub-pwa-bottom-inset) + 2px))
-    );
-  }
-
-  .ub-app-tabbar-link {
-    height: 100%;
-    min-height: 0;
-    filter: none;
-  }
-
-  .ub-app-tabbar-label {
-    margin-top: 0;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -524,8 +548,8 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 @media (prefers-color-scheme: dark) {
-  .ub-app-tabbar {
-    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.32);
+  .ub-app-tabbar-content {
+    box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
   }
 }
 
@@ -654,13 +678,33 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   min-height: 0;
 }
 
+/* Floating liquid glass capsule top bar (v3). */
 .ub-logo-surface {
-  background: var(--ub-surface-logo);
+  position: relative;
+  display: block;
+  margin-inline: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-surface-glass-strong);
+  color: var(--ub-text-primary);
+  -webkit-backdrop-filter: blur(24px) saturate(195%);
+  backdrop-filter: blur(24px) saturate(195%);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
+  transition: border-radius 0.2s ease, padding 0.2s ease, background 0.2s ease;
 }
 
 .ub-logo-surface--monogram {
-  background: var(--ub-color-brand);
   container: ub-titled-header / inline-size;
+}
+
+.ub-logo-surface--wordmark {
+  padding-left: 20px;
+}
+
+.ub-logo-surface--searching {
+  padding-bottom: 8px;
+  border-radius: 28px;
 }
 
 /* At narrow widths relative to the reader's text size, give the title its own row. */
@@ -675,10 +719,6 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   .ub-header-actions { margin-inline-start: auto; }
 }
 
-.ub-logo-surface--wordmark {
-  background: var(--ub-color-brand);
-}
-
 .ub-header-brand,
 .ub-header-control {
   display: inline-flex;
@@ -691,25 +731,42 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-header-control {
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  background: rgba(74, 23, 10, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.17);
-  color: #fff;
+  border: 1px solid var(--ub-glass-border);
+  background: var(--ub-glass-pill);
+  box-shadow: var(--ub-glass-spec);
+  color: var(--ub-text-primary);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  transition: background 0.18s ease, transform 0.16s ease;
 }
 
 .ub-header-control:is(:active, [aria-expanded='true']) {
-  background: rgba(74, 23, 10, 0.38);
+  background: var(--ub-glass-tile-selected);
+  transform: scale(0.96);
 }
 
 .ub-header-control:focus-visible,
 .ub-header-brand:focus-visible {
-  outline-color: #fff;
-  outline-offset: 1px;
+  outline-color: var(--ub-focus-ring);
+  outline-offset: 2px;
+}
+
+.ub-header-back {
+  color: var(--ub-text-primary);
 }
 
 .ub-brand-logo {
   opacity: 1;
-  filter: brightness(0.62) saturate(1.18) contrast(1.16);
+  /* Deep ink wordmark so UNBLIND reads crisply on the coral gradient and glass capsule. */
+  filter: brightness(0);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ub-topbar .ub-brand-logo,
+  .ub-logo-surface .ub-brand-logo {
+    opacity: 0.96;
+    filter: brightness(0) invert(1);
+  }
 }
 
 .ub-admin-brand-mark {
@@ -745,9 +802,12 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .ub-reading-surface,
 .ub-card,
 .ub-list {
-  border: 1px solid var(--ub-separator);
-  background: var(--ub-surface-reading);
+  border: 1px solid var(--ub-glass-border);
+  background: var(--ub-surface-card);
   color: var(--ub-text-primary);
+  -webkit-backdrop-filter: var(--ub-glass-blur);
+  backdrop-filter: var(--ub-glass-blur);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
 .ub-card {
@@ -782,7 +842,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 @media (hover: hover) {
-  .ub-header-control:hover { background: rgba(74, 23, 10, 0.30); }
+  .ub-header-control:hover { background: var(--ub-surface-glass-strong); }
   .ub-list-link:hover { background: var(--ub-surface-muted); }
   .ub-button-primary:hover { filter: brightness(0.94); }
 }
@@ -791,15 +851,105 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .ub-liquid-card {
   border: 1px solid var(--ub-glass-border);
   border-radius: var(--ub-radius-lg);
-  background: var(--ub-liquid-sheen), var(--ub-liquid-fill-strong);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), inset 0 -1px 0 var(--ub-liquid-bottom-highlight), 0 12px 30px var(--ub-glass-shade), var(--ub-shadow-soft);
+  background: var(--ub-liquid-fill-strong);
+  -webkit-backdrop-filter: var(--ub-glass-blur);
+  backdrop-filter: var(--ub-glass-blur);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
 .ub-liquid-inset {
   border: 1px solid var(--ub-glass-border);
   border-radius: var(--ub-radius-md);
   background: var(--ub-liquid-fill-soft);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 6px 18px var(--ub-glass-shade);
+  -webkit-backdrop-filter: var(--ub-glass-blur-soft);
+  backdrop-filter: var(--ub-glass-blur-soft);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow-soft);
+}
+
+.ub-glass-card {
+  border: 1px solid var(--ub-glass-border);
+  border-radius: var(--ub-radius-lg);
+  background: var(--ub-surface-card);
+  color: var(--ub-text-primary);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
+}
+
+.ub-glass-card--strong {
+  border-color: transparent;
+  background: var(--ub-surface-card-strong);
+}
+
+/* Soft translucent chips for mood/weather check-in, sort pills and small controls. */
+.ub-glass-tile {
+  position: relative;
+  border: 1px solid var(--ub-glass-tile-border);
+  background: var(--ub-glass-tile);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -6px rgba(102, 28, 10, 0.16);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
+}
+
+.ub-glass-tile:active {
+  transform: scale(0.95);
+}
+
+.ub-glass-tile[aria-pressed='true'],
+.ub-glass-tile[data-selected='true'] {
+  border-color: var(--ub-glass-tile-selected-border);
+  background: var(--ub-glass-tile-selected);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), var(--ub-glass-tile-selected-glow);
+}
+
+.ub-checkin-submit {
+  border: 1px solid var(--ub-glass-tile-selected-border);
+  background: linear-gradient(180deg, #f06644 0%, #d44220 100%);
+  color: #fff;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.44), 0 10px 22px -10px rgba(184, 52, 22, 0.62);
+  transition: transform 0.14s ease, filter 0.18s ease;
+}
+
+.ub-checkin-submit:active {
+  transform: scale(0.95);
+}
+
+.ub-checkin-submit:disabled {
+  border-color: var(--ub-glass-tile-border);
+  background: var(--ub-glass-tile);
+  color: var(--ub-text-tertiary);
+  box-shadow: none;
+}
+
+/* Login entry card + glossy provider button (v3 tone). */
+.ub-login-card {
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 30px;
+  background: var(--ub-surface-card-strong);
+  color: var(--ub-text-primary);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
+}
+
+.ub-login-provider {
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background-image: linear-gradient(166deg, rgba(255, 255, 255, 0.9), transparent 44%), linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(255, 246, 241, 0.94) 100%);
+  color: #191919;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(102, 28, 10, 0.08), 0 16px 32px -14px rgba(92, 24, 0, 0.42);
+}
+
+.ub-login-provider:active {
+  transform: scale(0.985);
+  filter: brightness(0.97);
+}
+
+@media (prefers-color-scheme: dark) {
+  .ub-glass-tile {
+    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.22), 0 4px 10px -6px rgba(0, 0, 0, 0.3);
+  }
+
+  .ub-glass-tile[aria-pressed='true'],
+  .ub-glass-tile[data-selected='true'] {
+    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.26), var(--ub-glass-tile-selected-glow);
+  }
 }
 
 .ub-on-brand-glass {
@@ -819,36 +969,34 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .ub-reading-surface,
   .ub-card,
   .ub-list,
   .ub-liquid-card,
-  .ub-liquid-inset {
+  .ub-liquid-inset,
+  .ub-glass-card,
+  .ub-login-card,
+  .ub-on-brand-glass,
+  .ub-glass-tabbar,
+  .ub-app-tabbar-content,
+  .ub-logo-surface,
+  .ub-header-control,
+  .ub-search-control,
+  .ub-glass-tile {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: var(--ub-surface-reading);
   }
-}
-
-.ub-glass-tabbar {
-  border: 1px solid var(--ub-glass-border);
-  border-radius: var(--ub-radius-pill);
-  background: var(--ub-liquid-fill);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), var(--ub-shadow-glass);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .ub-liquid-card,
-  .ub-liquid-inset,
-  .ub-on-brand-glass,
-  .ub-glass-tabbar,
-  .ub-app-tabbar {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .ub-liquid-inset {
+    background: var(--ub-surface-card);
   }
 
-  .ub-app-tabbar { background: var(--ub-tabbar-background); }
+  .ub-app-tabbar-content { background: var(--ub-tabbar-solid); }
   .ub-glass-tabbar { background: var(--ub-surface-reading); }
-  .ub-header-control { background: #9c351e; box-shadow: none; }
+  .ub-header-control { background: var(--ub-surface-glass); box-shadow: none; }
 
   .ub-on-brand-glass {
     background: #fff4ef;
