@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  computeMissionProgress,
   getManittoMakerMission,
   isManittoMakerCapacity,
   isManittoMakerCode,
+  isManittoMakerMissionId,
   isManittoMakerName,
   isManittoMakerTitle,
   isManittoMakerToken,
+  manittoMakerMissions,
   normalizeManittoMakerName,
+  sanitizeManittoMakerMissions,
 } from '../src/lib/manittoMakerShared'
 
 describe('Manitto Maker room input', () => {
@@ -48,5 +52,23 @@ describe('Manitto Maker room input', () => {
     const mission = getManittoMakerMission(code)
     expect(getManittoMakerMission(code)).toEqual(mission)
     expect(mission.description.length).toBeGreaterThan(20)
+    expect(isManittoMakerMissionId(mission.id)).toBe(true)
+  })
+
+  it('keeps the four mission ids stable for progress tracking', () => {
+    expect(manittoMakerMissions.map((mission) => mission.id)).toEqual(['pray', 'word', 'serve', 'thanks'])
+    expect(manittoMakerMissions.map((mission) => mission.title)).toEqual(['오늘의 중보', '말씀 한 구절', '조용한 섬김', '감사 한 줄'])
+    expect(isManittoMakerMissionId('pray')).toBe(true)
+    expect(isManittoMakerMissionId('thanks')).toBe(true)
+    expect(isManittoMakerMissionId('pray ')).toBe(false)
+    expect(isManittoMakerMissionId(null)).toBe(false)
+  })
+
+  it('deduplicates, filters and orders completed mission ids', () => {
+    expect(sanitizeManittoMakerMissions(['thanks', 'pray', 'pray', 'bogus', 7])).toEqual(['pray', 'thanks'])
+    expect(sanitizeManittoMakerMissions(null)).toEqual([])
+    expect(computeMissionProgress(['pray', 'word'])).toEqual({ completed: 2, total: 4, percent: 50 })
+    expect(computeMissionProgress([])).toEqual({ completed: 0, total: 4, percent: 0 })
+    expect(computeMissionProgress(['pray', 'word', 'serve', 'thanks', 'pray'])).toEqual({ completed: 4, total: 4, percent: 100 })
   })
 })

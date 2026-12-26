@@ -1,0 +1,297 @@
+.layout {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.card {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: clamp(14px, 4vw, 21px);
+  border: 1px solid var(--ub-separator);
+  border-radius: 22px;
+  background: var(--ub-surface-card);
+  color: var(--ub-text-primary);
+}
+
+.card h2,
+.card h3,
+.card p { margin: 0; }
+.card h2 { font-size: 21px; font-weight: 800; overflow-wrap: anywhere; }
+.card h3 { font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
+.card h3.sectionTitle { font-size: 14px; color: var(--ub-text-secondary); }
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.copy,
+.note,
+.guide {
+  color: var(--ub-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.note { white-space: pre-wrap; }
+.guide { font-size: 12px; }
+
+.who {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ub-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.roomMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  align-items: center;
+  padding-block: 4px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.loading {
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ub-text-on-brand-secondary);
+}
+
+.form {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.form label {
+  color: var(--ub-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.nameInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline: 14px;
+  border-radius: 13px;
+  border: 1px solid var(--ub-control-border);
+  background: var(--ub-surface-input);
+  color: var(--ub-text-primary);
+  font-size: 17px;
+  font-weight: 600;
+}
+.nameInput::placeholder { color: var(--ub-text-tertiary); font-weight: 500; }
+
+.primary {
+  min-height: 50px;
+  min-width: 0;
+  border-radius: 14px;
+  padding: 6px 10px;
+  background: var(--ub-color-brand-action);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.primary:disabled { opacity: .48; cursor: not-allowed; }
+.primary:not(:disabled) { cursor: pointer; }
+
+.resultTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.switchButton {
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+  font-size: 12px;
+  font-weight: 750;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.highlight {
+  justify-items: center;
+  gap: 6px;
+  border-color: rgba(var(--ub-color-brand-rgb), 0.35);
+  background: var(--ub-surface-card-strong);
+  text-align: center;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ub-color-brand-label);
+  font-size: 13px;
+  font-weight: 800;
+}
+.recipientName {
+  font-size: clamp(28px, 9vw, 36px);
+  font-weight: 850;
+  line-height: 1.2;
+  color: var(--ub-color-brand-label);
+  overflow-wrap: anywhere;
+}
+
+.progressHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.percent {
+  font-size: 24px;
+  font-weight: 850;
+  color: var(--ub-color-brand-label);
+  font-variant-numeric: tabular-nums;
+}
+.progressTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ub-surface-muted);
+  overflow: hidden;
+}
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ub-color-brand-action);
+  transition: width .25s ease;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.missionList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.missionRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 1px solid var(--ub-separator);
+  border-radius: 15px;
+  background: var(--ub-surface-muted);
+  color: var(--ub-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.missionRow:not(:disabled):active { background: var(--ub-surface-pressed); }
+.missionRow:disabled { opacity: .6; cursor: not-allowed; }
+.missionRowDone { background: var(--ub-surface-brand-soft); }
+
+.checkBox {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 2px solid var(--ub-control-border);
+  background: var(--ub-surface-input);
+  color: #fff;
+}
+.checkBoxOn {
+  border-color: var(--ub-color-brand-action);
+  background: var(--ub-color-brand-action);
+}
+
+.missionText {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 3px;
+}
+.missionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.missionDescription {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ub-text-secondary);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.saving {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ub-color-brand-label);
+}
+
+.backLink {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--ub-surface-card);
+  border: 1px solid var(--ub-separator);
+  color: var(--ub-color-brand-label);
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.feedback { display: grid; gap: 5px; }
+.feedback p {
+  margin: 0;
+  border-radius: 11px;
+  padding: 10px;
+  font-size: 12px;
+  color: var(--ub-text-primary);
+  background: var(--ub-surface-brand-soft);
+}
+.feedback [role='alert'] { color: var(--ub-danger-text); background: var(--ub-danger-soft); }
+
+.primary:focus-visible,
+.switchButton:focus-visible,
+.missionRow:focus-visible,
+.backLink:focus-visible,
+.nameInput:focus-visible {
+  outline: 2px solid var(--ub-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressFill { transition: none; }
+}
