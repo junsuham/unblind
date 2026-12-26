@@ -77,7 +77,7 @@ describe('commercial readiness regression guard', () => {
     expect(prayerRoomPage).not.toContain('<PrayerSession')
     expect(prayerRoomPage).not.toContain('기도 요청 쓰기')
     expect(prayerRoomPage).not.toContain('기도 게시판')
-    expect(appShell).toMatch(/key: 'prayer',\s*label: '기도',\s*href: '\/pray',\s*icon: 'prayer'/)
+    expect(appShell).toMatch(/key: 'prayer',\s*label: '바이블월드',\s*href: '\/pray',\s*icon: 'prayer'/)
   })
 
   it('does not allow a stale development worker to cache old layouts', () => {

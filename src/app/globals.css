@@ -12,6 +12,8 @@
   color-scheme: light dark;
   --ub-system-background: #e45330;
   --ub-bottom-surface: #f5ae93;
+  /* Soft status-bar veil for installed PWAs; fades into the app gradient instead of a flat strip. */
+  --ub-status-veil: rgba(228, 83, 48, 0.9);
   --ub-tabbar-background: rgba(255, 252, 250, 0.66);
   --ub-tabbar-solid: #fffaf7;
   --ub-tabbar-active: rgba(228, 83, 48, 0.16);
@@ -34,6 +36,7 @@ html {
   :root {
     --ub-system-background: #120908;
     --ub-bottom-surface: #2b120f;
+    --ub-status-veil: rgba(16, 13, 12, 0.92);
     --ub-tabbar-background: rgba(36, 24, 21, 0.62);
     --ub-tabbar-solid: #1e1412;
     --ub-tabbar-active: rgba(255, 120, 86, 0.22);
@@ -65,13 +68,6 @@ html.ub-login-active body {
 .ub-login-hero {
   background-color: var(--ub-login-background);
   background-image: var(--ub-app-background);
-}
-
-@media (prefers-color-scheme: dark) {
-  .ub-login-hero .ub-brand-logo {
-    opacity: 0.94;
-    filter: brightness(0) invert(1);
-  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -382,7 +378,7 @@ a {
 }
 
 .ub-app-main--with-tabbar {
-  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .ub-app-scroll {
@@ -412,8 +408,8 @@ body:has(.ub-app-frame) {
   min-height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  /* The iOS home-indicator strip is painted from this root surface. */
-  background: var(--ub-bottom-surface);
+  /* The app gradient, not a flat strip, runs to the home-indicator edge in browser and standalone modes. */
+  background: var(--ub-app-background);
 }
 
 html:has(.ub-launch-splash:not(.ub-launch-splash-leaving)),
@@ -451,6 +447,14 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
+/* The prayer board tab is labelled 바이블월드 (five characters), so its column gets extra room. */
+.ub-app-tabbar-grid {
+  display: grid;
+  grid-template-columns: 0.86fr 1.42fr 0.86fr 0.86fr 0.86fr 0.96fr;
+  align-items: center;
+  column-gap: 4px;
+}
+
 .ub-app-tabbar-link {
   min-height: 52px;
   gap: 2px;
@@ -472,7 +476,8 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-app-tabbar-label {
   margin-top: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .ub-app-tabbar-link:focus-visible {
@@ -493,26 +498,35 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 @media (display-mode: standalone) {
   .ub-app-frame {
+    /*
+     * Installed WebKit stops the layout viewport above the home indicator, so fixed
+     * inset: 0 alone ends short of the physical screen edge. Extend the frame to the
+     * full dynamic viewport and keep the same gradient continuous to the very bottom.
+     * Standalone WebKit also counts the bottom safe area twice when positioning fixed
+     * children; the compact inset below subtracts that overlap.
+     */
+    --ub-pwa-bottom-inset: clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px);
     inset: 0;
+    height: 100dvh;
+    min-height: -webkit-fill-available;
     grid-template-rows: minmax(0, 1fr);
-    /* Keep the viewport behind the floating capsule identical to its safe area. */
-    background: var(--ub-bottom-surface);
+    background: var(--ub-app-background);
   }
 
-  /* Keep content scrolling under the iOS status bar from showing through. */
+  /* Soft status-bar veil: content scrolling under the clock stays legible without a flat strip. */
   .ub-app-frame--brand-top::before {
     content: '';
     position: absolute;
     z-index: 45;
     inset: 0 0 auto;
-    height: env(safe-area-inset-top, 0px);
-    background: var(--ub-surface-logo);
+    height: calc(env(safe-area-inset-top, 0px) + 12px);
+    background: linear-gradient(180deg, var(--ub-status-veil) 0%, var(--ub-status-veil) 60%, transparent 100%);
     pointer-events: none;
   }
 
   .ub-app-scroll {
     padding-bottom: 0 !important;
-    scroll-padding-bottom: 104px;
+    scroll-padding-bottom: calc(88px + var(--ub-pwa-bottom-inset, 8px));
   }
 
   .ub-app-scroll > section {
@@ -521,11 +535,11 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   }
 
   .ub-app-main--with-tabbar > section {
-    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(88px + var(--ub-pwa-bottom-inset, 8px));
   }
 
   .ub-app-tabbar {
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    bottom: var(--ub-pwa-bottom-inset, clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px));
   }
 }
 
@@ -757,16 +771,38 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-brand-logo {
   opacity: 1;
-  /* Deep ink wordmark so UNBLIND reads crisply on the coral gradient and glass capsule. */
+  /* Deep ink for the launch slogan artwork; the in-app wordmark is real type (see .ub-wordmark). */
   filter: brightness(0);
 }
 
-@media (prefers-color-scheme: dark) {
-  .ub-topbar .ub-brand-logo,
-  .ub-logo-surface .ub-brand-logo {
-    opacity: 0.96;
-    filter: brightness(0) invert(1);
-  }
+/*
+ * Flat typography wordmark for the header capsule and login screen. Solid ink fills the
+ * whole stroke, so it stays sharp at any pixel density and in light and dark mode without
+ * image filters (the relief PNG's soft alpha read as hollow metal when inverted).
+ */
+.ub-wordmark {
+  display: inline-block;
+  color: var(--ub-text-primary);
+  font-family: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Liberation Serif", "Times New Roman", Georgia, serif;
+  font-weight: 700;
+  font-style: normal;
+  font-synthesis: none;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ub-wordmark--bar {
+  font-size: 20px;
+  letter-spacing: 0.045em;
+}
+
+.ub-wordmark--hero {
+  font-size: 31px;
+  letter-spacing: 0.085em;
+  padding-left: 0.085em;
 }
 
 .ub-admin-brand-mark {
