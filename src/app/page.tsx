@@ -109,9 +109,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     <AppShell bottomBar={<BottomTabBar active="home" />}>
       <h1 className="sr-only">언블라인드 홈</h1>
       <DailyFaithCheckIn storageScope={user.id} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
-      <HomeBibleVerse />
-
-      <BuilderHomeSection searchParams={params} />
 
       <HomeAppDrawer
         tracks={(praiseTracks ?? []).map((track) => ({
@@ -120,6 +117,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           artist: track.artist,
         }))}
       />
+
+      <HomeBibleVerse />
+
+      <BuilderHomeSection searchParams={params} />
 
       <section
         aria-labelledby="home-feed-title"

@@ -1,0 +1,219 @@
+/* Compact daily faith check-in card (v4): square avatar tile on the left,
+   title/date + mood/weather chips on the right. */
+
+.card {
+  --checkin-active-bg: #c2401e;
+  --checkin-active-ink: #ffffff;
+  margin-block-end: var(--ub-space-4);
+  padding: 10px 12px;
+  border-radius: 26px;
+  color: var(--ub-text-primary);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  column-gap: 11px;
+  row-gap: 3px;
+  align-items: center;
+}
+
+.body {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--ub-text-primary);
+  font-size: 12.5px;
+  font-weight: 770;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.date {
+  overflow: hidden;
+  color: var(--ub-text-secondary);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skeleton {
+  height: 76px;
+  border-radius: 14px;
+  background: var(--ub-surface-muted);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.chip:active { transform: scale(0.95); }
+
+.chip:focus-visible {
+  outline: 2px solid var(--ub-focus-ring);
+  outline-offset: 1px;
+}
+
+.moodChip {
+  min-height: 30px;
+  padding: 0 2px;
+  border: 1px solid var(--ub-glass-tile-border);
+  background: var(--ub-glass-tile);
+  color: var(--ub-text-secondary);
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -6px rgba(102, 28, 10, 0.16);
+}
+
+.moodChip[aria-pressed='true'] {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: var(--checkin-active-bg);
+  color: var(--checkin-active-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 14px -8px rgba(60, 20, 10, 0.45);
+}
+
+.weatherChip {
+  min-height: 30px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ub-text-secondary);
+  font-size: 10.5px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.weatherEmoji {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.chipText {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weatherChip[aria-pressed='true'] {
+  border-color: var(--ub-glass-tile-selected-border);
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+}
+
+.submit {
+  position: relative;
+  min-height: 32px;
+  border-radius: 12px;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 50px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 15px;
+  color: var(--ub-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved:focus-visible {
+  outline: 2px solid var(--ub-focus-ring);
+  outline-offset: 2px;
+}
+
+.savedIcons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.savedEmoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.savedCopy {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.savedCopy strong {
+  overflow: hidden;
+  color: var(--ub-text-primary);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.savedCopy small {
+  overflow: hidden;
+  color: var(--ub-text-secondary);
+  font-size: 10.5px;
+  font-weight: 620;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.savedChevron {
+  flex: none;
+  color: var(--ub-text-tertiary);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.error {
+  margin: 0;
+  color: var(--ub-danger-text);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    --checkin-active-bg: #ff8a69;
+    --checkin-active-ink: #2a110b;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { transition: none; }
+  .chip:active { transform: none; }
+}

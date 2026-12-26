@@ -43,19 +43,19 @@ export function HomeBibleVerse() {
 
   return (
     <section data-home-section="verse" className="mb-4" aria-labelledby="home-verse-title">
-      <h2 id="home-verse-title" className="mb-2 px-1 text-[0.9375rem] font-semibold leading-[1.35] text-[var(--ub-text-on-brand-primary)]">오늘의 말씀</h2>
-      <div className="ub-reading-surface relative min-h-[76px] overflow-hidden rounded-[24px] px-5 py-4 text-[var(--ub-text-primary)]">
+      <h2 id="home-verse-title" className="mb-1.5 px-0.5 text-[0.90625rem] font-bold leading-[1.35] tracking-[-0.02em] text-[var(--ub-text-on-brand-primary)]">오늘의 말씀</h2>
+      <div className="ub-reading-surface relative overflow-hidden rounded-[24px] px-[18px] pb-3 pt-[13px] text-[var(--ub-text-primary)]">
         {verse ? (
           <figure className="relative">
-            <span aria-hidden="true" className="pointer-events-none absolute left-0 -top-4 font-serif text-[52px] leading-none text-[var(--ub-color-brand)] opacity-20">“</span>
-            <blockquote className="relative pt-2 text-[1.0625rem] font-semibold leading-[1.62] wrap-anywhere">{verse.text}</blockquote>
-            <figcaption className="mt-2.5 flex items-center justify-end gap-1.5 text-[0.8125rem] font-semibold leading-[1.4] text-[var(--ub-text-secondary)]">
+            <span aria-hidden="true" className="pointer-events-none absolute left-[6px] top-[-9px] font-serif text-[44px] leading-none text-[var(--ub-color-brand)] opacity-25">“</span>
+            <blockquote className="relative pt-[13px] text-[0.96875rem] font-semibold leading-[1.56] tracking-[-0.015em] wrap-anywhere">{verse.text}</blockquote>
+            <figcaption className="mt-2 flex items-center justify-end gap-1.5 text-[0.8125rem] font-bold leading-[1.4] text-[var(--ub-text-secondary)]">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--ub-color-brand)]" />
               {verse.reference}
             </figcaption>
           </figure>
         ) : (
-          <div className="h-[44px] animate-pulse rounded-[10px] bg-[var(--ub-surface-muted)]" aria-hidden />
+          <div className="h-[82px] animate-pulse rounded-[14px] bg-[var(--ub-surface-muted)]" aria-hidden />
         )}
       </div>
     </section>

@@ -1,51 +1,183 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { HomeAppDrawer } from '../src/app/components/HomeAppDrawer'
+import { existsSync, readFileSync } from 'node:fs'
+import sharp from 'sharp'
+import { HomeAppDrawer, homeApps } from '../src/app/components/HomeAppDrawer'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }),
 }))
 
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+const expectedOrder = [
+  ['manitto', '마니또 만들기', '/manitto/maker', '비공개 추첨 · 미션 체크'],
+  ['praise', '오늘의 찬양', null, '바로 재생 · 상황별 추천'],
+  ['gratitude', '감사일기 챌린지', '/gratitude', '하루 한 줄 · 익명 전달'],
+  ['racing', '바이블레이싱', '/bible-racing', '실시간 썰매 레이스'],
+  ['mbti', '성경 MBTI', '/mbti', '나와 닮은 성경 인물'],
+  ['recreation', '모임 KIT', '/recreation', '팀 편성 · 게임 · 점수판'],
+  ['journey', '나의 신앙 여정', '/journey', '체크인 · 감사 · 기도 리듬'],
+  ['shorts', '크리스천 쇼츠', '/shorts', '엄선한 3분 이하 영상'],
+] as const
+
 function renderDrawer() {
   return renderToStaticMarkup(createElement(HomeAppDrawer, { tracks: [] }))
 }
 
-describe('home app drawer', () => {
-  it('keeps the existing shortcuts and places Bible Racing eighth', () => {
+describe('home app thumbnail carousel', () => {
+  it('renders the eight apps in the v4 order with bold title and one-line subtitle', () => {
     const html = renderDrawer()
 
+    expect(homeApps.map(({ id }) => id)).toEqual(expectedOrder.map(([id]) => id))
     expect(html).toContain('언블라인드 앱')
-    expect(html).toContain('role="list"')
-    for (const [path, label] of [
-      ['/journey', '나의 신앙 여정'],
-      ['/manitto/maker', '마니또 만들기'],
-      ['/gratitude', '감사일기 챌린지'],
-      ['/recreation', '모임 KIT'],
-      ['/mbti', '성경 MBTI'],
-      ['/shorts', '크리스천 쇼츠'],
-      ['/bible-racing', '바이블레이싱'],
-    ]) {
-      expect(html).toMatch(new RegExp(`<a(?=[^>]*aria-label="${label}")(?=[^>]*href="${path}")`))
-    }
 
-    expect(html).toMatch(/<button(?=[^>]*aria-label="오늘의 찬양")(?![^>]*disabled)/)
-    expect(html.indexOf('data-app-icon="praise"')).toBeLessThan(html.lastIndexOf('data-app-icon="racing"'))
+    let cursor = -1
+    for (const [, title, , sub] of expectedOrder) {
+      const titleIndex = html.indexOf(`<strong>${title}</strong>`)
+      expect(titleIndex, `${title} should be rendered in order`).toBeGreaterThan(cursor)
+      cursor = titleIndex
+      expect(html).toContain(`<small>${sub}</small>`)
+    }
   })
 
-  it('renders eight decorative pictograms on a shared vector grid', () => {
+  it('keeps every existing shortcut link and its screen-reader description', () => {
     const html = renderDrawer()
-    for (const name of ['journey', 'manitto', 'gratitude', 'recreation', 'mbti', 'shorts', 'praise', 'racing']) {
-      expect(html).toMatch(new RegExp(`data-app-icon="${name}" aria-hidden="true"><span[^>]*><svg[^>]*viewBox="0 0 24 24"[^>]*stroke="currentColor"[^>]*focusable="false"`))
+
+    for (const [id, title, href, sub] of expectedOrder) {
+      const descriptionId = `home-app-rail-${id}-help`
+      expect(html).toContain(`id="${descriptionId}"`)
+      if (href) {
+        expect(html).toMatch(new RegExp(`<a(?=[^>]*aria-label="${title}")(?=[^>]*href="${href}")`))
+      } else {
+        expect(html).toMatch(/<button(?=[^>]*type="button")(?=[^>]*aria-label="오늘의 찬양")(?![^>]*disabled)/)
+      }
+      expect(html).toMatch(new RegExp(`aria-describedby="${descriptionId}"`))
+      expect(sub.length).toBeGreaterThan(2)
     }
-    expect(html.match(/<svg/g)).toHaveLength(8)
-    expect(html).not.toContain('data-tone=')
-    expect(html).not.toContain('<text')
   })
 
-  it('uses a small dedicated mask for the drawer rather than the install icon', () => {
-    const mask = readFileSync(new URL('../public/icons/app-drawer-mask-v1.svg', import.meta.url), 'utf8')
+  it('renders the 4:5 thumbnail image for all eight cards, eager for the first three', () => {
+    const html = renderDrawer()
+
+    expectedOrder.forEach(([id], index) => {
+      const file = new URL(`../public/app-thumbs/thumb-${id}.jpg`, import.meta.url)
+      expect(existsSync(file), `thumb-${id}.jpg should exist`).toBe(true)
+      expect(html).toContain(`src="/app-thumbs/thumb-${id}.jpg"`)
+      expect(html).toContain('width="640" height="800"')
+      expect(html).toContain('decoding="async"')
+      expect(html).toMatch(
+        new RegExp(`src="/app-thumbs/thumb-${id}\\.jpg"[^>]*loading="${index < 3 ? 'eager' : 'lazy'}"`)
+      )
+    })
+
+    expect(html.match(/<img/g)).toHaveLength(8)
+    expect(html).not.toContain('<picture')
+  })
+
+  it('ships real 640×800 JPEG thumbnails without any baked-in text overlay asset', async () => {
+    for (const [id] of expectedOrder) {
+      const file = readFileSync(new URL(`../public/app-thumbs/thumb-${id}.jpg`, import.meta.url))
+      const metadata = await sharp(file).metadata()
+      expect(metadata).toMatchObject({ format: 'jpeg', width: 640, height: 800 })
+      expect(file.byteLength).toBeLessThan(200_000)
+    }
+  })
+
+  it('opens the global praise player from the 오늘의 찬양 card instead of a decorative chime', () => {
+    const source = read('../src/app/components/HomeAppDrawer.tsx')
+
+    expect(source).toContain("from './praisePlayerEvents'")
+    expect(source).toContain('OPEN_PRAISE_PLAYER_EVENT')
+    expect(source).toContain('window.dispatchEvent(new CustomEvent(OPEN_PRAISE_PLAYER_EVENT')
+    expect(source).toContain('detail: { tracks: playlist }')
+    expect(source).toContain('officialPraiseTracks.slice(0, 10)')
+    expect(source).toContain('aria-label="오늘의 찬양"')
+    expect(source).not.toContain('AudioContext')
+    expect(source).not.toContain('createOscillator')
+  })
+
+  it('never shows a hard-coded 진행 중 badge; it only follows the real manitto state', () => {
+    const html = renderDrawer()
+    const source = read('../src/app/components/HomeAppDrawer.tsx')
+
+    expect(html).not.toContain('진행 중')
+    expect(html).not.toContain('대기 중')
+    expect(source).toContain("fetch('/api/manitto'")
+    expect(source).toContain('getHomeManittoPhase(state)')
+    expect(source).toContain("phase === 'matched' ? 'matched' : phase === 'waiting' ? 'waiting' : null")
+    expect(source).toContain('app.needsManittoBadge ? manittoBadge : null')
+  })
+
+  it('provides 전체 보기 grid dialog markup, Escape and backdrop close, and focus handling', () => {
+    const html = renderDrawer()
+    const source = read('../src/app/components/HomeAppDrawer.tsx')
+
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"[^>]*aria-controls="home-app-grid-dialog"[^>]*>전체 보기/)
+    expect(source).toContain('aria-modal="true"')
+    expect(source).toContain("event.key === 'Escape'")
+    expect(source).toContain('event.target === event.currentTarget')
+    expect(source).toMatch(/>\s*닫기\s*</)
+    expect(source).toContain('closeButtonRef.current?.focus()')
+    expect(source).toContain("event.key !== 'Tab'")
+    expect(source).toContain('previous.focus()')
+    expect(source).not.toContain('window.alert')
+    expect(source).not.toContain('alert(')
+  })
+
+  it('uses the horizontal scroll-snap carousel CSS with 160×200 cards and no page overflow', () => {
+    const css = read('../src/app/components/HomeAppDrawer.module.css')
+    const rail = css.match(/\.rail\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+    expect(rail).toContain('display: flex;')
+    expect(rail).toContain('gap: 10px;')
+    expect(rail).toContain('overflow-x: auto;')
+    expect(rail).toContain('overflow-y: hidden;')
+    expect(rail).toContain('scroll-snap-type: x mandatory;')
+    expect(rail).toContain('-webkit-overflow-scrolling: touch;')
+    expect(rail).toContain('min-width: 0;')
+    expect(rail).toContain('scrollbar-width: none;')
+
+    const card = css.match(/\.card\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+    expect(card).toContain('flex: 0 0 160px;')
+    expect(card).toContain('width: 160px;')
+    expect(card).toContain('aspect-ratio: 4 / 5;')
+    expect(css).toMatch(/\.rail > li\s*\{[\s\S]*?scroll-snap-align: start;/)
+
+    const railWrap = css.match(/\.railWrap\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+    expect(railWrap).toContain('min-width: 0;')
+    expect(railWrap).toContain('margin-right: -16px;')
+
+    expect(css).toContain('prefers-reduced-motion: reduce')
+    expect(css).toMatch(/\.hit:focus-visible\s*\{[\s\S]*?outline:/)
+    expect(css).toContain('object-fit: cover;')
+    expect(css).toContain('linear-gradient(')
+  })
+
+  it('lays the 전체 보기 grid out in two columns, widening to four on wide screens', () => {
+    const css = read('../src/app/components/HomeAppDrawer.module.css')
+    const gridList = css.match(/\.gridList\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+    expect(gridList).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));')
+    expect(css).toMatch(/@media \(min-width: 720px\)\s*\{\s*\.gridList\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/)
+  })
+
+  it('places the apps carousel between the check-in card and today verse on the home page', () => {
+    const home = read('../src/app/page.tsx')
+    const checkin = home.indexOf('<DailyFaithCheckIn')
+    const drawer = home.indexOf('<HomeAppDrawer')
+    const verse = home.indexOf('<HomeBibleVerse')
+    const builder = home.indexOf('<BuilderHomeSection')
+    const feed = home.indexOf('aria-labelledby="home-feed-title"')
+
+    expect(checkin).toBeGreaterThan(-1)
+    expect(checkin).toBeLessThan(drawer)
+    expect(drawer).toBeLessThan(verse)
+    expect(verse).toBeLessThan(builder)
+    expect(builder).toBeLessThan(feed)
+  })
+
+  it('keeps the legacy drawer mask used by the shared app tile components', () => {
+    const mask = read('../public/icons/app-drawer-mask-v1.svg')
     expect(mask).toContain('viewBox="0 0 64 64"')
     expect(mask.length).toBeLessThan(500)
   })

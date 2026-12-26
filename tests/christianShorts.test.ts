@@ -274,7 +274,7 @@ describe('Christian Shorts feed', () => {
 
   it('links the feature from home and keeps the player policy-safe', () => {
     expect(homePage).toContain('<HomeAppDrawer')
-    expect(homeAppDrawer).toContain('href="/shorts"')
+    expect(homeAppDrawer).toContain("href: '/shorts'")
     expect(homeAppDrawer).toContain('크리스천 쇼츠')
     expect(shortsPage).toContain('쇼츠 중독, 피할 수 없으면 하나님으로 채우기')
     expect(shortsPage).not.toContain('AI 제작물을 제외하고')

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   faithMoodOptions,
   faithWeatherOptions,
@@ -12,11 +12,38 @@ import { SystemIcon } from './ui/SystemIcon'
 import { Emoji3D } from './ui/Emoji3D'
 import { FaithAvatar } from './FaithAvatar'
 import { FaithWeatherIcon } from './FaithWeatherIcon'
+import styles from './DailyFaithCheckIn.module.css'
 
 type CheckinResult = {
   mood: FaithMood
   faith_weather: FaithWeather
   checkin_date: string
+}
+
+const moodShortLabels: Record<FaithMood, string> = {
+  peaceful: '평안',
+  grateful: '감사',
+  tired: '지침',
+  anxious: '불안',
+  lonely: '외로움',
+}
+
+const weatherShortLabels: Record<FaithWeather, string> = {
+  sunny: '맑음',
+  partly_cloudy: '구름',
+  cloudy: '흐림',
+  rainy: '비',
+}
+
+const subscribeToday = () => () => {}
+
+function getTodayLabel() {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(new Date())
 }
 
 const moodGuides: Record<FaithMood, {
@@ -69,6 +96,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
   const [saving, setSaving] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
   const [error, setError] = useState('')
+  const todayLabel = useSyncExternalStore(subscribeToday, getTodayLabel, () => '')
 
   useEffect(() => {
     let alive = true
@@ -123,71 +151,89 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
 
   return (
     <>
-      <section className="ub-reading-surface mb-4 rounded-[24px] p-4 text-[var(--ub-text-primary)]" aria-label="마음과 신앙 기록">
-        <FaithAvatar key={storageScope} mood={checkin?.mood ?? mood} weather={checkin?.faith_weather ?? weather} storageScope={storageScope} characterName={characterName} />
-        <div aria-busy={loading}>
-          {loading ? (
-            <div className="mt-3 h-[50px] animate-pulse rounded-[13px] bg-[var(--ub-surface-muted)]" aria-hidden />
-          ) : checkin ? (
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              aria-label={`오늘 마음 ${selectedMood?.label ?? ''}, 신앙 날씨 ${selectedWeather?.label ?? ''} · 맞춤 안내 보기`}
-              className="ub-glass-tile mt-3 flex min-h-[48px] w-full items-center gap-3 rounded-[16px] px-3 focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-3" aria-hidden="true">
-                <span className="text-[24px] leading-none">{selectedMood?.emoji}</span>
-                <FaithWeatherIcon weather={selectedWeather?.value ?? null} />
-              </span>
-              <Emoji3D name="check" size={21} decorative />
-              <span className="text-[22px] text-[var(--ub-text-tertiary)]" aria-hidden>›</span>
-            </button>
-          ) : (
-            <>
-              <div className="mt-2.5 grid grid-cols-5 gap-1" role="group" aria-label="오늘의 마음">
-                {faithMoodOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-label={option.label}
-                    aria-pressed={mood === option.value}
-                    onClick={() => setMood(option.value)}
-                    className="ub-glass-tile grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
-                  >
-                    <span className="text-[22px] leading-none" aria-hidden="true">{option.emoji}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-1 grid grid-cols-5 gap-1">
-                <div className="col-span-4 grid min-w-0 grid-cols-4 gap-1" role="group" aria-label="오늘의 신앙 날씨">
-                  {faithWeatherOptions.map((option) => (
+      <section className={`ub-reading-surface ${styles.card}`} aria-label="마음과 신앙 기록">
+        <div className={styles.row}>
+          <FaithAvatar
+            key={storageScope}
+            compact
+            mood={checkin?.mood ?? mood}
+            weather={checkin?.faith_weather ?? weather}
+            storageScope={storageScope}
+            characterName={characterName}
+          />
+          <div className={styles.body} aria-busy={loading}>
+            <div className={styles.head}>
+              <span className={styles.title}>오늘의 마음은?</span>
+              <span className={styles.date} suppressHydrationWarning>{todayLabel}</span>
+            </div>
+            {loading ? (
+              <div className={`${styles.skeleton} animate-pulse`} aria-hidden />
+            ) : checkin ? (
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                aria-label={`오늘 마음 ${selectedMood?.label ?? ''}, 신앙 날씨 ${selectedWeather?.label ?? ''} · 맞춤 안내 보기`}
+                className={`ub-glass-tile ${styles.saved}`}
+              >
+                <span className={styles.savedIcons} aria-hidden="true">
+                  <span className={styles.savedEmoji}>{selectedMood?.emoji}</span>
+                  <FaithWeatherIcon weather={selectedWeather?.value ?? null} />
+                </span>
+                <span className={styles.savedCopy} aria-hidden="true">
+                  <strong>{selectedMood?.label}</strong>
+                  <small>체크인 완료 · {selectedWeather?.label}</small>
+                </span>
+                <Emoji3D name="check" size={19} decorative />
+                <span className={styles.savedChevron} aria-hidden>›</span>
+              </button>
+            ) : (
+              <>
+                <div className="grid grid-cols-5 gap-1" role="group" aria-label="오늘의 마음">
+                  {faithMoodOptions.map((option) => (
                     <button
                       key={option.value}
                       type="button"
                       aria-label={option.label}
-                      aria-pressed={weather === option.value}
-                      onClick={() => setWeather(option.value)}
-                      className="ub-glass-tile grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)]"
+                      aria-pressed={mood === option.value}
+                      onClick={() => setMood(option.value)}
+                      className={`${styles.chip} ${styles.moodChip}`}
                     >
-                      <FaithWeatherIcon weather={option.value} />
+                      <span className={styles.chipText} aria-hidden="true">{moodShortLabels[option.value]}</span>
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  aria-label={saving ? '기록 중…' : '오늘 체크인 남기기'}
-                  aria-busy={saving}
-                  onClick={saveCheckin}
-                  disabled={!mood || !weather || saving}
-                  className="ub-checkin-submit grid min-h-11 min-w-0 place-items-center rounded-[14px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2"
-                >
-                  {saving ? <Emoji3D name="hourglass" size={21} decorative /> : <SystemIcon name="check" size={24} strokeWidth={2.4} />}
-                </button>
-              </div>
-              {error && <p className="mt-2 text-[12px] text-[var(--ub-danger-text)]" role="alert">{error}</p>}
-            </>
-          )}
+
+                <div className="grid grid-cols-5 gap-1">
+                  <div className="col-span-4 grid min-w-0 grid-cols-4 gap-1" role="group" aria-label="오늘의 신앙 날씨">
+                    {faithWeatherOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-label={option.label}
+                        aria-pressed={weather === option.value}
+                        onClick={() => setWeather(option.value)}
+                        className={`${styles.chip} ${styles.weatherChip}`}
+                      >
+                        <span className={styles.weatherEmoji} aria-hidden="true">{option.emoji}</span>
+                        <span className={styles.chipText} aria-hidden="true">{weatherShortLabels[option.value]}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={saving ? '기록 중…' : '오늘 체크인 남기기'}
+                    aria-busy={saving}
+                    onClick={saveCheckin}
+                    disabled={!mood || !weather || saving}
+                    className={`ub-checkin-submit grid min-w-0 place-items-center rounded-[12px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2 ${styles.submit}`}
+                  >
+                    {saving ? <Emoji3D name="hourglass" size={17} decorative /> : <SystemIcon name="check" size={24} strokeWidth={2.4} />}
+                  </button>
+                </div>
+                {error && <p className={styles.error} role="alert">{error}</p>}
+              </>
+            )}
+          </div>
         </div>
       </section>
 

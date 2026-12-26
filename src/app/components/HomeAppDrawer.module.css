@@ -1,68 +1,370 @@
+/* 언블라인드 앱 — thumbnail swipe carousel + 전체 보기 grid (v4) */
+
 .drawer {
   position: relative;
-  container-type: inline-size;
+  min-width: 0;
   margin-block-end: var(--ub-space-4);
-  padding: 14px 10px 9px;
-  border: 1px solid var(--ub-glass-border);
-  border-radius: 24px;
-  background: var(--ub-surface-card);
   color: var(--ub-text-primary);
-  -webkit-backdrop-filter: var(--ub-glass-blur);
-  backdrop-filter: var(--ub-glass-blur);
-  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
-.drawer::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--ub-glass-rim);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .drawer {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  margin-block-end: 2px;
 }
 
 .title {
-  margin: 0 0 8px;
-  padding-inline: 5px;
-  color: var(--ub-text-primary);
-  font-size: .9375rem;
-  font-weight: 650;
+  margin: 0;
+  color: var(--ub-text-on-brand-primary);
+  font-size: 1rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
   line-height: 1.35;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  align-items: stretch;
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-glass-pill);
+  color: var(--ub-text-primary);
+  font-size: 0.75rem;
+  font-weight: 730;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--ub-glass-spec);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  transition: transform 0.14s ease, background 0.18s ease;
+}
+
+.more:active { transform: scale(0.95); }
+
+.more:focus-visible {
+  outline: 3px solid var(--ub-focus-ring);
+  outline-offset: 2px;
+}
+
+.moreChevron {
+  font-size: 1rem;
+  line-height: 1;
+  transform: translateY(-0.5px);
+}
+
+/* The rail bleeds into the page's right padding so cards run off the screen edge,
+   while the scroll container itself keeps the document from scrolling horizontally. */
+.railWrap {
+  min-width: 0;
+  margin-right: -16px;
+}
+
+.rail {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 16px 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.rail::-webkit-scrollbar { display: none; }
+
+.rail > li {
+  display: flex;
+  flex: 0 0 160px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.card,
+.gridTile {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #2a1712;
+  color: #ffffff;
+  box-shadow: 0 16px 30px -16px rgba(40, 12, 4, 0.58), inset 0 0 0 1px rgba(255, 236, 224, 0.26);
+  isolation: isolate;
+}
+
+.card {
+  flex: 0 0 160px;
+  width: 160px;
+  aspect-ratio: 4 / 5;
+}
+
+.gridTile {
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  box-shadow: 0 12px 24px -16px rgba(40, 12, 4, 0.55), inset 0 0 0 1px rgba(255, 236, 224, 0.24);
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 9, 6, 0) 32%,
+    rgba(20, 9, 6, 0.30) 54%,
+    rgba(18, 8, 5, 0.80) 79%,
+    rgba(14, 6, 4, 0.95) 100%
+  );
+}
+
+.caption {
+  position: absolute;
+  left: 12px;
+  right: 9px;
+  bottom: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.caption strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+
+.caption small {
+  font-size: 10.5px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: rgba(255, 250, 246, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.gridTile .caption { left: 11px; right: 8px; bottom: 10px; }
+.gridTile .caption strong { font-size: 13.5px; }
+.gridTile .caption small { font-size: 10px; }
+
+/* Whole-card hit target sits above the artwork and caption. */
+.hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.hit:active { background: rgba(255, 255, 255, 0.10); }
+
+.hit:focus-visible {
+  outline: 3px solid var(--ub-focus-ring);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+.statusBadge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  padding: 4px 8px 4px 7px;
+  border: 1px solid rgba(255, 240, 230, 0.36);
+  border-radius: 999px;
+  background: rgba(26, 13, 10, 0.46);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 224, 0.36);
+}
+
+.statusBadge i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ffd36b;
+  box-shadow: 0 0 8px #ffd36b;
+}
+
+.statusBadge[data-state='waiting'] i {
+  background: #ffb37a;
+  box-shadow: 0 0 8px #ffb37a;
+}
+
+.play {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 238, 226, 0.5);
+  border-radius: 999px;
+  background: rgba(24, 12, 9, 0.44);
+  color: #ffffff;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 230, 0.42);
+}
+
+/* 전체 보기 — bottom sheet grid modal */
+.gridScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(16, 10, 9, 0.48);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.gridPanel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 10px 14px 16px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 32px;
+  background: var(--ub-surface-card-strong);
+  color: var(--ub-text-primary);
+  box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
+  -webkit-backdrop-filter: var(--ub-glass-blur);
+  backdrop-filter: var(--ub-glass-blur);
+}
+
+.gridPanel::-webkit-scrollbar { display: none; }
+
+.gridHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 8px;
+}
+
+.gridTitle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.gridCount {
+  color: var(--ub-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 720;
+}
+
+.gridClose {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-glass-pill);
+  color: var(--ub-text-primary);
+  font-size: 0.78125rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: var(--ub-glass-spec);
+}
+
+.gridClose:active { transform: scale(0.96); }
+
+.gridClose:focus-visible {
+  outline: 3px solid var(--ub-focus-ring);
+  outline-offset: 2px;
+}
+
+.gridList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@container (min-width: 20rem) {
-  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gridList > li { min-width: 0; }
+
+@media (min-width: 720px) {
+  .gridList { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-@container (max-width: 14rem) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (prefers-reduced-motion: reduce) {
+  .more,
+  .hit { transition: none; }
+  .more:active,
+  .gridClose:active,
+  .hit:active { transform: none; }
 }
 
-.grid > li { min-width: 0; }
+@media (prefers-reduced-transparency: reduce) {
+  .more,
+  .gridPanel,
+  .gridClose,
+  .statusBadge,
+  .play {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .gridPanel { background: var(--ub-surface-card-strong-solid); }
+}
+
+/* ── Legacy app-drawer tile styles (HomeAppTile / HomeManittoFinder / HomePraisePlayer) ── */
 
 .tile {
   position: relative;

@@ -122,7 +122,7 @@ describe('Bible character MBTI', () => {
 
   it('links the experience from home and states its reflective scope', () => {
     expect(homePage).toContain('<HomeAppDrawer')
-    expect(homeAppDrawer).toContain('href="/mbti"')
+    expect(homeAppDrawer).toContain("href: '/mbti'")
     expect(homeAppDrawer).toContain('성경 MBTI')
     expect(mbtiScreen).toContain('나와 닮은 성경 인물은?')
     expect(mbtiScreen).toContain('My Bible character Type Indicator')
