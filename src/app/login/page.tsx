@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import type { Provider } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { UnblindWordmark } from '@/app/components/ui/UnblindWordmark'
 import { getSafeWebAuthReturn } from '@/lib/missionRoomReturn'
 
 type SocialProvider = Extract<Provider, 'google'>
@@ -119,14 +119,7 @@ export default function LoginPage() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[430px] flex-1 flex-col">
         <div className="flex justify-center pt-[3vh]">
-          <Image
-            src="/brand/unblind-wordmark-relief-v5.png"
-            alt="UNBLIND"
-            width={150}
-            height={33}
-            preload
-            className="ub-brand-logo h-[33px] w-[150px] object-contain"
-          />
+          <UnblindWordmark size="hero" label="UNBLIND" />
         </div>
 
         <section className="ub-login-card my-auto px-5 pb-5 pt-7 text-center sm:px-6">

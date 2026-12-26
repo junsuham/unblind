@@ -127,8 +127,11 @@ describe('relief brand logo set', () => {
   it('uses each composition in the context where it remains legible', () => {
     expect(shellSource).toContain('/brand/unblind-monogram-orange-v8.webp')
     expect(shellSource).not.toContain('/brand/unblind-monogram-flat-v7.png')
-    expect(shellSource).toContain('/brand/unblind-wordmark-relief-v5.png')
-    expect(webLoginSource).toContain('/brand/unblind-wordmark-relief-v5.png')
+    // Web UI wordmarks are flat solid type; the relief PNGs stay as source artwork for native only.
+    expect(shellSource).not.toContain('/brand/unblind-wordmark-relief-v5.png')
+    expect(shellSource).toContain('<UnblindWordmark')
+    expect(webLoginSource).not.toContain('/brand/unblind-wordmark-relief-v5.png')
+    expect(webLoginSource).toContain('<UnblindWordmark')
     expect(mobileLoginSource).toContain('unblind-wordmark-relief-v5.png')
     expect(splashSource).toContain('/brand/unblind-slogan-relief-v5.png')
     expect(adminLayoutSource).toContain('/brand/unblind-monogram-relief-v5.png')
@@ -137,8 +140,8 @@ describe('relief brand logo set', () => {
   })
 
   it('keeps the first-entry wordmark compact and uses one brand orange', () => {
-    expect(webLoginSource).toContain('width={150}')
-    expect(webLoginSource).toContain('height={33}')
+    expect(webLoginSource).toContain('size="hero"')
+    expect(webLoginSource).toContain('label="UNBLIND"')
     expect(webLoginSource).toContain('ub-login-hero')
     expect(webTokenSource).toContain('--ub-login-background: #e45330;')
     expect(webGlobalStyles).toContain('background-image: var(--ub-app-background);')
@@ -154,7 +157,7 @@ describe('relief brand logo set', () => {
 
   it('restores the home wordmark and picks the monogram for the header surface', async () => {
     expect(webHomeSource).toContain('<AppShell bottomBar={<BottomTabBar active="home" />}>')
-    expect(shellSource).toMatch(/\{title \? \(\s*<Image\s+src="\/brand\/unblind-monogram-orange-v8.webp"[\s\S]*?\) : \(\s*<Image\s+src="\/brand\/unblind-wordmark-relief-v5.png"/)
+    expect(shellSource).toMatch(/\{title \? \(\s*<Image\s+src="\/brand\/unblind-monogram-orange-v8.webp"[\s\S]*?\) : \(\s*<UnblindWordmark size="bar" \/>\s*\)\}/)
     expect(adminLayoutSource).toContain('className="ub-admin-brand-mark"')
     expect(webGlobalStyles).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*\.ub-admin-brand-mark \{[^}]*background: #ffd5b9;[^}]*mask: url\('\/brand\/unblind-monogram-flat-v7.png'\)/)
     expect(webGlobalStyles).not.toContain('.ub-home-brand-mark')
@@ -166,8 +169,11 @@ describe('relief brand logo set', () => {
   it('keeps in-app logos subordinate to page content', () => {
     expect(shellSource).toContain('width={36}')
     expect(shellSource).toContain('height={36}')
-    expect(shellSource).toContain('width={104}')
-    expect(shellSource).toContain('height={23}')
+    expect(shellSource).toContain('size="bar"')
+    const barWordmark = webGlobalStyles.match(/\.ub-wordmark--bar\s*\{([\s\S]*?)\}/)?.[1]
+    expect(barWordmark).toContain('font-size: 20px;')
+    const heroWordmark = webGlobalStyles.match(/\.ub-wordmark--hero\s*\{([\s\S]*?)\}/)?.[1]
+    expect(heroWordmark).toContain('font-size: 31px;')
     expect(splashSource).toContain('width={172}')
     expect(splashSource).toContain('height={172}')
     expect(adminLayoutSource).toContain('width={26}')

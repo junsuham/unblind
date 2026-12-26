@@ -29,6 +29,10 @@ const tokenStyles = readFileSync(
   new URL('../src/app/styles/unblind-tokens.css', import.meta.url),
   'utf8',
 )
+const loginPage = readFileSync(
+  new URL('../src/app/login/page.tsx', import.meta.url),
+  'utf8',
+)
 
 describe('app shell bottom tab bar', () => {
   it('floats the liquid glass tab capsule above the iOS bottom safe area', () => {
@@ -44,8 +48,35 @@ describe('app shell bottom tab bar', () => {
     expect(capsule).toContain('border-radius: 999px;')
     expect(capsule).toContain('backdrop-filter: blur(24px) saturate(195%);')
     expect(capsule).toContain('box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);')
-    expect(globalStyles).toContain('padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));')
-    expect(appShell).toContain('ub-app-tabbar-content grid')
+    expect(globalStyles).toContain('padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));')
+    expect(appShell).toContain('ub-app-tabbar-content ub-app-tabbar-grid')
+  })
+
+  it('labels the prayer tab 바이블월드 with a wider column so the five characters never truncate', () => {
+    expect(appShell).toMatch(/key: 'prayer',\s*label: '바이블월드',\s*href: '\/pray',\s*icon: 'prayer'/)
+    expect(appShell).not.toMatch(/key: 'prayer',\s*label: '기도'/)
+    const grid = globalStyles.match(/\.ub-app-tabbar-grid\s*\{([\s\S]*?)\}/)?.[1]
+    expect(grid).toBeDefined()
+    expect(grid).toContain('grid-template-columns: 0.86fr 1.42fr 0.86fr 0.86fr 0.86fr 0.96fr;')
+    expect(grid).toContain('column-gap: 4px;')
+    const label = globalStyles.match(/\.ub-app-tabbar-label\s*\{([\s\S]*?)\}/)?.[1]
+    expect(label).toContain('white-space: nowrap;')
+  })
+
+  it('renders the UNBLIND wordmark as flat solid type instead of a filtered relief image', () => {
+    expect(appShell).toContain('<UnblindWordmark size="bar" />')
+    expect(appShell).not.toContain('/brand/unblind-wordmark-relief-v5.png')
+    expect(appShell).toContain("from './UnblindWordmark'")
+    expect(loginPage).toContain('<UnblindWordmark size="hero" label="UNBLIND" />')
+    expect(loginPage).not.toContain('/brand/unblind-wordmark-relief-v5.png')
+    const wordmark = globalStyles.match(/\.ub-wordmark\s*\{([\s\S]*?)\}/)?.[1]
+    expect(wordmark).toBeDefined()
+    expect(wordmark).toContain('color: var(--ub-text-primary);')
+    expect(wordmark).toContain('ui-serif')
+    expect(wordmark).toContain('font-weight: 700;')
+    expect(globalStyles).not.toContain('filter: brightness(0) invert(1);')
+    expect(globalStyles).not.toContain('.ub-logo-surface .ub-brand-logo')
+    expect(globalStyles).toContain('.ub-wordmark--hero')
   })
 
   it('paints the active tab as a roomy coral glass pill instead of squeezing the icon', () => {
@@ -89,33 +120,43 @@ describe('app shell bottom tab bar', () => {
       '--ub-tabbar-background: rgba(36, 24, 21, 0.62);',
     )
     expect(globalStyles).toMatch(
-      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-bottom-surface\);/,
+      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\);/,
     )
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame\s*\{[\s\S]*?background: var\(--ub-bottom-surface\);/,
-    )
+    expect(globalStyles).toContain('--ub-status-veil: rgba(228, 83, 48, 0.9);')
+    expect(globalStyles).toContain('--ub-status-veil: rgba(16, 13, 12, 0.92);')
+    const standaloneBlock = globalStyles.match(/@media \(display-mode: standalone\) \{([\s\S]*?)\n\}/)?.[1]
+    expect(standaloneBlock).toBeDefined()
+    expect(standaloneBlock).toContain('background: var(--ub-app-background);')
+    expect(standaloneBlock).not.toContain('var(--ub-bottom-surface)')
   })
 
   it('keeps the floating glass navigation capsule in installed PWA mode', () => {
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame\s*\{[\s\S]*?inset: 0;[\s\S]*?grid-template-rows: minmax\(0, 1fr\);/,
-    )
     const standaloneFrameRule = globalStyles.match(
       /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame\s*\{([\s\S]*?)\}/,
     )?.[1]
-    expect(standaloneFrameRule).not.toContain('height: 100dvh;')
-    expect(standaloneFrameRule).not.toContain('inset: 0 0 auto;')
-    expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-scroll\s*\{[\s\S]*?padding-bottom: 0 !important;[\s\S]*?scroll-padding-bottom: 104px;/,
+    expect(standaloneFrameRule).toBeDefined()
+    expect(standaloneFrameRule).toContain('inset: 0;')
+    expect(standaloneFrameRule).toContain('height: 100dvh;')
+    expect(standaloneFrameRule).toContain('min-height: -webkit-fill-available;')
+    expect(standaloneFrameRule).toContain('grid-template-rows: minmax(0, 1fr);')
+    expect(standaloneFrameRule).toContain('background: var(--ub-app-background);')
+    expect(standaloneFrameRule).toContain(
+      '--ub-pwa-bottom-inset: clamp(6px, calc(env(safe-area-inset-bottom, 0px) - 22px), 12px);',
     )
     expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-main--with-tabbar > section\s*\{[\s\S]*?padding-bottom: calc\(104px \+ env\(safe-area-inset-bottom, 0px\)\);/,
+      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-scroll\s*\{[\s\S]*?padding-bottom: 0 !important;[\s\S]*?scroll-padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
     )
     expect(globalStyles).toMatch(
-      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-tabbar\s*\{[\s\S]*?bottom: calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\);/,
+      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-main--with-tabbar > section\s*\{[\s\S]*?padding-bottom: calc\(88px \+ var\(--ub-pwa-bottom-inset, 8px\)\);/,
     )
+    expect(globalStyles).toMatch(
+      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-tabbar\s*\{[\s\S]*?bottom: var\(--ub-pwa-bottom-inset, clamp\(6px, calc\(env\(safe-area-inset-bottom, 0px\) - 22px\), 12px\)\);/,
+    )
+    expect(globalStyles).toMatch(
+      /@media \(display-mode: standalone\) \{[\s\S]*?\.ub-app-frame--brand-top::before\s*\{[\s\S]*?background: linear-gradient\(180deg, var\(--ub-status-veil\) 0%, var\(--ub-status-veil\) 60%, transparent 100%\);/,
+    )
+    expect(globalStyles).not.toContain('background: var(--ub-surface-logo);')
     expect(globalStyles).toContain('backdrop-filter: blur(24px) saturate(195%);')
-    expect(globalStyles).not.toContain('--ub-pwa-bottom-inset')
     expect(routeLoading).not.toContain('ub-app-tabbar')
   })
 
@@ -153,7 +194,7 @@ describe('app shell bottom tab bar', () => {
     )
     expect(globalStyles).not.toContain('html:has(.ub-launch-splash),')
     expect(globalStyles).toMatch(
-      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-bottom-surface\);/,
+      /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\);/,
     )
   })
 })

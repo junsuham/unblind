@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { SystemIcon, type SystemIconName } from './SystemIcon'
+import { UnblindWordmark } from './UnblindWordmark'
 
 type AppShellProps = {
   children: ReactNode
@@ -83,14 +84,7 @@ function TopLogoBar({
                   className="block h-9 w-9 object-contain"
                 />
               ) : (
-                <Image
-                  src="/brand/unblind-wordmark-relief-v5.png"
-                  alt=""
-                  width={104}
-                  height={23}
-                  preload
-                  className="ub-brand-logo block h-[23px] w-[104px] object-contain"
-                />
+                <UnblindWordmark size="bar" />
               )}
             </Link>
           )}
@@ -446,7 +440,7 @@ const bottomTabs: {
   },
   {
     key: 'prayer',
-    label: '기도',
+    label: '바이블월드',
     href: '/pray',
     icon: 'prayer',
   },
@@ -585,7 +579,7 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
 
   return (
     <nav aria-label="하단 탐색" data-input-focused={isKeyboardActive || undefined} className="ub-app-tabbar">
-      <div className="ub-app-tabbar-content grid grid-cols-6 items-center gap-1">
+      <div className="ub-app-tabbar-content ub-app-tabbar-grid">
         {bottomTabs.map((tab) => {
           const isActive = active === tab.key
           const isBoard = tab.key === 'prayer' || tab.key === 'faith' || tab.key === 'daily'
