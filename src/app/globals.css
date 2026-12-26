@@ -12,8 +12,8 @@
   color-scheme: light dark;
   --ub-system-background: #e45330;
   --ub-bottom-surface: #f5ae93;
-  /* Soft status-bar veil for installed PWAs; fades into the app gradient instead of a flat strip. */
-  --ub-status-veil: rgba(228, 83, 48, 0.9);
+  /* Soft status-bar veil for installed PWAs; a light translucent fade so the app gradient, never a black strip, sits behind the clock. */
+  --ub-status-veil: rgba(243, 129, 91, 0.34);
   --ub-tabbar-background: rgba(255, 252, 250, 0.66);
   --ub-tabbar-solid: #fffaf7;
   --ub-tabbar-active: rgba(228, 83, 48, 0.16);
@@ -23,20 +23,17 @@
 
 html {
   min-height: 100%;
-  background: var(--ub-system-background);
+  background: var(--ub-app-background) no-repeat;
+  background-color: var(--ub-system-background);
   -webkit-text-size-adjust: 100%;
   touch-action: pan-x pan-y;
 }
 
 @media (prefers-color-scheme: dark) {
-  html {
-    background: var(--ub-system-background);
-  }
-
   :root {
-    --ub-system-background: #120908;
+    --ub-system-background: #240f0b;
     --ub-bottom-surface: #2b120f;
-    --ub-status-veil: rgba(16, 13, 12, 0.92);
+    --ub-status-veil: rgba(42, 17, 12, 0.35);
     --ub-tabbar-background: rgba(36, 24, 21, 0.62);
     --ub-tabbar-solid: #1e1412;
     --ub-tabbar-active: rgba(255, 120, 86, 0.22);
@@ -48,7 +45,8 @@ html {
 body {
   min-height: 100dvh;
   margin: 0;
-  background: var(--ub-system-background);
+  background: var(--ub-app-background) no-repeat;
+  background-color: var(--ub-system-background);
   color: var(--ub-text-on-brand-primary);
   font-family: var(--ub-font-system);
   font-synthesis-weight: none;
@@ -62,18 +60,13 @@ html:has(.ub-login-hero),
 body:has(.ub-login-hero),
 html.ub-login-active,
 html.ub-login-active body {
-  background: var(--ub-login-background) !important;
+  background: var(--ub-app-background) no-repeat !important;
+  background-color: var(--ub-login-background) !important;
 }
 
 .ub-login-hero {
   background-color: var(--ub-login-background);
   background-image: var(--ub-app-background);
-}
-
-@media (prefers-color-scheme: dark) {
-  body {
-    background: var(--ub-system-background);
-  }
 }
 
 button,
@@ -377,6 +370,17 @@ a {
   isolation: isolate;
 }
 
+/* The gradient backdrop extends past the viewport so installed-iOS safe areas
+   and rubber-band edges never reveal a contrasting strip behind the frame. */
+.ub-app-frame::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: -80px -20px;
+  background: var(--ub-app-background);
+  pointer-events: none;
+}
+
 .ub-app-main--with-tabbar {
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
@@ -408,8 +412,9 @@ body:has(.ub-app-frame) {
   min-height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  /* The app gradient, not a flat strip, runs to the home-indicator edge in browser and standalone modes. */
-  background: var(--ub-app-background);
+  /* The app gradient, not a flat strip, runs edge to edge in browser and standalone modes. */
+  background: var(--ub-app-background) no-repeat;
+  background-color: var(--ub-system-background);
 }
 
 html:has(.ub-launch-splash:not(.ub-launch-splash-leaving)),
@@ -509,18 +514,19 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
     inset: 0;
     height: 100dvh;
     min-height: -webkit-fill-available;
+    min-height: 100lvh;
     grid-template-rows: minmax(0, 1fr);
     background: var(--ub-app-background);
   }
 
-  /* Soft status-bar veil: content scrolling under the clock stays legible without a flat strip. */
+  /* Soft status-bar veil: a light translucent fade keeps the clock legible without a dark strip. */
   .ub-app-frame--brand-top::before {
     content: '';
     position: absolute;
     z-index: 45;
     inset: 0 0 auto;
     height: calc(env(safe-area-inset-top, 0px) + 12px);
-    background: linear-gradient(180deg, var(--ub-status-veil) 0%, var(--ub-status-veil) 60%, transparent 100%);
+    background: linear-gradient(180deg, var(--ub-status-veil) 0%, transparent 100%);
     pointer-events: none;
   }
 

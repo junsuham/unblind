@@ -8,6 +8,7 @@ import {
   MANITTO_MAKER_TOKEN_HEADER,
   getManittoMakerMission,
   isManittoMakerToken,
+  type ManittoMakerRoomStats,
 } from '@/lib/manittoMakerShared'
 import { ManittoMakerRoster, type RosterPerson } from './ManittoMakerRoster'
 import styles from './manittoMakerRoom.module.css'
@@ -17,6 +18,8 @@ type RoomState = {
   participantCount: number
   isHost: boolean
   hostName?: string
+  missionsAvailable?: boolean
+  roomStats?: ManittoMakerRoomStats
   participants?: RosterPerson[]
   me?: { name: string; recipientName: string | null }
   tokenInvalid?: boolean
@@ -181,12 +184,26 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
   }
 
   async function draw() {
-    if (!window.confirm('참가자 명단을 확인했나요? 추첨이 끝나면 명단과 결과를 바꿀 수 없어요.')) return
+    if (!window.confirm('참가자 명단을 확인했나요? 추첨이 끝나면 결과가 잠기고, 이후에는 지각 참가자만 추가할 수 있어요.')) return
     await act({ action: 'draw' }, () => setNotice('마니또를 추첨했어요. 개인 초대로 각자 배정 결과를 확인해주세요.'))
   }
 
   async function add(nameToAdd: string) {
     return act({ action: 'add', name: nameToAdd })
+  }
+
+  async function addLate(nameToAdd: string) {
+    const lateName = nameToAdd.trim()
+    if (!window.confirm(`추첨이 끝난 뒤 ${lateName}님을 추가하면 기존 참가자 중 1명(비공개)의 마니또가 ${lateName}님으로 바뀝니다. 나머지는 그대로 유지돼요. 추가 후 단톡방에 '/check에서 다시 확인해 주세요'라고 안내해 주세요. 계속할까요?`)) return false
+    return act({ action: 'add_late', name: nameToAdd }, (result) => {
+      if (!isManittoMakerToken(result.inviteToken)) throw new Error('개인 초대를 만들지 못했어요.')
+      setShareDetails({
+        title: `${lateName}님의 기도 마니또 개인 초대`,
+        url: `${window.location.origin}${roomPath}#invite=${result.inviteToken}`,
+        purpose: 'guest-invite',
+      })
+      setNotice(`${lateName}님을 지각 참가자로 추가했어요. 기존 참가자 1명의 마니또가 ${lateName}님으로 바뀌었어요. 단톡방에 '/check에서 다시 확인해 주세요'라고 안내해 주세요.`)
+    })
   }
 
   async function rename(participantId: string, newName: string) {
@@ -307,10 +324,32 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
         {error && <p role="alert">{error}</p>}
       </div>}
 
+      {completed && state.isHost && state.roomStats && (
+        <section className={styles.card} aria-label="미션 달성률">
+          <div className={styles.missionHead}>
+            <h3>미션 달성률</h3>
+            <strong className={styles.missionPercent}>{state.missionsAvailable === false ? '—' : `${state.roomStats.averagePercent}%`}</strong>
+          </div>
+          {state.missionsAvailable === false ? (
+            <p className={styles.hint}>미션 달성 정보를 아직 불러올 수 없어요. 잠시 뒤 다시 확인해주세요.</p>
+          ) : (
+            <>
+              <div className={styles.missionTrack} role="progressbar" aria-label="모임 평균 미션 달성률" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.roomStats.averagePercent}>
+                <span className={styles.missionFill} style={{ width: `${state.roomStats.averagePercent}%` }} />
+              </div>
+              <div className={styles.missionMetrics}>
+                <span><b>참여 인원</b>{state.roomStats.activeCount}/{state.roomStats.participantCount}명 체크 시작</span>
+                <span><b>총 완료</b>{state.roomStats.totalChecks}/{state.roomStats.possibleChecks}개</span>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       {state.isHost && (
         <section className={styles.card} aria-label="방장 관리">
           <ManittoMakerRoster people={participants} completed={completed} pending={pending} hasSpace={hasSpace}
-            add={add} rename={rename} remove={remove} prepareInvite={prepareInvite} prepareReinvite={prepareReinvite} />
+            add={add} addLate={addLate} rename={rename} remove={remove} prepareInvite={prepareInvite} prepareReinvite={prepareReinvite} />
           {!me && !completed && hasSpace && state.hostName && !organizerInRoster && (
             <button type="button" onClick={() => void join(state.hostName!)} disabled={pending} className={styles.secondary}>
               {state.hostName}님도 참가하기
@@ -323,7 +362,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
                 onClick={() => void draw()}>{pending ? '처리 중…' : '마니또 추첨하기'}</button>
             </div>
           )}
-          <p className={styles.hint}>{completed ? '명단에 직접 추가한 참가자에게 각자의 개인 초대를 보내주세요.' : '방장도 참가할 수 있어요. 2명 이상 모이면 추첨할 수 있고, 추첨 후에는 명단이 잠깁니다.'}</p>
+          <p className={styles.hint}>{completed ? '명단에 직접 추가한 참가자에게 각자의 개인 초대를 보내주세요. 지각 참가자를 추가했다면 단톡방에 /check에서 다시 확인해 주세요라고 안내해 주세요.' : '방장도 참가할 수 있어요. 2명 이상 모이면 추첨할 수 있고, 추첨 후에도 지각 참가자를 추가할 수 있어요.'}</p>
         </section>
       )}
 

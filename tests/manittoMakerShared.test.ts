@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildManittoMakerRoomStats,
   computeMissionProgress,
   getManittoMakerMission,
   isManittoMakerCapacity,
   isManittoMakerCode,
+  isManittoMakerMissionsColumnMissing,
   isManittoMakerMissionId,
   isManittoMakerName,
   isManittoMakerTitle,
@@ -70,5 +72,43 @@ describe('Manitto Maker room input', () => {
     expect(computeMissionProgress(['pray', 'word'])).toEqual({ completed: 2, total: 4, percent: 50 })
     expect(computeMissionProgress([])).toEqual({ completed: 0, total: 4, percent: 0 })
     expect(computeMissionProgress(['pray', 'word', 'serve', 'thanks', 'pray'])).toEqual({ completed: 4, total: 4, percent: 100 })
+  })
+
+  it('aggregates anonymous room mission stats from the same sanitized mission ids', () => {
+    expect(buildManittoMakerRoomStats([
+      { completed_missions: ['pray'] },
+      { completed_missions: ['thanks', 'pray', 'word', 'serve'] },
+      { completed_missions: ['bogus'] },
+      {},
+    ], true)).toEqual({
+      participantCount: 4,
+      activeCount: 2,
+      totalChecks: 5,
+      possibleChecks: 16,
+      averagePercent: 31,
+    })
+
+    expect(buildManittoMakerRoomStats([{ completed_missions: ['pray'] }], false)).toEqual({
+      participantCount: 1,
+      activeCount: 0,
+      totalChecks: 0,
+      possibleChecks: 4,
+      averagePercent: 0,
+    })
+
+    expect(buildManittoMakerRoomStats([], true)).toEqual({
+      participantCount: 0,
+      activeCount: 0,
+      totalChecks: 0,
+      possibleChecks: 0,
+      averagePercent: 0,
+    })
+  })
+
+  it('recognizes PostgREST missing-column errors for the optional mission column', () => {
+    expect(isManittoMakerMissionsColumnMissing(null)).toBe(false)
+    expect(isManittoMakerMissionsColumnMissing({ code: '42703', message: 'column completed_missions does not exist' })).toBe(true)
+    expect(isManittoMakerMissionsColumnMissing({ code: 'PGRST204', message: "Could not find the 'completed_missions' column" })).toBe(true)
+    expect(isManittoMakerMissionsColumnMissing({ code: '23505', message: 'duplicate key value' })).toBe(false)
   })
 })

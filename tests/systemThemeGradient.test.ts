@@ -72,10 +72,10 @@ describe('system light/dark gradient theme', () => {
   it('follows the device color scheme for the app frame, login hero and browser chrome', () => {
     expect(rootLayout).toContain('colorScheme: "light dark"')
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: light)", color: "#e45330" }',
+      '{ media: "(prefers-color-scheme: light)", color: "#f3815b" }',
     )
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: dark)", color: "#100d0c" }',
+      '{ media: "(prefers-color-scheme: dark)", color: "#34140e" }',
     )
     expect(globalStyles).toContain('color-scheme: light dark;')
     expect(globalStyles).toMatch(/\.ub-app-frame\s*\{[^}]*background: var\(--ub-app-background\);/)
@@ -83,7 +83,8 @@ describe('system light/dark gradient theme', () => {
     expect(globalStyles).toMatch(
       /\.ub-login-hero\s*\{[^}]*background-color: var\(--ub-login-background\);[^}]*background-image: var\(--ub-app-background\);/,
     )
-    expect(globalStyles).toContain('background: var(--ub-login-background) !important;')
+    expect(globalStyles).toContain('background: var(--ub-app-background) no-repeat !important;')
+    expect(globalStyles).toContain('background-color: var(--ub-login-background) !important;')
     expect(token(lightBlock, '--ub-login-background')).toBe('#e45330')
     expect(token(darkBlock, '--ub-login-background')).toBe('#120908')
   })
