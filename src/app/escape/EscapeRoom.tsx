@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   addElapsed,
   buildShareText,
@@ -37,7 +38,13 @@ type SheetState =
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-export default function EscapeRoom({ themeId }: { themeId: EscapeThemeId }) {
+export default function EscapeRoom({
+  themeId,
+  isAdmin = false,
+}: {
+  themeId: EscapeThemeId
+  isAdmin?: boolean
+}) {
   const theme = getTheme(themeId)
   const [progress, setProgress] = useState<EscapeProgress | null>(null)
   const [sheet, setSheet] = useState<SheetState>(null)
@@ -96,7 +103,7 @@ export default function EscapeRoom({ themeId }: { themeId: EscapeThemeId }) {
     elapsedMs: themeProgress.elapsedMs,
     hintsUsed: themeProgress.hintsUsed,
   }
-  const shareText = useMemo(() => buildShareText(theme, result), [theme, result.elapsedMs, result.hintsUsed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shareText = buildShareText(theme, result, { showHints: isAdmin })
 
   function handleHotspot(roomData: EscapeRoomData, hotspotId: string) {
     const spot = roomData.hotspots.find((item) => item.id === hotspotId)
@@ -207,24 +214,28 @@ export default function EscapeRoom({ themeId }: { themeId: EscapeThemeId }) {
             <p className={styles.resultTheme}>
               {theme.title} · 난이도 {theme.difficulty}
             </p>
-            <div className={styles.resultStats}>
+            <div className={`${styles.resultStats} ${!isAdmin ? styles.resultStatsSingle : ''}`}>
               <div className={styles.statBox}>
                 <p className={styles.statLabel}>소요 시간</p>
                 <p className={styles.statValue} data-result-time>
                   {formatElapsed(result.elapsedMs)}
                 </p>
               </div>
-              <div className={styles.statBox}>
-                <p className={styles.statLabel}>사용한 힌트</p>
-                <p className={styles.statValue} data-result-hints>
-                  {result.hintsUsed}개
-                </p>
+              {isAdmin && (
+                <div className={styles.statBox}>
+                  <p className={styles.statLabel}>사용한 힌트</p>
+                  <p className={styles.statValue} data-result-hints>
+                    {result.hintsUsed}개
+                  </p>
+                </div>
+              )}
+            </div>
+            {(isAdmin || newBest) && (
+              <div>
+                {isAdmin && result.hintsUsed === 0 && <span className={styles.badgeNoHint}>✨ 노힌트 클리어</span>}
+                {newBest && <span className={styles.badgeNewBest}>🏆 새 최고 기록!</span>}
               </div>
-            </div>
-            <div>
-              {result.hintsUsed === 0 && <span className={styles.badgeNoHint}>✨ 노힌트 클리어</span>}
-              {newBest && <span className={styles.badgeNewBest}>🏆 새 최고 기록!</span>}
-            </div>
+            )}
           </div>
 
           <div className={styles.resultBody}>
@@ -329,60 +340,27 @@ export default function EscapeRoom({ themeId }: { themeId: EscapeThemeId }) {
         collected={collected}
         hintLevel={hintLevel}
         hintsUsed={themeProgress.hintsUsed}
+        isAdmin={isAdmin}
         onHotspot={(hotspotId) => handleHotspot(room, hotspotId)}
         onRevealHint={() => handleRevealHint(room)}
         onSolve={(answer) => handleSolve(room, answer)}
       />
 
-      {sheet && <ClueSheet sheet={sheet} onClose={() => setSheet(null)} />}
+      {sheet && (
+        <Portal>
+          <ClueSheet sheet={sheet} onClose={() => setSheet(null)} />
+        </Portal>
+      )}
 
       {activeModalRoom && (
-        <div
-          className={styles.modalScrim}
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setClearedRoomId(null)
-          }}
-        >
-          <div
-            className={styles.modalPanel}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="escape-cleared-title"
-            data-cleared-modal={activeModalRoom.id}
-          >
-            <p className={styles.modalEmoji} aria-hidden="true">
-              🚪✨
-            </p>
-            <h2 id="escape-cleared-title" className={styles.modalTitle}>
-              방 탈출 성공!
-            </h2>
-            <p className={styles.modalSub}>
-              {activeModalRoom.index + 1} / {theme.rooms.length} · {activeModalRoom.title}
-            </p>
-            <p className={styles.modalMessage}>{activeModalRoom.clearedMessage}</p>
-            <p className={styles.verseBox}>{activeModalRoom.clearedVerse}</p>
-            <div className={styles.modalActions}>
-              {completed && activeModalRoom.index === theme.rooms.length - 1 ? (
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => setClearedRoomId(null)}
-                >
-                  탈출 결과 보기 →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => setClearedRoomId(null)}
-                >
-                  다음 방으로 →
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <Portal>
+          <RoomClearModal
+            room={activeModalRoom}
+            roomCount={theme.rooms.length}
+            isFinalRoom={completed && activeModalRoom.index === theme.rooms.length - 1}
+            onClose={() => setClearedRoomId(null)}
+          />
+        </Portal>
       )}
     </div>
   )
@@ -396,22 +374,156 @@ function ShareTextSource({ text }: { text: string }) {
   )
 }
 
-function ClueSheet({ sheet, onClose }: { sheet: NonNullable<SheetState>; onClose: () => void }) {
-  const isClue = sheet.kind === 'clue'
+const portalSubscribe = () => () => undefined
+
+/**
+ * 시트·모달을 document.body로 포털 렌더한다.
+ * #ub-main-content(스크롤 컨테이너)의 스태킹 컨텍스트에 갇혀 하단 탭바 밑으로
+ * 가려지는 문제를 막고, SSR과 첫 하이드레이션에서는 false를 반환해 안전하게 유지한다.
+ */
+function Portal({ children }: { children: ReactNode }) {
+  const isClient = useSyncExternalStore(
+    portalSubscribe,
+    () => true,
+    () => false,
+  )
+
+  if (!isClient || typeof document === 'undefined') return null
+  return createPortal(children, document.body)
+}
+
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+/** 포털로 이동한 대화상자 안에서 키보드 포커스를 가두고, 닫힐 때 원래 자리로 돌려준다. */
+function useDialogFocusTrap<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+
+  useEffect(() => {
+    const current = ref.current
+    if (!current) return
+    const node: T = current
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const getFocusable = () =>
+      Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (element) => element.getClientRects().length > 0,
+      )
+
+    const initial = getFocusable()[0] ?? node
+    initial.focus({ preventScroll: true })
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Tab') return
+      const items = getFocusable()
+      if (items.length === 0) {
+        event.preventDefault()
+        node.focus({ preventScroll: true })
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey) {
+        if (active === first || !node.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !node.contains(active)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    node.addEventListener('keydown', handleKeyDown)
+    return () => {
+      node.removeEventListener('keydown', handleKeyDown)
+      previous?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return ref
+}
+
+function RoomClearModal({
+  room,
+  roomCount,
+  isFinalRoom,
+  onClose,
+}: {
+  room: EscapeRoomData
+  roomCount: number
+  isFinalRoom: boolean
+  onClose: () => void
+}) {
+  const panelRef = useDialogFocusTrap<HTMLDivElement>()
+
   return (
     <div
-      className={styles.sheetScrim}
+      className={styles.modalScrim}
       role="presentation"
+      data-modal-portal
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
       <div
+        ref={panelRef}
+        className={styles.modalPanel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="escape-cleared-title"
+        data-cleared-modal={room.id}
+        tabIndex={-1}
+      >
+        <p className={styles.modalEmoji} aria-hidden="true">
+          🚪✨
+        </p>
+        <h2 id="escape-cleared-title" className={styles.modalTitle}>
+          방 탈출 성공!
+        </h2>
+        <p className={styles.modalSub}>
+          {room.index + 1} / {roomCount} · {room.title}
+        </p>
+        <p className={styles.modalMessage}>{room.clearedMessage}</p>
+        <p className={styles.verseBox}>{room.clearedVerse}</p>
+        <div className={styles.modalActions}>
+          <button type="button" className={styles.primaryButton} onClick={onClose} data-modal-confirm>
+            {isFinalRoom ? '탈출 결과 보기 →' : '다음 방으로 →'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ClueSheet({ sheet, onClose }: { sheet: NonNullable<SheetState>; onClose: () => void }) {
+  const isClue = sheet.kind === 'clue'
+  const panelRef = useDialogFocusTrap<HTMLDivElement>()
+
+  return (
+    <div
+      className={styles.sheetScrim}
+      role="presentation"
+      data-sheet-portal
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        ref={panelRef}
         className={styles.sheetPanel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="escape-sheet-title"
         data-sheet={sheet.kind}
+        tabIndex={-1}
       >
         <div className={styles.sheetTop}>
           <span className={styles.sheetIcon} aria-hidden="true">
@@ -432,16 +544,22 @@ function ClueSheet({ sheet, onClose }: { sheet: NonNullable<SheetState>; onClose
         <p className={styles.sheetDetail}>{isClue ? sheet.clue.detail : sheet.text}</p>
         {isClue && <span className={styles.sheetVerse}>{sheet.clue.verse}</span>}
         {!isClue && <p className={styles.sheetNote}>여기엔 단서가 없어요. 그림 속 다른 물건을 눌러 보세요.</p>}
+        <div className={styles.sheetActions}>
+          <button type="button" className={styles.primaryButton} onClick={onClose} data-sheet-confirm>
+            확인
+          </button>
+        </div>
       </div>
     </div>
   )
 }
 
-function RoomPlay({
+export function RoomPlay({
   room,
   collected,
   hintLevel,
   hintsUsed,
+  isAdmin,
   onHotspot,
   onRevealHint,
   onSolve,
@@ -450,6 +568,7 @@ function RoomPlay({
   collected: string[]
   hintLevel: number
   hintsUsed: number
+  isAdmin: boolean
   onHotspot: (hotspotId: string) => void
   onRevealHint: () => void
   onSolve: (answer: EscapePuzzleAnswer) => boolean
@@ -465,6 +584,8 @@ function RoomPlay({
   const hints = getRoomHints(room)
   const shownHints = hints.slice(0, Math.min(hintLevel, hints.length))
   const allHintsShown = hintLevel >= hints.length
+  // 반짝임 힌트는 관리자에게만 보이며, 기본값은 꺼짐이다.
+  const sparkleActive = isAdmin && sparkleOn
 
   const puzzle = room.puzzle
   const dialLabels = puzzle.kind === 'dial' ? puzzle.wheelLabels : []
@@ -553,7 +674,7 @@ function RoomPlay({
                   ✓
                 </span>
               )}
-              {!found && clue && sparkleOn && (
+              {!found && clue && sparkleActive && (
                 <span className={styles.sparkle} aria-hidden="true">
                   ✨
                 </span>
@@ -565,14 +686,22 @@ function RoomPlay({
 
       <div className={styles.sceneBar}>
         <p className={styles.sceneHint}>물건을 눌러 단서를 찾아보세요</p>
-        <button
-          type="button"
-          className={styles.toggleButton}
-          aria-pressed={sparkleOn}
-          onClick={() => setSparkleOn((value) => !value)}
-        >
-          ✨ 반짝임 힌트 {sparkleOn ? '켜짐' : '꺼짐'}
-        </button>
+        {isAdmin && (
+          <div className={styles.adminTools}>
+            <span className={styles.adminBadge} data-admin-badge>
+              관리자 힌트
+            </span>
+            <button
+              type="button"
+              className={styles.toggleButton}
+              aria-pressed={sparkleOn}
+              onClick={() => setSparkleOn((value) => !value)}
+              data-sparkle-toggle
+            >
+              ✨ 반짝임 힌트 {sparkleOn ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
+        )}
       </div>
 
       <section className={`${styles.card} ${styles.sectionCard}`} aria-labelledby="escape-inventory-title">
@@ -806,31 +935,42 @@ function RoomPlay({
         )}
       </section>
 
-      <section className={`${styles.card} ${styles.sectionCard}`} aria-labelledby="escape-hint-title">
-        <div className={styles.sectionHead}>
-          <h3 id="escape-hint-title" className={styles.sectionTitle}>
-            💡 힌트
-          </h3>
-          <span className={styles.sectionCount}>사용 {hintsUsed}회</span>
-        </div>
-        {shownHints.length > 0 && (
-          <ul className={styles.hintList}>
-            {shownHints.map((hint, index) => (
-              <li key={index} className={styles.hintItem} data-hint-level={index + 1}>
-                <span className={styles.hintLevel}>힌트 {index + 1}</span>
-                <span>{hint}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!allHintsShown ? (
-          <button type="button" className={styles.smallButton} onClick={onRevealHint} data-reveal-hint>
-            힌트 {Math.min(hints.length, hintLevel + 1)}단계 보기 ({hintLevel}/{hints.length})
-          </button>
-        ) : (
-          <p className={styles.sheetNote}>힌트를 모두 확인했어요. 단서를 다시 읽어 보세요.</p>
-        )}
-      </section>
+      {isAdmin && (
+        <section
+          className={`${styles.card} ${styles.sectionCard}`}
+          aria-labelledby="escape-hint-title"
+          data-admin-hints
+        >
+          <div className={styles.sectionHead}>
+            <div className={styles.hintTitleRow}>
+              <h3 id="escape-hint-title" className={styles.sectionTitle}>
+                💡 힌트
+              </h3>
+              <span className={styles.adminBadge} data-admin-badge>
+                관리자 힌트
+              </span>
+            </div>
+            <span className={styles.sectionCount}>사용 {hintsUsed}회</span>
+          </div>
+          {shownHints.length > 0 && (
+            <ul className={styles.hintList}>
+              {shownHints.map((hint, index) => (
+                <li key={index} className={styles.hintItem} data-hint-level={index + 1}>
+                  <span className={styles.hintLevel}>힌트 {index + 1}</span>
+                  <span>{hint}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!allHintsShown ? (
+            <button type="button" className={styles.smallButton} onClick={onRevealHint} data-reveal-hint>
+              힌트 {Math.min(hints.length, hintLevel + 1)}단계 보기 ({hintLevel}/{hints.length})
+            </button>
+          ) : (
+            <p className={styles.sheetNote}>힌트를 모두 확인했어요. 단서를 다시 읽어 보세요.</p>
+          )}
+        </section>
+      )}
     </>
   )
 }
