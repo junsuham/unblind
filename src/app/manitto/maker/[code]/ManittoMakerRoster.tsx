@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import type { ManittoMakerSubmissionStats } from '@/lib/manittoMakerShared'
 import styles from './manittoMakerRoom.module.css'
 
@@ -16,6 +16,7 @@ type Props = {
   hasSpace: boolean
   storiesAvailable: boolean
   submissionStats?: ManittoMakerSubmissionStats
+  revealPanel?: ReactNode
   add: (name: string) => Promise<boolean>
   addLate: (name: string) => Promise<boolean>
   rename: (participantId: string, name: string) => Promise<boolean>
@@ -24,7 +25,7 @@ type Props = {
   prepareReinvite: (person: RosterPerson) => Promise<void>
 }
 
-export function ManittoMakerRoster({ people, completed, pending, hasSpace, storiesAvailable, submissionStats, add, addLate, rename, remove, prepareInvite, prepareReinvite }: Props) {
+export function ManittoMakerRoster({ people, completed, pending, hasSpace, storiesAvailable, submissionStats, revealPanel, add, addLate, rename, remove, prepareInvite, prepareReinvite }: Props) {
   const [newName, setNewName] = useState('')
   const [lateName, setLateName] = useState('')
   const [editing, setEditing] = useState<RosterPerson | null>(null)
@@ -72,9 +73,10 @@ export function ManittoMakerRoster({ people, completed, pending, hasSpace, stori
           )}
         </div>
       )}
+      {revealPanel}
       <h3>{completed ? '개인 초대 보내기' : '참가자 명단'}</h3>
       <p className={styles.copy}>{completed
-        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 방장도 다른 참가자의 결과와 이야기 내용은 볼 수 없어요. 기기를 바꿨거나 링크를 잃어버렸을 때만 \'링크 재발급\'을 눌러 주세요.'
+        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 기본 화면에선 결과가 가려져 있어요. 모임 진행 시 위 \'매칭 · 정답 공개\' 버튼으로 확인할 수 있어요. 기기를 바꿨거나 링크를 잃어버렸을 때만 \'링크 재발급\'을 눌러 주세요.'
         : '방장이 직접 이름을 넣거나 공통 입장 링크를 나눌 수 있어요. 기기를 바꿨거나 링크를 잃어버린 참가자만 \'링크 재발급\'을 눌러 주세요.'}</p>
       {!completed && (
         <form className={styles.addForm} onSubmit={(event) => void addParticipant(event)}>

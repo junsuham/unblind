@@ -262,3 +262,190 @@
   border-top: 1px solid var(--ub-separator);
 }
 .lateTitle { margin: 0; font-size: 13px; font-weight: 800; color: var(--ub-text-primary); }
+
+/* 방장 진행용 · 매칭 · 정답 보기 (drawn room only, hidden until asked) */
+.revealPanel {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(var(--ub-color-brand-rgb), 0.28);
+  border-radius: 16px;
+  background: var(--ub-surface-card-strong);
+}
+.revealPanel h3 { font-size: 15px; font-weight: 800; }
+.revealHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.revealTitle { display: grid; min-width: 0; gap: 4px; justify-items: start; }
+.revealBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.revealHide {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ub-surface-muted);
+  color: var(--ub-text-primary);
+  font-size: 12px;
+  font-weight: 750;
+  word-break: keep-all;
+}
+.revealWarning {
+  margin: 0;
+  color: var(--ub-danger-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.revealError {
+  margin: 0;
+  border-radius: 11px;
+  padding: 9px 10px;
+  background: var(--ub-danger-soft);
+  color: var(--ub-danger-text);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.revealSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.revealCount {
+  flex: none;
+  color: var(--ub-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.revealEmpty {
+  margin: 0;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: var(--ub-surface-muted);
+  color: var(--ub-text-secondary);
+  font-size: 12px;
+  text-align: center;
+  word-break: keep-all;
+}
+.revealList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.revealCard {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--ub-separator);
+  border-radius: 14px;
+  background: var(--ub-surface-glass-strong);
+}
+.revealPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.revealPerson { display: grid; min-width: 0; gap: 1px; justify-items: start; }
+.revealPersonRecipient { justify-items: end; text-align: right; }
+.revealPerson strong {
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.revealPerson span { color: var(--ub-text-secondary); font-size: 10px; font-weight: 650; }
+.revealArrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--ub-color-brand-action);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+}
+.revealStory { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.revealLine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+.revealLine p {
+  margin: 0;
+  min-width: 0;
+  color: var(--ub-text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.revealTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-top: 1px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.revealTagTruth {
+  border-color: color-mix(in srgb, var(--core-green-600) 28%, transparent);
+  background: var(--ub-success-soft);
+  color: var(--core-green-800);
+}
+.revealTagLie {
+  border-color: rgba(var(--ub-color-brand-rgb), 0.32);
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+}
+.revealMissing {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--ub-surface-muted);
+  color: var(--ub-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+@media (prefers-color-scheme: dark) {
+  .revealTagTruth {
+    border-color: color-mix(in srgb, var(--core-green-400) 36%, transparent);
+    background: color-mix(in srgb, var(--core-green-500) 22%, transparent);
+    color: var(--core-green-300);
+  }
+}

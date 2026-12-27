@@ -584,3 +584,160 @@ describe('host room submission progress and late participant insertion', () => {
     expect(cleanup.secondEq).toHaveBeenCalledWith('id', newId)
   })
 })
+
+describe('organizer reveal sheet for a drawn room', () => {
+  const personB = '00000000-0000-4000-8000-000000000004'
+  const personC = '00000000-0000-4000-8000-000000000005'
+  const revealUrl = `${url}?host=1&reveal=1`
+  const minsuStory = { truth1: '주일에 교회 끝나고 김밥을 말아요', truth2: '고등학교 때 노래 동아리였어요', lie: '혼자 밤길은 못 걸어요' }
+  const jiyoungStory = { truth1: '고양이 두 마리와 살아요', truth2: '피아노를 10년 배웠어요', lie: '커피를 한 번도 안 마셔요' }
+  const revealRows = [
+    { id: personId, name: '민수', invite_pending: false, two_truths_one_lie: minsuStory, recipient_id: personB },
+    { id: personB, name: '지영', invite_pending: false, two_truths_one_lie: jiyoungStory, recipient_id: personC },
+    { id: personC, name: '하늘', invite_pending: false, two_truths_one_lie: null, recipient_id: personId },
+  ]
+
+  beforeEach(() => {
+    from.mockReset()
+    rpc.mockReset().mockResolvedValue({ error: null })
+    getUser.mockReset().mockResolvedValue(null)
+    guardMutation.mockReset().mockResolvedValue(null)
+    from.mockReturnValueOnce(roomQuery())
+  })
+
+  it('keeps the default host response redacted even when the rows carry recipient_id and stories', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const roster = rosterQuery(revealRows)
+    from.mockReturnValueOnce(roster)
+    const response = await GET(new Request(`${url}?host=1`), context)
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result).not.toHaveProperty('revealPairings')
+    expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie')
+    expect(roster.select.mock.calls.join()).not.toContain('recipient')
+    const serialized = JSON.stringify(result)
+    expect(serialized).not.toContain('recipient')
+    for (const forbidden of ['김밥', '노래 동아리', '밤길', '고양이', '피아노', '커피', 'truth1', 'truth2', '"lie"', 'revealPairings']) {
+      expect(serialized).not.toContain(forbidden)
+    }
+  })
+
+  it('never returns revealPairings to a visitor asking with reveal=1', async () => {
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const response = await GET(new Request(revealUrl), context)
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result).toMatchObject({ isHost: false, participantCount: 3 })
+    expect(result).not.toHaveProperty('revealPairings')
+    expect(result).not.toHaveProperty('participants')
+    expect(JSON.stringify(result)).not.toContain('김밥')
+    // room + count only — the participants table is never queried for a non-host.
+    expect(from).toHaveBeenCalledTimes(2)
+  })
+
+  it('never returns revealPairings to a signed-in user who is not the organizer', async () => {
+    getUser.mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000009' })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const response = await GET(new Request(revealUrl), context)
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result).toMatchObject({ isHost: false, participantCount: 3 })
+    expect(result).not.toHaveProperty('revealPairings')
+    expect(result).not.toHaveProperty('participants')
+    expect(JSON.stringify(result)).not.toContain('김밥')
+    expect(from).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives the verified organizer every giver → recipient pairing with the truth/lie answer key', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const roster = rosterQuery(revealRows)
+    from.mockReturnValueOnce(roster)
+    const response = await GET(new Request(revealUrl), context)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    const result = await response.json()
+    expect(result.isHost).toBe(true)
+    expect(result.storiesAvailable).toBe(true)
+    expect(result.submissionStats).toEqual({ participantCount: 3, submittedCount: 2, percent: 67 })
+    expect(result.participants).toEqual([
+      { id: personId, name: '민수', invitePending: false, hasSubmittedStory: true },
+      { id: personB, name: '지영', invitePending: false, hasSubmittedStory: true },
+      { id: personC, name: '하늘', invitePending: false, hasSubmittedStory: false },
+    ])
+    expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie, recipient_id')
+    expect(result.revealPairings).toEqual([
+      { giverId: personId, giverName: '민수', recipientId: personB, recipientName: '지영', story: minsuStory },
+      { giverId: personB, giverName: '지영', recipientId: personC, recipientName: '하늘', story: jiyoungStory },
+      { giverId: personC, giverName: '하늘', recipientId: personId, recipientName: '민수', story: null },
+    ])
+  })
+
+  it('does not build a reveal sheet before the draw even for the organizer', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    const originalStatus = room.status
+    room.status = 'open'
+    try {
+      from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+      const roster = rosterQuery(revealRows.map(({ id, name, invite_pending, two_truths_one_lie }) => ({ id, name, invite_pending, two_truths_one_lie })))
+      from.mockReturnValueOnce(roster)
+      const response = await GET(new Request(revealUrl), context)
+      expect(response.status).toBe(200)
+      const result = await response.json()
+      expect(result.isHost).toBe(true)
+      expect(result).not.toHaveProperty('revealPairings')
+      expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie')
+      expect(JSON.stringify(result)).not.toContain('김밥')
+    } finally {
+      room.status = originalStatus
+    }
+  })
+
+  it('still reveals pairings with story null when the story column is missing (42703)', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    const withStories = rosterQuery({
+      data: null,
+      error: { code: '42703', message: 'column manitto_maker_participants.two_truths_one_lie does not exist' },
+    })
+    const basic = rosterQuery(revealRows.map(({ id, name, invite_pending, recipient_id }) => ({ id, name, invite_pending, recipient_id })))
+    from.mockReturnValueOnce(withStories)
+    from.mockReturnValueOnce(basic)
+    const response = await GET(new Request(revealUrl), context)
+    expect(response.status).toBe(200)
+    const result = await response.json()
+    expect(result.storiesAvailable).toBe(false)
+    expect(result.revealPairings).toEqual([
+      { giverId: personId, giverName: '민수', recipientId: personB, recipientName: '지영', story: null },
+      { giverId: personB, giverName: '지영', recipientId: personC, recipientName: '하늘', story: null },
+      { giverId: personC, giverName: '하늘', recipientId: personId, recipientName: '민수', story: null },
+    ])
+    expect(withStories.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie, recipient_id')
+    expect(basic.select).toHaveBeenCalledWith('id, name, invite_pending, recipient_id')
+  })
+
+  it('marks a participant without an assignment as unassigned instead of guessing', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 1, error: null }) }) })
+    from.mockReturnValueOnce(rosterQuery([
+      { id: personId, name: '민수', invite_pending: false, two_truths_one_lie: minsuStory, recipient_id: null },
+    ]))
+    const response = await GET(new Request(revealUrl), context)
+    const result = await response.json()
+    expect(result.revealPairings).toEqual([
+      { giverId: personId, giverName: '민수', recipientId: null, recipientName: null, story: minsuStory },
+    ])
+  })
+
+  it('reports a reveal load failure with 503 and no partial pairings', async () => {
+    getUser.mockResolvedValueOnce({ id: organizer })
+    from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
+    from.mockReturnValueOnce(rosterQuery({ data: null, error: { code: '500', message: 'database unavailable' } }))
+    const response = await GET(new Request(revealUrl), context)
+    expect(response.status).toBe(503)
+    const result = await response.json()
+    expect(result).not.toHaveProperty('revealPairings')
+    expect(JSON.stringify(result)).not.toContain('김밥')
+  })
+})
