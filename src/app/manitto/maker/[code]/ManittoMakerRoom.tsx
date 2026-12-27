@@ -6,10 +6,8 @@ import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import {
   MANITTO_MAKER_MIN_MEMBERS,
   MANITTO_MAKER_TOKEN_HEADER,
-  getManittoMakerMission,
-  getManittoMakerMissionCategoryMeta,
   isManittoMakerToken,
-  type ManittoMakerRoomStats,
+  type ManittoMakerSubmissionStats,
 } from '@/lib/manittoMakerShared'
 import { ManittoMakerRoster, type RosterPerson } from './ManittoMakerRoster'
 import styles from './manittoMakerRoom.module.css'
@@ -19,8 +17,8 @@ type RoomState = {
   participantCount: number
   isHost: boolean
   hostName?: string
-  missionsAvailable?: boolean
-  roomStats?: ManittoMakerRoomStats
+  storiesAvailable?: boolean
+  submissionStats?: ManittoMakerSubmissionStats
   participants?: RosterPerson[]
   me?: { name: string; recipientName: string | null }
   tokenInvalid?: boolean
@@ -55,8 +53,6 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
   const shareCard = useRef<HTMLElement | null>(null)
   const storageKey = `unblind-manitto-maker:${code}`
   const roomPath = `/manitto/maker/${code}`
-  const mission = getManittoMakerMission(code)
-  const missionCategory = getManittoMakerMissionCategoryMeta(mission.category)
 
   const refresh = useCallback(async (replace = false) => {
     if (refreshRequest.current && !replace) return
@@ -301,7 +297,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
       <section className={styles.card}>
         <span className={styles.badge}><SystemIcon name="gift" size={14} /> 기도 마니또</span>
         <h2>{room.title}</h2>
-        <p className={styles.copy}>한 사람을 위해 기도하고, 말씀과 작은 섬김으로 마음을 전해요.</p>
+        <p className={styles.copy}>한 사람을 위해 기도하고, 진짜 진짜 가짜로 서로를 알아가요.</p>
         {room.note && <p className={styles.note}>{room.note}</p>}
         <div className={styles.roomMeta}>
           <span>{state.participantCount}/{room.capacity}명</span>
@@ -317,7 +313,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
 
       {completed && (
         <Link href={`/manitto/maker/${code}/check`} className={styles.checkLink}>
-          <SystemIcon name="check" size={16} /> 이름으로 마니또·미션 확인하기
+          <SystemIcon name="check" size={16} /> 이름으로 마니또·진짜 진짜 가짜 확인하기
         </Link>
       )}
 
@@ -326,31 +322,10 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
         {error && <p role="alert">{error}</p>}
       </div>}
 
-      {completed && state.isHost && state.roomStats && (
-        <section className={styles.card} aria-label="미션 달성률">
-          <div className={styles.missionHead}>
-            <h3>미션 달성률</h3>
-            <strong className={styles.missionPercent}>{state.missionsAvailable === false ? '—' : `${state.roomStats.averagePercent}%`}</strong>
-          </div>
-          {state.missionsAvailable === false ? (
-            <p className={styles.hint}>미션 달성 정보를 아직 불러올 수 없어요. 잠시 뒤 다시 확인해주세요.</p>
-          ) : (
-            <>
-              <div className={styles.missionTrack} role="progressbar" aria-label="모임 평균 미션 달성률" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.roomStats.averagePercent}>
-                <span className={styles.missionFill} style={{ width: `${state.roomStats.averagePercent}%` }} />
-              </div>
-              <div className={styles.missionMetrics}>
-                <span><b>참여 인원</b>{state.roomStats.activeCount}/{state.roomStats.participantCount}명 체크 시작</span>
-                <span><b>총 완료</b>{state.roomStats.totalChecks}/{state.roomStats.possibleChecks}개</span>
-              </div>
-            </>
-          )}
-        </section>
-      )}
-
       {state.isHost && (
         <section className={styles.card} aria-label="방장 관리">
           <ManittoMakerRoster people={participants} completed={completed} pending={pending} hasSpace={hasSpace}
+            storiesAvailable={state.storiesAvailable !== false} submissionStats={state.submissionStats}
             add={add} addLate={addLate} rename={rename} remove={remove} prepareInvite={prepareInvite} prepareReinvite={prepareReinvite} />
           {!me && !completed && hasSpace && state.hostName && !organizerInRoster && (
             <button type="button" onClick={() => void join(state.hostName!)} disabled={pending} className={styles.secondary}>
@@ -377,19 +352,15 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
                 <div className={styles.privateResult} role="status">
                   <span>내가 기억하고 기도할 사람</span>
                   <strong>{me.recipientName}</strong>
-                  <div className={styles.mission}>
-                    <span className={`${styles.missionCategory} ${mission.category === 'online' ? styles.missionCategoryOnline : styles.missionCategoryOffline}`}>
-                      <SystemIcon name={mission.category === 'online' ? 'sparkles' : 'people'} size={11} />
-                      {missionCategory.label}
-                    </span>
-                    <b>{mission.title}</b>
-                    <p>{mission.description}</p>
-                  </div>
+                  <p className={styles.storyHint}>이제 나를 소개하는 ‘진짜 진짜 가짜’를 써 볼까요?</p>
                 </div>
               )}
               <button type="button" className={revealed ? styles.secondary : styles.primary} onClick={() => setRevealed(!revealed)}>
                 {revealed ? '결과 가리기' : '나만의 마니또 열어보기'}
               </button>
+              <Link href={`/manitto/maker/${code}/check`} className={styles.storyLink}>
+                <SystemIcon name="sparkles" size={15} /> 진짜 진짜 가짜 이야기 쓰러 가기
+              </Link>
             </>
           ) : <p className={styles.copy}>{completed ? '결과를 불러오는 중이에요. 잠시 뒤 다시 확인해주세요.' : '추첨하면 여기서 나만의 기도 마니또를 열어볼 수 있어요.'}</p>}
           <button type="button" className={styles.secondary} onClick={preparePrivateLink}>내 비밀 확인 링크 보관</button>

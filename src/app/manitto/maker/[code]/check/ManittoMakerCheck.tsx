@@ -4,13 +4,10 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import {
-  computeMissionProgress,
-  getManittoMakerMissionCategoryForId,
-  isManittoMakerMissionCategory,
-  manittoMakerMissionCategories,
-  type ManittoMakerMissionCategory,
-  type ManittoMakerMissionId,
-  type ManittoMakerMissionProgress,
+  MANITTO_MAKER_STORY_MAX_LENGTH,
+  MANITTO_MAKER_STORY_MIN_LENGTH,
+  type ManittoMakerSubmissionStats,
+  type ManittoMakerTwoTruths,
 } from '@/lib/manittoMakerShared'
 import styles from './manittoMakerCheck.module.css'
 
@@ -19,55 +16,44 @@ type RoomSummary = {
   participantCount: number
 }
 
-type RoomStats = {
-  participantCount: number
-  activeCount: number
-  totalChecks: number
-  possibleChecks: number
-  averagePercent: number
-}
-
-type CheckMission = {
-  id: ManittoMakerMissionId
-  category?: ManittoMakerMissionCategory
-  title: string
-  description: string
-}
-
-// The lookup API sends the category; older payloads fall back to the canonical
-// mission list so each mission still lands in its online/offline group.
-function resolveMissionCategory(mission: CheckMission): ManittoMakerMissionCategory {
-  return isManittoMakerMissionCategory(mission.category)
-    ? mission.category
-    : getManittoMakerMissionCategoryForId(mission.id)
-}
+type AnonymousStoryCard = { statements: [string, string, string] }
 
 type CheckResult = {
   room: RoomSummary['room']
   participant: { id: string; name: string }
   recipientName: string | null
-  missions: CheckMission[]
-  completedMissions: ManittoMakerMissionId[]
-  myProgress: ManittoMakerMissionProgress
-  roomStats: RoomStats
-  missionsAvailable: boolean
+  myStory: ManittoMakerTwoTruths | null
+  myManittoStory: AnonymousStoryCard | null
+  submissionStats: ManittoMakerSubmissionStats
+  storiesAvailable: boolean
 }
 
-type ToggleResponse = {
-  completedMissions?: ManittoMakerMissionId[]
-  myProgress?: ManittoMakerMissionProgress
-  roomStats?: RoomStats
+type StoryDraft = { truth1: string; truth2: string; lie: string }
+
+type SaveStoryResponse = {
+  myStory?: ManittoMakerTwoTruths
+  submissionStats?: ManittoMakerSubmissionStats
+  storiesAvailable?: boolean
   error?: string
 }
+
+const emptyDraft: StoryDraft = { truth1: '', truth2: '', lie: '' }
+const storyFields: { key: keyof StoryDraft; id: string; label: string; tag: string; tagKind: 'truth' | 'lie'; placeholder: string }[] = [
+  { key: 'truth1', id: 'manitto-story-truth1', label: '진짜 이야기 1', tag: '진짜', tagKind: 'truth', placeholder: '나에 대한 진짜 이야기 1' },
+  { key: 'truth2', id: 'manitto-story-truth2', label: '진짜 이야기 2', tag: '진짜', tagKind: 'truth', placeholder: '나에 대한 진짜 이야기 2' },
+  { key: 'lie', id: 'manitto-story-lie', label: '가짜 이야기 1', tag: '가짜', tagKind: 'lie', placeholder: '나에 대한 가짜 이야기 1' },
+]
 
 export default function ManittoMakerCheck({ code }: { code: string }) {
   const [restoring, setRestoring] = useState(true)
   const [roomInfo, setRoomInfo] = useState<RoomSummary | null>(null)
   const [result, setResult] = useState<CheckResult | null>(null)
   const [nameInput, setNameInput] = useState('')
+  const [draft, setDraft] = useState<StoryDraft>(emptyDraft)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
-  const [pendingMission, setPendingMission] = useState<ManittoMakerMissionId | null>(null)
+  const [saving, setSaving] = useState(false)
   const lookupAbort = useRef<AbortController | null>(null)
   const storageKey = `unblind-manitto-maker-check-name:${code}`
   const checkPath = `/api/manitto/maker/${code}/check`
@@ -95,6 +81,7 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
     lookupAbort.current = controller
     setLoading(true)
     setError('')
+    setNotice('')
     try {
       const response = await fetch(checkPath, {
         method: 'POST',
@@ -109,8 +96,14 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
         throw new Error(typeof data?.error === 'string' ? data.error : '이름으로 마니또를 확인하지 못했어요.')
       }
       if (controller.signal.aborted) return
-      setResult(data as CheckResult)
-      try { window.localStorage.setItem(storageKey, data.participant.name) } catch { /* optional storage */ }
+      const next = data as CheckResult
+      setResult(next)
+      setDraft({
+        truth1: next.myStory?.truth1 ?? '',
+        truth2: next.myStory?.truth2 ?? '',
+        lie: next.myStory?.lie ?? '',
+      })
+      try { window.localStorage.setItem(storageKey, next.participant.name) } catch { /* optional storage */ }
     } catch (cause) {
       if (controller.signal.aborted || (cause instanceof Error && cause.name === 'AbortError')) return
       setError(cause instanceof Error ? cause.message : '이름으로 마니또를 확인하지 못했어요.')
@@ -149,45 +142,54 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
     setLoading(false)
     setResult(null)
     setError('')
-    setPendingMission(null)
+    setNotice('')
+    setSaving(false)
+    setDraft(emptyDraft)
     setNameInput('')
     try { window.localStorage.removeItem(storageKey) } catch { /* optional storage */ }
   }
 
-  async function toggleMission(missionId: ManittoMakerMissionId) {
-    if (!result || pendingMission || !result.missionsAvailable) return
-    const wasCompleted = result.completedMissions.includes(missionId)
-    const nextCompleted = wasCompleted
-      ? result.completedMissions.filter((id) => id !== missionId)
-      : [...result.completedMissions, missionId]
-    const previous = result
+  function updateDraft(key: keyof StoryDraft, value: string) {
+    setDraft((current) => ({ ...current, [key]: value }))
+  }
+
+  async function saveStory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!result || saving || !result.storiesAvailable) return
     setError('')
-    setPendingMission(missionId)
-    setResult({ ...result, completedMissions: nextCompleted, myProgress: computeMissionProgress(nextCompleted) })
+    setNotice('')
+    setSaving(true)
     try {
       const response = await fetch(checkPath, {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'toggle', name: result.participant.name, missionId, completed: !wasCompleted }),
+        body: JSON.stringify({
+          action: 'save_story',
+          name: result.participant.name,
+          truth1: draft.truth1,
+          truth2: draft.truth2,
+          lie: draft.lie,
+        }),
       })
-      const data: ToggleResponse = await response.json().catch(() => ({}))
-      if (!response.ok || !Array.isArray(data.completedMissions)) {
-        throw new Error(typeof data.error === 'string' ? data.error : '미션 달성 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.')
+      const data: SaveStoryResponse = await response.json().catch(() => ({}))
+      if (!response.ok || !data.myStory) {
+        throw new Error(typeof data.error === 'string' ? data.error : '이야기를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.')
       }
+      const saved = data.myStory
       setResult((current) => current && {
         ...current,
-        completedMissions: data.completedMissions!,
-        myProgress: data.myProgress ?? computeMissionProgress(data.completedMissions),
-        roomStats: data.roomStats ?? current.roomStats,
-        missionsAvailable: true,
+        myStory: saved,
+        submissionStats: data.submissionStats ?? current.submissionStats,
+        storiesAvailable: data.storiesAvailable ?? current.storiesAvailable,
       })
+      setDraft({ truth1: saved.truth1, truth2: saved.truth2, lie: saved.lie })
+      setNotice('진짜 진짜 가짜를 저장했어요. 마음이 바뀌면 언제든 다시 수정할 수 있어요.')
     } catch (cause) {
-      setResult(previous)
-      setError(cause instanceof Error ? cause.message : '미션 달성 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.')
+      setError(cause instanceof Error ? cause.message : '이야기를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.')
     } finally {
-      setPendingMission(null)
+      setSaving(false)
     }
   }
 
@@ -200,8 +202,8 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
       <div className={styles.layout}>
         <section className={styles.card}>
           <span className={styles.badge}><SystemIcon name="gift" size={14} /> 기도 마니또</span>
-          <h2>{room?.title ?? '이름으로 마니또와 미션 확인하기'}</h2>
-          {room?.title && <h3 className={styles.sectionTitle}>이름으로 마니또와 미션 확인하기</h3>}
+          <h2>{room?.title ?? '이름으로 마니또 확인하기'}</h2>
+          {room?.title && <h3 className={styles.sectionTitle}>이름으로 마니또 확인하기</h3>}
           {room?.note && <p className={styles.note}>{room.note}</p>}
           {roomInfo && (
             <div className={styles.roomMeta}>
@@ -210,7 +212,7 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
             </div>
           )}
           {notDrawn ? (
-            <p className={styles.guide}>아직 추첨 전이에요. 추첨이 끝나면 이곳에서 이름으로 내 마니또와 미션을 확인할 수 있어요.</p>
+            <p className={styles.guide}>아직 추첨 전이에요. 추첨이 끝나면 이곳에서 이름으로 내 마니또와 진짜 진짜 가짜를 확인할 수 있어요.</p>
           ) : (
             <form className={styles.form} onSubmit={submitLookup}>
               <label htmlFor="manitto-check-name">이름</label>
@@ -232,7 +234,7 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
             </form>
           )}
           {!notDrawn && (
-            <p className={styles.guide}>모임 명단에 적힌 이름을 입력하면 내 마니또와 미션 달성 현황을 볼 수 있어요. (이름만으로 조회되므로 다른 사람의 이름은 입력하지 말아 주세요.)</p>
+            <p className={styles.guide}>모임 명단에 적힌 이름을 입력하면 내 마니또와 내가 쓴 진짜 진짜 가짜, 나를 맡은 마니또의 이야기를 볼 수 있어요. (이름만으로 조회되므로 다른 사람의 이름은 입력하지 말아 주세요.)</p>
           )}
         </section>
 
@@ -241,8 +243,10 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
     )
   }
 
-  const { myProgress, roomStats } = result
-  const saving = pendingMission !== null
+  const { submissionStats, myStory, myManittoStory } = result
+  const trimmed = { truth1: draft.truth1.trim(), truth2: draft.truth2.trim(), lie: draft.lie.trim() }
+  const storyReady = (['truth1', 'truth2', 'lie'] as const).every((key) => trimmed[key].length >= MANITTO_MAKER_STORY_MIN_LENGTH)
+  const submitDisabled = saving || !result.storiesAvailable || !storyReady
 
   return (
     <div className={styles.layout}>
@@ -252,11 +256,13 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
           <button type="button" className={styles.switchButton} onClick={switchName}>다른 이름으로 조회</button>
         </div>
         <h2>{result.room.title}</h2>
+        <h3 className={styles.sectionTitle}>이름으로 마니또 확인하기</h3>
         <p className={styles.who}>{result.participant.name}님으로 조회했어요.</p>
         {result.room.note && <p className={styles.note}>{result.room.note}</p>}
       </section>
 
       {error && <div className={styles.feedback}><p role="alert">{error}</p></div>}
+      {notice && <div className={styles.feedback}><p role="status">{notice}</p></div>}
 
       <section className={`${styles.card} ${styles.highlight}`} aria-label="나의 마니또">
         <span className={styles.eyebrow}><SystemIcon name="heart" size={14} /> 나의 마니또</span>
@@ -264,107 +270,86 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
         <p className={styles.copy}>오늘도 이 한 사람을 위해 이름을 부르며 기도해 보세요.</p>
       </section>
 
-      <section className={styles.card} aria-label="내 미션 달성률">
-        <div className={styles.progressHeader}>
-          <h3>내 미션 달성률</h3>
-          <span className={styles.percent}>{myProgress.percent}%</span>
+      <section className={styles.card} aria-label="나의 진짜 진짜 가짜 쓰기">
+        <div className={styles.cardHead}>
+          <h3>나의 진짜 진짜 가짜 쓰기</h3>
+          {myStory && (
+            <span className={styles.doneBadge}><SystemIcon name="check" size={12} /> 제출 완료</span>
+          )}
         </div>
-        <div
-          className={styles.progressTrack}
-          role="progressbar"
-          aria-label="내 미션 달성률"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={myProgress.percent}
-          aria-valuetext={`${myProgress.total}개 중 ${myProgress.completed}개 완료`}
-        >
-          <div className={styles.progressFill} style={{ width: `${myProgress.percent}%` }} />
-        </div>
-        <p className={styles.copy}>{myProgress.completed} / {myProgress.total}개 완료</p>
-      </section>
-
-      <section className={styles.card} aria-label="미션 체크리스트">
-        <h3>오늘의 미션</h3>
-        {!result.missionsAvailable && (
-          <p className={styles.notice}>미션 저장 설정이 아직 준비 중이에요.</p>
+        <p className={styles.copy}>나에 대한 진짜 이야기 2개와 가짜 이야기 1개를 써 주세요. 제출하면 나를 맡은 분이 오프라인 모임에서 읽고 누구인지 맞혀요! (순서는 자동으로 섞여요)</p>
+        {!result.storiesAvailable && (
+          <p className={styles.notice}>이야기 저장 설정이 아직 준비 중이에요.</p>
         )}
-        <div className={styles.missionGroups}>
-          {manittoMakerMissionCategories.map((category) => {
-            const groupMissions = result.missions.filter((mission) => resolveMissionCategory(mission) === category.id)
-            if (groupMissions.length === 0) return null
-            const groupDone = groupMissions.filter((mission) => result.completedMissions.includes(mission.id)).length
-            return (
-              <div
-                key={category.id}
-                className={styles.missionGroup}
-                role="group"
-                aria-label={category.label}
-                data-category={category.id}
-              >
-                <div className={styles.groupHeader}>
-                  <span className={`${styles.groupBadge} ${category.id === 'online' ? styles.groupBadgeOnline : styles.groupBadgeOffline}`}>
-                    <SystemIcon name={category.id === 'online' ? 'sparkles' : 'people'} size={12} />
-                    {category.label}
+        <form className={styles.storyForm} onSubmit={saveStory}>
+          {storyFields.map((field) => (
+            <div key={field.key} className={styles.storyField}>
+              <div className={styles.storyFieldHead}>
+                <label htmlFor={field.id} className={styles.storyLabel}>
+                  <span className={`${styles.storyTag} ${field.tagKind === 'truth' ? styles.storyTagTruth : styles.storyTagLie}`}>
+                    {field.tag}
                   </span>
-                  <span className={styles.groupCount} aria-label={`${category.label} ${groupMissions.length}개 중 ${groupDone}개 완료`}>
-                    {groupDone} / {groupMissions.length}
-                  </span>
-                </div>
-                <p className={styles.groupHint}>{category.hint}</p>
-                <ul className={styles.missionList}>
-                  {groupMissions.map((mission) => {
-                    const checked = result.completedMissions.includes(mission.id)
-                    const busy = pendingMission === mission.id
-                    return (
-                      <li key={mission.id}>
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={checked}
-                          aria-busy={busy}
-                          className={`${styles.missionRow} ${checked ? styles.missionRowDone : ''}`}
-                          disabled={!result.missionsAvailable}
-                          onClick={() => void toggleMission(mission.id)}
-                        >
-                          <span className={`${styles.checkBox} ${checked ? styles.checkBoxOn : ''}`} aria-hidden="true">
-                            {checked && <SystemIcon name="check" size={16} />}
-                          </span>
-                          <span className={styles.missionText}>
-                            <span className={styles.missionTitle}>
-                              {mission.title}
-                              {busy && <span className={styles.saving}>저장 중…</span>}
-                            </span>
-                            <span className={styles.missionDescription}>{mission.description}</span>
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                  <span>{field.label}</span>
+                </label>
+                <span className={styles.storyCount} aria-hidden="true">{draft[field.key].length} / {MANITTO_MAKER_STORY_MAX_LENGTH}</span>
               </div>
-            )
-          })}
-        </div>
-        {saving && <span className="sr-only" role="status">미션 달성 정보를 저장하는 중…</span>}
+              <textarea
+                id={field.id}
+                name={field.key}
+                className={styles.storyTextarea}
+                rows={2}
+                maxLength={MANITTO_MAKER_STORY_MAX_LENGTH}
+                value={draft[field.key]}
+                onChange={(event) => updateDraft(field.key, event.target.value)}
+                placeholder={field.placeholder}
+              />
+            </div>
+          ))}
+          <button type="submit" className={styles.primary} disabled={submitDisabled}>
+            {saving ? '저장 중…' : myStory ? '수정해서 저장' : '제출하기'}
+          </button>
+          {saving && <span className="sr-only" role="status">진짜 진짜 가짜를 저장하는 중…</span>}
+        </form>
       </section>
 
-      <section className={styles.card} aria-label="우리 모임 평균 달성률">
+      <section className={styles.card} aria-label="나를 맡은 마니또의 진짜 진짜 가짜">
+        <h3>나를 맡은 마니또의 진짜 진짜 가짜</h3>
+        {myManittoStory ? (
+          <>
+            <ol className={styles.statementList}>
+              {myManittoStory.statements.map((statement, index) => (
+                <li key={index} className={styles.statementCard}>
+                  <span className={styles.statementNumber} aria-hidden="true">{index + 1}</span>
+                  <p className={styles.statementText}>{statement}</p>
+                </li>
+              ))}
+            </ol>
+            <p className={styles.copy}>이 중 가짜는 1개예요! 오프라인 모임에서 내가 누군지 맞혀 보세요.</p>
+          </>
+        ) : (
+          <p className={styles.emptyStory}>아직 마니또가 이야기를 작성하지 않았어요. 조금만 기다려 주세요!</p>
+        )}
+      </section>
+
+      <section className={styles.card} aria-label="우리 모임 제출 현황">
         <div className={styles.progressHeader}>
-          <h3>우리 모임 평균 달성률</h3>
-          <span className={styles.percent}>{roomStats.averagePercent}%</span>
+          <h3>우리 모임 제출 현황</h3>
+          <span className={styles.statsNumbers}>
+            <span className={styles.statsCount}>{submissionStats.submittedCount} / {submissionStats.participantCount}명 제출</span>
+            <span className={styles.percent}>{submissionStats.percent}%</span>
+          </span>
         </div>
         <div
           className={styles.progressTrack}
           role="progressbar"
-          aria-label="우리 모임 평균 달성률"
+          aria-label="우리 모임 제출 현황"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={roomStats.averagePercent}
-          aria-valuetext={`평균 ${roomStats.averagePercent}%`}
+          aria-valuenow={submissionStats.percent}
+          aria-valuetext={`${submissionStats.participantCount}명 중 ${submissionStats.submittedCount}명 제출`}
         >
-          <div className={styles.progressFill} style={{ width: `${roomStats.averagePercent}%` }} />
+          <div className={styles.progressFill} style={{ width: `${submissionStats.percent}%` }} />
         </div>
-        <p className={styles.copy}>참여 {roomStats.participantCount}명 · 미션 시작 {roomStats.activeCount}명 · 총 {roomStats.totalChecks}/{roomStats.possibleChecks}개 완료</p>
       </section>
 
       <Link href={`/manitto/maker/${code}`} className={styles.backLink}>마니또 방으로 돌아가기</Link>

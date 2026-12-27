@@ -142,13 +142,13 @@ describe('prayer manitto private invitations', () => {
   it('shows the organizer the roster but no credentials or assignments', async () => {
     getUser.mockResolvedValueOnce({ id: organizer })
     from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 2, error: null }) }) })
-    from.mockReturnValueOnce(rosterQuery([{ id: personId, name: '룻', invite_pending: true }]))
+    from.mockReturnValueOnce(rosterQuery([{ id: personId, name: '룻', invite_pending: true, two_truths_one_lie: null }]))
     const response = await GET(new Request(`${url}?host=1`), context)
     const result = await response.json()
     expect(result).toMatchObject({ isHost: true, hostName: '방장' })
-    expect(result.participants).toEqual([{ id: personId, name: '룻', invitePending: true, missionCompleted: 0, missionTotal: 4, missionPercent: 0 }])
-    expect(result.missionsAvailable).toBe(true)
-    expect(result.roomStats).toEqual({ participantCount: 1, activeCount: 0, totalChecks: 0, possibleChecks: 4, averagePercent: 0 })
+    expect(result.participants).toEqual([{ id: personId, name: '룻', invitePending: true, hasSubmittedStory: false }])
+    expect(result.storiesAvailable).toBe(true)
+    expect(result.submissionStats).toEqual({ participantCount: 1, submittedCount: 0, percent: 0 })
     expect(result).not.toHaveProperty('me')
   })
 
@@ -288,7 +288,7 @@ describe('prayer manitto private invitations', () => {
   })
 })
 
-describe('host room mission progress and late participant insertion', () => {
+describe('host room submission progress and late participant insertion', () => {
   const personB = '00000000-0000-4000-8000-000000000004'
   const personC = '00000000-0000-4000-8000-000000000005'
   const newId = '00000000-0000-4000-8000-000000000006'
@@ -306,59 +306,57 @@ describe('host room mission progress and late participant insertion', () => {
     from.mockReturnValueOnce(roomQuery())
   })
 
-  it('returns host roomStats and per-participant mission progress without any assignment', async () => {
+  it('returns host submission stats and per-participant submission flags without any assignment or story text', async () => {
     getUser.mockResolvedValueOnce({ id: organizer })
     from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
     const roster = rosterQuery([
-      { id: personId, name: '민수', invite_pending: false, completed_missions: ['pray', 'word'] },
-      { id: personB, name: '지영', invite_pending: true, completed_missions: ['pray', 'bogus'] },
-      { id: personC, name: '하늘', invite_pending: true, completed_missions: [] },
+      { id: personId, name: '민수', invite_pending: false, two_truths_one_lie: { truth1: '비밀 진짜 하나', truth2: '비밀 진짜 둘', lie: '비밀 가짜', updatedAt: '2026-12-27T01:00:00.000Z' } },
+      { id: personB, name: '지영', invite_pending: true, two_truths_one_lie: { truth1: '지영 진짜 하나', truth2: '지영 진짜 둘', lie: '지영 가짜' } },
+      { id: personC, name: '하늘', invite_pending: true, two_truths_one_lie: null },
     ])
     from.mockReturnValueOnce(roster)
     const response = await GET(new Request(`${url}?host=1`), context)
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     const result = await response.json()
-    expect(result.missionsAvailable).toBe(true)
-    expect(result.roomStats).toEqual({
-      participantCount: 3,
-      activeCount: 2,
-      totalChecks: 3,
-      possibleChecks: 12,
-      averagePercent: 25,
-    })
+    expect(result.storiesAvailable).toBe(true)
+    expect(result.submissionStats).toEqual({ participantCount: 3, submittedCount: 2, percent: 67 })
     expect(result.participants).toEqual([
-      { id: personId, name: '민수', invitePending: false, missionCompleted: 2, missionTotal: 4, missionPercent: 50 },
-      { id: personB, name: '지영', invitePending: true, missionCompleted: 1, missionTotal: 4, missionPercent: 25 },
-      { id: personC, name: '하늘', invitePending: true, missionCompleted: 0, missionTotal: 4, missionPercent: 0 },
+      { id: personId, name: '민수', invitePending: false, hasSubmittedStory: true },
+      { id: personB, name: '지영', invitePending: true, hasSubmittedStory: true },
+      { id: personC, name: '하늘', invitePending: true, hasSubmittedStory: false },
     ])
-    expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, completed_missions')
+    expect(roster.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie')
     expect(roster.select.mock.calls.join()).not.toContain('recipient')
-    expect(JSON.stringify(result)).not.toContain('recipient')
+    const serialized = JSON.stringify(result)
+    expect(serialized).not.toContain('recipient')
+    for (const forbidden of ['비밀 진짜', '비밀 가짜', '지영 진짜', '지영 가짜', 'truth1', 'truth2', '"lie"', 'isLie', 'lieIndex', 'completed_missions', 'missions']) {
+      expect(serialized).not.toContain(forbidden)
+    }
   })
 
-  it.each(['42703', 'PGRST204'])('keeps the host room working when completed_missions is missing (%s)', async (errorCode) => {
+  it.each(['42703', 'PGRST204'])('keeps the host room working when the story column is missing (%s)', async (errorCode) => {
     getUser.mockResolvedValueOnce({ id: organizer })
     from.mockReturnValueOnce({ select: () => ({ eq: async () => ({ count: 3, error: null }) }) })
-    const withMissions = rosterQuery({
+    const withStories = rosterQuery({
       data: null,
-      error: { code: errorCode, message: 'column manitto_maker_participants.completed_missions does not exist' },
+      error: { code: errorCode, message: 'column manitto_maker_participants.two_truths_one_lie does not exist' },
     })
     const basic = rosterQuery({
       data: drawnRows.map(({ id, name }) => ({ id, name, invite_pending: false })),
       error: null,
     })
-    from.mockReturnValueOnce(withMissions)
+    from.mockReturnValueOnce(withStories)
     from.mockReturnValueOnce(basic)
     const response = await GET(new Request(`${url}?host=1`), context)
     expect(response.status).toBe(200)
     const result = await response.json()
-    expect(result.missionsAvailable).toBe(false)
-    expect(result.roomStats).toEqual({ participantCount: 3, activeCount: 0, totalChecks: 0, possibleChecks: 12, averagePercent: 0 })
-    expect(result.participants[0]).toEqual({ id: personId, name: '민수', invitePending: false, missionCompleted: 0, missionTotal: 4, missionPercent: 0 })
-    expect(withMissions.select).toHaveBeenCalledWith('id, name, invite_pending, completed_missions')
+    expect(result.storiesAvailable).toBe(false)
+    expect(result.submissionStats).toEqual({ participantCount: 3, submittedCount: 0, percent: 0 })
+    expect(result.participants[0]).toEqual({ id: personId, name: '민수', invitePending: false, hasSubmittedStory: false })
+    expect(withStories.select).toHaveBeenCalledWith('id, name, invite_pending, two_truths_one_lie')
     expect(basic.select).toHaveBeenCalledWith('id, name, invite_pending')
-    expect(basic.select.mock.calls.join()).not.toContain('completed_missions')
+    expect(basic.select.mock.calls.join()).not.toContain('two_truths_one_lie')
     expect(JSON.stringify(result)).not.toContain('recipient')
   })
 
