@@ -26,6 +26,26 @@ export async function requireAdmin() {
   redirect('/admin/login')
 }
 
+/**
+ * 현재 요청 사용자가 관리자인지 부작용 없이 확인한다.
+ * 리다이렉트하지 않으며, 어떤 오류가 나도 false를 반환한다.
+ */
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  try {
+    const cookieStore = await cookies()
+    if (hasAdminCookie(cookieStore.get('admin_session')?.value)) return true
+
+    const supabase = await createServerSupabase()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    return await isAdminUser(user)
+  } catch {
+    return false
+  }
+}
+
 export async function isAdminRequest(request: NextRequest) {
   if (!isSafeMutationRequest(request)) return false
   if (hasAdminCookie(request.cookies.get('admin_session')?.value)) return true
