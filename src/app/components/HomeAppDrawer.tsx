@@ -49,6 +49,13 @@ export const homeApps: readonly HomeAppItem[] = [
     href: '/bible-racing',
   },
   {
+    id: 'escape',
+    title: '바이블 방탈출',
+    sub: '3개 테마 · 단서 찾기',
+    description: '성경 속 장면에서 단서를 찾고 잠긴 문을 여는 포인트 앤 클릭 방탈출',
+    href: '/escape',
+  },
+  {
     id: 'mbti',
     title: '성경 MBTI',
     sub: '나와 닮은 성경 인물',
@@ -239,7 +246,7 @@ export function HomeAppDrawer({
       </div>
 
       <div className={styles.railWrap}>
-        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 8개 가로 스와이프">
+        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 9개 가로 스와이프">
           {homeApps.map((app, index) => (
             <li key={app.id}>{renderCard(app, index, 'rail')}</li>
           ))}
@@ -264,7 +271,7 @@ export function HomeAppDrawer({
           >
             <div className={styles.gridHead}>
               <h2 id={GRID_TITLE_ID} className={styles.gridTitle}>
-                언블라인드 앱 <span className={styles.gridCount}>8개</span>
+                언블라인드 앱 <span className={styles.gridCount}>9개</span>
               </h2>
               <button
                 ref={closeButtonRef}

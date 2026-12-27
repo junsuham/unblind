@@ -1,0 +1,836 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  addElapsed,
+  buildShareText,
+  collectClue,
+  completeRoom,
+  createDialValue,
+  createThemeProgress,
+  formatClock,
+  formatElapsed,
+  getClue,
+  getNextTheme,
+  getRoomHints,
+  getTheme,
+  getThemeProgress,
+  isPuzzleSolved,
+  loadProgress,
+  resetTheme,
+  revealNextHint,
+  saveProgress,
+  type EscapeClue,
+  type EscapeProgress,
+  type EscapePuzzleAnswer,
+  type EscapeRoom as EscapeRoomData,
+  type EscapeThemeId,
+  type EscapeThemeProgress,
+} from '@/lib/bibleEscape'
+import styles from './escape.module.css'
+
+type SheetState =
+  | { kind: 'clue'; clue: EscapeClue; isNew: boolean }
+  | { kind: 'flavor'; label: string; text: string }
+  | null
+
+type CopyStatus = 'idle' | 'copied' | 'failed'
+
+export default function EscapeRoom({ themeId }: { themeId: EscapeThemeId }) {
+  const theme = getTheme(themeId)
+  const [progress, setProgress] = useState<EscapeProgress | null>(null)
+  const [sheet, setSheet] = useState<SheetState>(null)
+  const [clearedRoomId, setClearedRoomId] = useState<string | null>(null)
+  const [newBest, setNewBest] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
+  const [canShare, setCanShare] = useState(false)
+
+  useEffect(() => {
+    // Storage is read in the next frame so hydration stays deterministic.
+    const frame = window.requestAnimationFrame(() => {
+      setProgress(loadProgress(window.localStorage))
+      setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  const themeProgress: EscapeThemeProgress = progress
+    ? getThemeProgress(progress, themeId)
+    : createThemeProgress()
+  const completed = themeProgress.completed
+  const activeModalRoom = clearedRoomId
+    ? theme.rooms.find((room) => room.id === clearedRoomId) ?? null
+    : null
+
+  useEffect(() => {
+    if (!progress) return
+    saveProgress(window.localStorage, progress)
+  }, [progress])
+
+  // 방을 풀고 있는 동안 1초마다 누적 시간을 기록한다 (탭이 보일 때만).
+  useEffect(() => {
+    if (!progress || completed || clearedRoomId !== null) return
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      setProgress((current) => (current ? addElapsed(current, themeId, 1000) : current))
+    }, 1000)
+    return () => window.clearInterval(interval)
+  }, [progress !== null, completed, clearedRoomId, themeId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!sheet && !clearedRoomId) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      if (sheet) setSheet(null)
+      else if (clearedRoomId) setClearedRoomId(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [sheet, clearedRoomId])
+
+  const roomIndex = Math.min(theme.rooms.length - 1, Math.max(0, themeProgress.roomIndex))
+  const room = theme.rooms[roomIndex]
+
+  const result = themeProgress.lastResult ?? {
+    elapsedMs: themeProgress.elapsedMs,
+    hintsUsed: themeProgress.hintsUsed,
+  }
+  const shareText = useMemo(() => buildShareText(theme, result), [theme, result.elapsedMs, result.hintsUsed]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleHotspot(roomData: EscapeRoomData, hotspotId: string) {
+    const spot = roomData.hotspots.find((item) => item.id === hotspotId)
+    if (!spot) return
+    if (spot.clueId) {
+      const clue = getClue(roomData, spot.clueId)
+      if (clue) {
+        const already = (themeProgress.collected[roomData.id] ?? []).includes(clue.id)
+        if (!already) {
+          setProgress((current) =>
+            current ? collectClue(current, themeId, roomData.id, clue.id) : current,
+          )
+        }
+        setSheet({ kind: 'clue', clue, isNew: !already })
+        return
+      }
+    }
+    setSheet({
+      kind: 'flavor',
+      label: spot.label,
+      text: spot.flavor ?? '특별한 단서는 없는 것 같아요.',
+    })
+  }
+
+  function handleRevealHint(roomData: EscapeRoomData) {
+    setProgress((current) =>
+      current ? revealNextHint(current, themeId, roomData.id).progress : current,
+    )
+  }
+
+  function handleSolve(roomData: EscapeRoomData, answer: EscapePuzzleAnswer): boolean {
+    if (!isPuzzleSolved(roomData, answer)) return false
+    if (!progress) return true
+    const outcome = completeRoom(progress, themeId, roomData.id)
+    setProgress(outcome.progress)
+    setNewBest(outcome.newBest)
+    setClearedRoomId(roomData.id)
+    return true
+  }
+
+  function handleReset() {
+    setProgress((current) => (current ? resetTheme(current, themeId) : current))
+    setClearedRoomId(null)
+    setNewBest(false)
+    setCopyStatus('idle')
+    setSheet(null)
+  }
+
+  async function handleCopy() {
+    const text = shareText
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text)
+        setCopyStatus('copied')
+        return
+      }
+    } catch {
+      // clipboard API가 막혀 있으면 아래 폴백을 시도한다.
+    }
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      setCopyStatus(ok ? 'copied' : 'failed')
+    } catch {
+      setCopyStatus('failed')
+    }
+  }
+
+  async function handleShare() {
+    if (typeof navigator.share !== 'function') return
+    try {
+      await navigator.share({ title: `바이블 방탈출 — ${theme.title}`, text: shareText })
+    } catch {
+      // 사용자가 공유 시트를 닫은 경우는 오류로 처리하지 않는다.
+    }
+  }
+
+  if (!progress) {
+    return (
+      <div className={styles.stack}>
+        <section className={`${styles.card} ${styles.loadingCard}`} aria-live="polite">
+          방을 준비하는 중…
+        </section>
+      </div>
+    )
+  }
+
+  if (completed && !activeModalRoom) {
+    const nextTheme = getNextTheme(themeId)
+    return (
+      <div className={styles.stack} data-escape-result={themeId}>
+        <ShareTextSource text={shareText} />
+        <section className={`${styles.card} ${styles.resultCard}`} aria-labelledby="escape-result-title">
+          <div className={styles.resultHero}>
+            <p className={styles.resultEmoji} aria-hidden="true">
+              🎉
+            </p>
+            <h2 id="escape-result-title" className={styles.resultTitle}>
+              탈출 성공!
+            </h2>
+            <p className={styles.resultTheme}>
+              {theme.title} · 난이도 {theme.difficulty}
+            </p>
+            <div className={styles.resultStats}>
+              <div className={styles.statBox}>
+                <p className={styles.statLabel}>소요 시간</p>
+                <p className={styles.statValue} data-result-time>
+                  {formatElapsed(result.elapsedMs)}
+                </p>
+              </div>
+              <div className={styles.statBox}>
+                <p className={styles.statLabel}>사용한 힌트</p>
+                <p className={styles.statValue} data-result-hints>
+                  {result.hintsUsed}개
+                </p>
+              </div>
+            </div>
+            <div>
+              {result.hintsUsed === 0 && <span className={styles.badgeNoHint}>✨ 노힌트 클리어</span>}
+              {newBest && <span className={styles.badgeNewBest}>🏆 새 최고 기록!</span>}
+            </div>
+          </div>
+
+          <div className={styles.resultBody}>
+            <p className={styles.resultClosing}>{theme.closingMessage}</p>
+            <p className={styles.resultVerse}>{theme.closingVerse}</p>
+
+            <ol className={styles.resultRoomList} aria-label="완료한 방">
+              {theme.rooms.map((item) => (
+                <li key={item.id} className={styles.resultRoomItem}>
+                  <span className={styles.resultRoomCheck} aria-hidden="true">
+                    ✓
+                  </span>
+                  <span className={styles.resultRoomText}>
+                    {item.index + 1}. {item.title}
+                  </span>
+                  <span className={styles.resultRoomVerse}>{item.scripture}</span>
+                </li>
+              ))}
+            </ol>
+
+            <div className={styles.resultActions}>
+              <button type="button" className={styles.primaryButton} onClick={handleCopy}>
+                {copyStatus === 'copied' ? '복사했어요 ✓' : '결과 복사'}
+              </button>
+              {canShare && (
+                <button type="button" className={styles.secondaryButton} onClick={handleShare}>
+                  결과 공유하기
+                </button>
+              )}
+              {nextTheme && (
+                <Link href={`/escape/${nextTheme.id}`} className={styles.secondaryButton}>
+                  다음 난이도 · {nextTheme.title} ({nextTheme.difficulty}) →
+                </Link>
+              )}
+              <button type="button" className={styles.secondaryButton} onClick={handleReset}>
+                다시 하기
+              </button>
+              <Link href="/escape" className={styles.secondaryButton}>
+                테마 목록으로
+              </Link>
+            </div>
+            {copyStatus === 'copied' && (
+              <p className={styles.copyStatus} role="status">
+                결과를 클립보드에 복사했어요.
+              </p>
+            )}
+            {copyStatus === 'failed' && (
+              <p className={styles.copyStatus} role="status">
+                복사에 실패했어요. 아래 결과 문구를 길게 눌러 직접 복사해 주세요.
+              </p>
+            )}
+            {copyStatus === 'failed' && (
+              <p className={styles.resultVerse} data-share-text>
+                {shareText}
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  const collected = themeProgress.collected[room.id] ?? []
+  const hintLevel = themeProgress.hintLevels[room.id] ?? 0
+
+  return (
+    <div className={styles.stack} data-escape-room={room.id}>
+      <header className={styles.roomHead}>
+        <div>
+          <h2 className={styles.roomTitle}>
+            {room.index + 1}. {room.title}
+          </h2>
+          <p className={styles.roomScripture}>{room.scripture}</p>
+        </div>
+        <div className={styles.roomMeta}>
+          <span className={styles.timer} aria-label={`경과 시간 ${formatClock(themeProgress.elapsedMs)}`}>
+            ⏱ {formatClock(themeProgress.elapsedMs)}
+          </span>
+          <ol className={styles.stepDots} aria-label={`${theme.rooms.length}개 방 중 ${room.index + 1}번째 방`}>
+            {theme.rooms.map((item) => {
+              const isDone = themeProgress.clearedRooms.includes(item.id)
+              const isCurrent = item.id === room.id
+              return (
+                <li
+                  key={item.id}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={`${styles.stepDot} ${isDone ? styles.stepDotDone : ''} ${
+                    isCurrent ? styles.stepDotCurrent : ''
+                  }`}
+                />
+              )
+            })}
+          </ol>
+        </div>
+      </header>
+
+      <p className={styles.introLine}>{room.intro}</p>
+
+      <RoomPlay
+        key={room.id}
+        room={room}
+        collected={collected}
+        hintLevel={hintLevel}
+        hintsUsed={themeProgress.hintsUsed}
+        onHotspot={(hotspotId) => handleHotspot(room, hotspotId)}
+        onRevealHint={() => handleRevealHint(room)}
+        onSolve={(answer) => handleSolve(room, answer)}
+      />
+
+      {sheet && <ClueSheet sheet={sheet} onClose={() => setSheet(null)} />}
+
+      {activeModalRoom && (
+        <div
+          className={styles.modalScrim}
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setClearedRoomId(null)
+          }}
+        >
+          <div
+            className={styles.modalPanel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="escape-cleared-title"
+            data-cleared-modal={activeModalRoom.id}
+          >
+            <p className={styles.modalEmoji} aria-hidden="true">
+              🚪✨
+            </p>
+            <h2 id="escape-cleared-title" className={styles.modalTitle}>
+              방 탈출 성공!
+            </h2>
+            <p className={styles.modalSub}>
+              {activeModalRoom.index + 1} / {theme.rooms.length} · {activeModalRoom.title}
+            </p>
+            <p className={styles.modalMessage}>{activeModalRoom.clearedMessage}</p>
+            <p className={styles.verseBox}>{activeModalRoom.clearedVerse}</p>
+            <div className={styles.modalActions}>
+              {completed && activeModalRoom.index === theme.rooms.length - 1 ? (
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => setClearedRoomId(null)}
+                >
+                  탈출 결과 보기 →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => setClearedRoomId(null)}
+                >
+                  다음 방으로 →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ShareTextSource({ text }: { text: string }) {
+  return (
+    <p className={styles.srOnly} data-share-text>
+      {text}
+    </p>
+  )
+}
+
+function ClueSheet({ sheet, onClose }: { sheet: NonNullable<SheetState>; onClose: () => void }) {
+  const isClue = sheet.kind === 'clue'
+  return (
+    <div
+      className={styles.sheetScrim}
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        className={styles.sheetPanel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="escape-sheet-title"
+        data-sheet={sheet.kind}
+      >
+        <div className={styles.sheetTop}>
+          <span className={styles.sheetIcon} aria-hidden="true">
+            {isClue ? sheet.clue.icon : '👀'}
+          </span>
+          <div className={styles.sheetHeadText}>
+            <p className={styles.sheetEyebrow}>
+              {isClue ? (sheet.isNew ? '새 단서 발견!' : '확인한 단서') : '둘러본 장소'}
+            </p>
+            <h3 id="escape-sheet-title" className={styles.sheetTitle}>
+              {isClue ? sheet.clue.label : sheet.label}
+            </h3>
+          </div>
+          <button type="button" className={styles.sheetClose} onClick={onClose} aria-label="단서 카드 닫기">
+            ✕
+          </button>
+        </div>
+        <p className={styles.sheetDetail}>{isClue ? sheet.clue.detail : sheet.text}</p>
+        {isClue && <span className={styles.sheetVerse}>{sheet.clue.verse}</span>}
+        {!isClue && <p className={styles.sheetNote}>여기엔 단서가 없어요. 그림 속 다른 물건을 눌러 보세요.</p>}
+      </div>
+    </div>
+  )
+}
+
+function RoomPlay({
+  room,
+  collected,
+  hintLevel,
+  hintsUsed,
+  onHotspot,
+  onRevealHint,
+  onSolve,
+}: {
+  room: EscapeRoomData
+  collected: string[]
+  hintLevel: number
+  hintsUsed: number
+  onHotspot: (hotspotId: string) => void
+  onRevealHint: () => void
+  onSolve: (answer: EscapePuzzleAnswer) => boolean
+}) {
+  const [sparkleOn, setSparkleOn] = useState(false)
+  const [dialValue, setDialValue] = useState(() => createDialValue(room))
+  const [sequenceValue, setSequenceValue] = useState<string[]>([])
+  const [keywordValue, setKeywordValue] = useState('')
+  const [choiceValue, setChoiceValue] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [shaking, setShaking] = useState(false)
+
+  const hints = getRoomHints(room)
+  const shownHints = hints.slice(0, Math.min(hintLevel, hints.length))
+  const allHintsShown = hintLevel >= hints.length
+
+  const puzzle = room.puzzle
+  const dialLabels = puzzle.kind === 'dial' ? puzzle.wheelLabels : []
+  const sequenceOrder = puzzle.kind === 'sequence' ? puzzle.order : []
+  const sequenceItems = puzzle.kind === 'sequence' ? puzzle.items : []
+  const sequenceDisplay = puzzle.kind === 'sequence' ? puzzle.displayOrder : []
+  const choiceOptions = puzzle.kind === 'choice' ? puzzle.options : []
+
+  function submitAnswer(answer: EscapePuzzleAnswer) {
+    const ok = onSolve(answer)
+    if (ok) {
+      setError(null)
+      return
+    }
+    setError('아직 잠겨 있어요. 단서를 다시 확인해 보세요.')
+    setShaking(true)
+    window.setTimeout(() => setShaking(false), 420)
+  }
+
+  function updateDigit(index: number, value: number) {
+    setError(null)
+    setDialValue((current) => {
+      const digits = current.split('')
+      digits[index] = String(((value % 10) + 10) % 10)
+      return digits.join('')
+    })
+  }
+
+  function appendSequence(itemId: string, maxLength: number) {
+    setError(null)
+    setSequenceValue((current) =>
+      current.includes(itemId) || current.length >= maxLength ? current : [...current, itemId],
+    )
+  }
+
+  function removeSequence(itemId: string) {
+    setError(null)
+    setSequenceValue((current) => current.filter((id) => id !== itemId))
+  }
+
+  function clearSequence() {
+    setError(null)
+    setSequenceValue([])
+  }
+
+  return (
+    <>
+      <div className={styles.sceneFrame} data-scene-frame>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={styles.sceneImg}
+          src={room.scene}
+          alt={room.sceneAlt}
+          width={800}
+          height={600}
+          draggable={false}
+          decoding="async"
+        />
+        {room.hotspots.map((spot) => {
+          const clue = spot.clueId ? getClue(room, spot.clueId) : undefined
+          const found = clue ? collected.includes(clue.id) : false
+          const ariaLabel = clue
+            ? found
+              ? `${spot.label} — 찾은 단서 다시 보기`
+              : `${spot.label} — 눌러서 단서 찾기`
+            : `${spot.label} — 살펴보기`
+          return (
+            <button
+              key={spot.id}
+              type="button"
+              className={`${styles.hotspot} ${found ? styles.hotspotFound : ''}`}
+              style={{
+                left: `${spot.x}%`,
+                top: `${spot.y}%`,
+                width: `${spot.w}%`,
+                height: `${spot.h}%`,
+              }}
+              aria-label={ariaLabel}
+              data-hotspot={spot.id}
+              data-hotspot-state={clue ? (found ? 'found' : 'clue') : 'flavor'}
+              data-clue-id={clue ? clue.id : undefined}
+              onClick={() => onHotspot(spot.id)}
+            >
+              {found && (
+                <span className={styles.foundMark} aria-hidden="true">
+                  ✓
+                </span>
+              )}
+              {!found && clue && sparkleOn && (
+                <span className={styles.sparkle} aria-hidden="true">
+                  ✨
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className={styles.sceneBar}>
+        <p className={styles.sceneHint}>물건을 눌러 단서를 찾아보세요</p>
+        <button
+          type="button"
+          className={styles.toggleButton}
+          aria-pressed={sparkleOn}
+          onClick={() => setSparkleOn((value) => !value)}
+        >
+          ✨ 반짝임 힌트 {sparkleOn ? '켜짐' : '꺼짐'}
+        </button>
+      </div>
+
+      <section className={`${styles.card} ${styles.sectionCard}`} aria-labelledby="escape-inventory-title">
+        <div className={styles.sectionHead}>
+          <h3 id="escape-inventory-title" className={styles.sectionTitle}>
+            단서 인벤토리
+          </h3>
+          <span className={styles.sectionCount}>
+            {collected.length} / {room.clues.length}
+          </span>
+        </div>
+        <ul className={styles.slots}>
+          {room.clues.map((clue) => {
+            const found = collected.includes(clue.id)
+            return (
+              <li key={clue.id}>
+                {found ? (
+                  <button
+                    type="button"
+                    className={styles.slotButton}
+                    onClick={() => onHotspot(room.hotspots.find((spot) => spot.clueId === clue.id)?.id ?? '')}
+                    data-clue-slot={clue.id}
+                  >
+                    <span className={styles.slotIcon} aria-hidden="true">
+                      {clue.icon}
+                    </span>
+                    <span className={styles.slotLabel}>{clue.label}</span>
+                  </button>
+                ) : (
+                  <div className={styles.slotEmpty} data-clue-slot={clue.id} data-empty="true">
+                    <span className={styles.slotIcon} aria-hidden="true">
+                      ❔
+                    </span>
+                    <span className={styles.slotLabel}>아직 못 찾은 단서</span>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section
+        className={`${styles.card} ${styles.sectionCard} ${shaking ? styles.shake : ''}`}
+        aria-labelledby="escape-puzzle-title"
+      >
+        <div className={styles.sectionHead}>
+          <h3 id="escape-puzzle-title" className={styles.sectionTitle}>
+            🔒 잠긴 문
+          </h3>
+          <span className={styles.sectionCount}>{puzzle.kind === 'dial' ? '숫자 다이얼' : puzzle.kind === 'sequence' ? '순서 배열' : puzzle.kind === 'keyword' ? '키워드' : '선택형'}</span>
+        </div>
+        <p className={styles.puzzlePrompt}>{puzzle.prompt}</p>
+
+        {puzzle.kind === 'dial' && (
+          <>
+            <div className={styles.dialRow} role="group" aria-label="숫자 다이얼">
+              {dialValue.split('').map((digit, index) => {
+                const label = dialLabels[index] ?? `${index + 1}번째 자리`
+                return (
+                  <div key={index} className={styles.dialWheel}>
+                    <button
+                      type="button"
+                      className={styles.dialButton}
+                      aria-label={`${label} 숫자 올리기`}
+                      onClick={() => updateDigit(index, Number(digit) + 1)}
+                    >
+                      ▲
+                    </button>
+                    <span className={styles.dialDigit} data-dial-digit={index}>
+                      {digit}
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.dialButton}
+                      aria-label={`${label} 숫자 내리기`}
+                      onClick={() => updateDigit(index, Number(digit) - 1)}
+                    >
+                      ▼
+                    </button>
+                    <span className={styles.dialLabel}>{label}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className={styles.resultActions}>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => submitAnswer(dialValue)}
+                data-unlock
+              >
+                잠금 해제
+              </button>
+            </div>
+          </>
+        )}
+
+        {puzzle.kind === 'sequence' && (
+          <>
+            <div className={styles.seqSlots} data-seq-slots>
+              {sequenceOrder.map((_, index) => {
+                const chosenId = sequenceValue[index]
+                const item = sequenceItems.find((entry) => entry.id === chosenId)
+                return chosenId && item ? (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`${styles.seqSlot} ${styles.seqSlotFilled} ${styles.seqSlotWide}`}
+                    onClick={() => removeSequence(chosenId)}
+                    aria-label={`${index + 1}번째: ${item.label} — 빼기`}
+                  >
+                    <span className={styles.seqNumber}>{index + 1}</span>
+                    <span className={styles.slotLabel}>{item.label}</span>
+                  </button>
+                ) : (
+                  <span key={index} className={`${styles.seqSlot} ${styles.seqSlotWide}`}>
+                    <span className={styles.seqNumber}>{index + 1}</span>
+                    <span>{index + 1}번째 자리</span>
+                  </span>
+                )
+              })}
+            </div>
+            <div className={styles.seqChips}>
+              {sequenceDisplay.map((itemId) => {
+                const item = sequenceItems.find((entry) => entry.id === itemId)
+                if (!item) return null
+                const used = sequenceValue.includes(itemId)
+                return (
+                  <button
+                    key={itemId}
+                    type="button"
+                    className={styles.chipButton}
+                    disabled={used || sequenceValue.length >= sequenceOrder.length}
+                    onClick={() => appendSequence(itemId, sequenceOrder.length)}
+                    data-seq-chip={itemId}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+            <div className={styles.resultActions}>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                disabled={sequenceValue.length !== sequenceOrder.length}
+                onClick={() => submitAnswer(sequenceValue)}
+                data-unlock
+              >
+                잠금 해제
+              </button>
+              {sequenceValue.length > 0 && (
+                <button type="button" className={styles.secondaryButton} onClick={clearSequence}>
+                  순서 비우기
+                </button>
+              )}
+            </div>
+          </>
+        )}
+
+        {puzzle.kind === 'keyword' && (
+          <form
+            className={styles.keywordRow}
+            onSubmit={(event) => {
+              event.preventDefault()
+              submitAnswer(keywordValue)
+            }}
+          >
+            <input
+              type="text"
+              className={styles.keywordInput}
+              value={keywordValue}
+              onChange={(event) => {
+                setError(null)
+                setKeywordValue(event.target.value)
+              }}
+              placeholder={puzzle.placeholder}
+              aria-label="키워드 입력"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
+            />
+            <button type="submit" className={`${styles.primaryButton} ${styles.keywordButton}`} data-unlock>
+              열기
+            </button>
+          </form>
+        )}
+
+        {puzzle.kind === 'choice' && (
+          <>
+            <div className={styles.choiceList} role="group" aria-label="선택지">
+              {choiceOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles.choiceButton}
+                  aria-pressed={choiceValue === option.id}
+                  onClick={() => {
+                    setError(null)
+                    setChoiceValue(option.id)
+                  }}
+                  data-choice={option.id}
+                >
+                  <span className={styles.choiceMark} aria-hidden="true">
+                    {choiceValue === option.id ? '✓' : ''}
+                  </span>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className={styles.resultActions}>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                disabled={!choiceValue}
+                onClick={() => submitAnswer(choiceValue)}
+                data-unlock
+              >
+                잠금 해제
+              </button>
+            </div>
+          </>
+        )}
+
+        {error && (
+          <p className={styles.errorText} role="alert" data-puzzle-error>
+            {error}
+          </p>
+        )}
+      </section>
+
+      <section className={`${styles.card} ${styles.sectionCard}`} aria-labelledby="escape-hint-title">
+        <div className={styles.sectionHead}>
+          <h3 id="escape-hint-title" className={styles.sectionTitle}>
+            💡 힌트
+          </h3>
+          <span className={styles.sectionCount}>사용 {hintsUsed}회</span>
+        </div>
+        {shownHints.length > 0 && (
+          <ul className={styles.hintList}>
+            {shownHints.map((hint, index) => (
+              <li key={index} className={styles.hintItem} data-hint-level={index + 1}>
+                <span className={styles.hintLevel}>힌트 {index + 1}</span>
+                <span>{hint}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!allHintsShown ? (
+          <button type="button" className={styles.smallButton} onClick={onRevealHint} data-reveal-hint>
+            힌트 {Math.min(hints.length, hintLevel + 1)}단계 보기 ({hintLevel}/{hints.length})
+          </button>
+        ) : (
+          <p className={styles.sheetNote}>힌트를 모두 확인했어요. 단서를 다시 읽어 보세요.</p>
+        )}
+      </section>
+    </>
+  )
+}
