@@ -42,6 +42,18 @@ type HostParticipantRow = {
   name: string
   invite_pending: boolean
   two_truths_one_lie?: unknown
+  recipient_id?: string | null
+}
+
+// Only ever returned to the verified organizer of a drawn room when the host
+// explicitly asks to reveal the gathering sheet (`?host=1&reveal=1`).
+// The default host response never carries any of these fields.
+type HostRevealPairing = {
+  giverId: string
+  giverName: string
+  recipientId: string | null
+  recipientName: string | null
+  story: { truth1: string; truth2: string; lie: string } | null
 }
 
 type LateParticipantRow = {
@@ -60,14 +72,16 @@ async function loadRoom(code: string) {
   return error ? null : data
 }
 
-// Host roster never selects or returns recipient_id, and never returns the
-// story text itself: the organizer only learns whether each participant has
-// submitted, never who is matched to whom or what they wrote.
-async function loadHostParticipants(roomId: string): Promise<
+// The default host roster never selects or returns recipient_id, and never
+// returns the story text itself: the organizer only learns whether each
+// participant has submitted, never who is matched to whom or what they wrote.
+// Only when the verified organizer explicitly asks for the gathering sheet
+// (reveal = true, drawn room) does the same loader also fetch recipient_id.
+async function loadHostParticipants(roomId: string, includeRecipients = false): Promise<
   { rows: HostParticipantRow[]; storiesAvailable: boolean } | { error: true }
 > {
   const withStories = await supabaseAdmin.from('manitto_maker_participants')
-    .select('id, name, invite_pending, two_truths_one_lie')
+    .select(includeRecipients ? 'id, name, invite_pending, two_truths_one_lie, recipient_id' : 'id, name, invite_pending, two_truths_one_lie')
     .eq('room_id', roomId)
     .order('joined_at', { ascending: true })
     .limit(MANITTO_MAKER_MAX_MEMBERS)
@@ -76,7 +90,7 @@ async function loadHostParticipants(roomId: string): Promise<
   if (!isManittoMakerStoriesColumnMissing(withStories.error)) return { error: true }
 
   const basic = await supabaseAdmin.from('manitto_maker_participants')
-    .select('id, name, invite_pending')
+    .select(includeRecipients ? 'id, name, invite_pending, recipient_id' : 'id, name, invite_pending')
     .eq('room_id', roomId)
     .order('joined_at', { ascending: true })
     .limit(MANITTO_MAKER_MAX_MEMBERS)
@@ -86,6 +100,21 @@ async function loadHostParticipants(roomId: string): Promise<
     rows: (basic.data ?? []).map((row) => ({ ...row, two_truths_one_lie: null })),
     storiesAvailable: false,
   }
+}
+
+function buildHostRevealPairings(rows: readonly HostParticipantRow[], storiesAvailable: boolean): HostRevealPairing[] {
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return rows.map((participant) => {
+    const recipient = participant.recipient_id ? byId.get(participant.recipient_id) ?? null : null
+    const story = storiesAvailable ? parseManittoMakerStory(participant.two_truths_one_lie) : null
+    return {
+      giverId: participant.id,
+      giverName: participant.name,
+      recipientId: participant.recipient_id ?? null,
+      recipientName: recipient?.name ?? null,
+      story: story ? { truth1: story.truth1, truth2: story.truth2, lie: story.lie } : null,
+    }
+  })
 }
 
 function digestToken(token: string) {
@@ -116,6 +145,7 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
     }[]
     me?: { name: string; recipientName: string | null }
     tokenInvalid?: boolean
+    revealPairings?: HostRevealPairing[]
   } = {
     room: { code: room.code, title: room.title, note: room.note, capacity: room.capacity, status: room.status, drawnAt: room.drawn_at, expiresAt: room.expires_at },
     participantCount: count ?? 0,
@@ -148,12 +178,18 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
     }
   }
 
-  if (new URL(request.url).searchParams.get('host') === '1') {
+  const searchParams = new URL(request.url).searchParams
+  if (searchParams.get('host') === '1') {
     const user = await getCommunityRequestUser(request)
     if (user?.id === room.host_user_id) {
       result.isHost = true
       result.hostName = room.host_name
-      const loaded = await loadHostParticipants(room.id)
+      // The reveal sheet is an explicit, separate request from the verified
+      // organizer: `?host=1` alone stays redacted, and the reveal fields are
+      // only gathered for a drawn room. Anyone else asking with `reveal=1`
+      // falls through to the same public response as a plain `?host=1`.
+      const reveal = searchParams.get('reveal') === '1' && room.status === 'drawn'
+      const loaded = await loadHostParticipants(room.id, reveal)
       if ('error' in loaded) return Response.json({ error: '참가자 목록을 불러오지 못했습니다.' }, { status: 503, headers: noStore })
       const { rows, storiesAvailable } = loaded
       result.storiesAvailable = storiesAvailable
@@ -164,6 +200,7 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
         invitePending: participant.invite_pending,
         hasSubmittedStory: storiesAvailable && parseManittoMakerStory(participant.two_truths_one_lie) !== null,
       }))
+      if (reveal) result.revealPairings = buildHostRevealPairings(rows, storiesAvailable)
     }
   }
   return Response.json(result, { headers: noStore })

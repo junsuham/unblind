@@ -9,6 +9,7 @@ import {
   isManittoMakerToken,
   type ManittoMakerSubmissionStats,
 } from '@/lib/manittoMakerShared'
+import { ManittoMakerHostReveal } from './ManittoMakerHostReveal'
 import { ManittoMakerRoster, type RosterPerson } from './ManittoMakerRoster'
 import styles from './manittoMakerRoom.module.css'
 
@@ -292,6 +293,8 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
   const hasSpace = state.participantCount < room.capacity
   const participants = state.participants ?? []
   const organizerInRoster = participants.some((person) => person.name.toLowerCase() === state.hostName?.toLowerCase())
+  // Lets an already-open reveal sheet refetch when the roster or stories change.
+  const revealSignature = `${participants.map((person) => `${person.id}:${person.name}:${person.hasSubmittedStory ? '1' : '0'}`).join('|')}|${state.submissionStats?.submittedCount ?? 0}|${state.participantCount}`
   return (
     <div className={styles.layout}>
       <section className={styles.card}>
@@ -326,6 +329,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
         <section className={styles.card} aria-label="방장 관리">
           <ManittoMakerRoster people={participants} completed={completed} pending={pending} hasSpace={hasSpace}
             storiesAvailable={state.storiesAvailable !== false} submissionStats={state.submissionStats}
+            revealPanel={completed ? <ManittoMakerHostReveal code={code} signature={revealSignature} /> : undefined}
             add={add} addLate={addLate} rename={rename} remove={remove} prepareInvite={prepareInvite} prepareReinvite={prepareReinvite} />
           {!me && !completed && hasSpace && state.hostName && !organizerInRoster && (
             <button type="button" onClick={() => void join(state.hostName!)} disabled={pending} className={styles.secondary}>
