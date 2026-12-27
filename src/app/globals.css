@@ -717,6 +717,9 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .ub-logo-surface {
   position: relative;
   display: block;
+  /* Fill the shell column even in flex columns where margin-inline: auto disables stretch. */
+  width: 100%;
+  flex-shrink: 0;
   margin-inline: auto;
   padding: 6px 8px;
   border: 1px solid var(--ub-glass-border);
