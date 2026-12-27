@@ -120,6 +120,9 @@ export default function EscapeLobby() {
     )
   }
 
+  const themeCount = ESCAPE_THEMES.length
+  const roomCount = ESCAPE_THEMES.reduce((sum, theme) => sum + theme.rooms.length, 0)
+
   return (
     <div className={styles.stack}>
       <section className={`${styles.card} ${styles.hero}`} aria-labelledby="escape-lobby-title">
@@ -131,8 +134,8 @@ export default function EscapeLobby() {
           말씀 속 장면을 직접 눌러 단서를 찾고, 잠긴 문을 열어 탈출하세요. 혼자서 바로 시작할 수 있어요.
         </p>
         <div className={styles.heroChips}>
-          <span className={styles.heroChip}>🗺️ 3개 테마</span>
-          <span className={styles.heroChip}>🚪 15개 방</span>
+          <span className={styles.heroChip}>🗺️ {themeCount}개 테마</span>
+          <span className={styles.heroChip}>🚪 {roomCount}개 방</span>
           <span className={styles.heroChip}>🔍 단서 찾기</span>
           <span className={styles.heroChip}>💾 자동 저장</span>
         </div>
