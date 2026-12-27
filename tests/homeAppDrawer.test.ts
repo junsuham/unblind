@@ -16,6 +16,7 @@ const expectedOrder = [
   ['praise', '오늘의 찬양', null, '바로 재생 · 상황별 추천'],
   ['gratitude', '감사일기 챌린지', '/gratitude', '하루 한 줄 · 익명 전달'],
   ['racing', '바이블레이싱', '/bible-racing', '실시간 썰매 레이스'],
+  ['escape', '바이블 방탈출', '/escape', '3개 테마 · 단서 찾기'],
   ['mbti', '성경 MBTI', '/mbti', '나와 닮은 성경 인물'],
   ['recreation', '모임 KIT', '/recreation', '팀 편성 · 게임 · 점수판'],
   ['journey', '나의 신앙 여정', '/journey', '체크인 · 감사 · 기도 리듬'],
@@ -27,11 +28,14 @@ function renderDrawer() {
 }
 
 describe('home app thumbnail carousel', () => {
-  it('renders the eight apps in the v4 order with bold title and one-line subtitle', () => {
+  it('renders the nine apps in the v4 order with bold title and one-line subtitle', () => {
     const html = renderDrawer()
 
     expect(homeApps.map(({ id }) => id)).toEqual(expectedOrder.map(([id]) => id))
+    expect(homeApps).toHaveLength(9)
     expect(html).toContain('언블라인드 앱')
+    expect(html).toContain('언블라인드 앱 9개 가로 스와이프')
+    expect(read('../src/app/components/HomeAppDrawer.tsx')).toContain('언블라인드 앱 <span className={styles.gridCount}>9개</span>')
 
     let cursor = -1
     for (const [, title, , sub] of expectedOrder) {
@@ -58,7 +62,7 @@ describe('home app thumbnail carousel', () => {
     }
   })
 
-  it('renders the 4:5 thumbnail image for all eight cards, eager for the first three', () => {
+  it('renders the 4:5 thumbnail image for all nine cards, eager for the first three', () => {
     const html = renderDrawer()
 
     expectedOrder.forEach(([id], index) => {
@@ -72,8 +76,22 @@ describe('home app thumbnail carousel', () => {
       )
     })
 
-    expect(html.match(/<img/g)).toHaveLength(8)
+    expect(html.match(/<img/g)).toHaveLength(9)
     expect(html).not.toContain('<picture')
+  })
+
+  it('adds the 바이블 방탈출 card beside 바이블레이싱, linking to /escape with its own 4:5 thumbnail', async () => {
+    const html = renderDrawer()
+    const escape = homeApps.find(({ id }) => id === 'escape')
+    expect(escape).toMatchObject({
+      title: '바이블 방탈출',
+      sub: '3개 테마 · 단서 찾기',
+      href: '/escape',
+    })
+    expect(html).toMatch(/<a(?=[^>]*aria-label="바이블 방탈출")(?=[^>]*href="\/escape")/)
+    expect(html).toContain('src="/app-thumbs/thumb-escape.jpg"')
+    const metadata = await sharp(readFileSync(new URL('../public/app-thumbs/thumb-escape.jpg', import.meta.url))).metadata()
+    expect(metadata).toMatchObject({ format: 'jpeg', width: 640, height: 800 })
   })
 
   it('ships real 640×800 JPEG thumbnails without any baked-in text overlay asset', async () => {
