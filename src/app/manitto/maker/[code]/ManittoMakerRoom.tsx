@@ -7,6 +7,7 @@ import {
   MANITTO_MAKER_MIN_MEMBERS,
   MANITTO_MAKER_TOKEN_HEADER,
   getManittoMakerMission,
+  getManittoMakerMissionCategoryMeta,
   isManittoMakerToken,
   type ManittoMakerRoomStats,
 } from '@/lib/manittoMakerShared'
@@ -55,6 +56,7 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
   const storageKey = `unblind-manitto-maker:${code}`
   const roomPath = `/manitto/maker/${code}`
   const mission = getManittoMakerMission(code)
+  const missionCategory = getManittoMakerMissionCategoryMeta(mission.category)
 
   const refresh = useCallback(async (replace = false) => {
     if (refreshRequest.current && !replace) return
@@ -375,7 +377,14 @@ export default function ManittoMakerRoom({ code }: { code: string }) {
                 <div className={styles.privateResult} role="status">
                   <span>내가 기억하고 기도할 사람</span>
                   <strong>{me.recipientName}</strong>
-                  <div className={styles.mission}><b>{mission.title}</b><p>{mission.description}</p></div>
+                  <div className={styles.mission}>
+                    <span className={`${styles.missionCategory} ${mission.category === 'online' ? styles.missionCategoryOnline : styles.missionCategoryOffline}`}>
+                      <SystemIcon name={mission.category === 'online' ? 'sparkles' : 'people'} size={11} />
+                      {missionCategory.label}
+                    </span>
+                    <b>{mission.title}</b>
+                    <p>{mission.description}</p>
+                  </div>
                 </div>
               )}
               <button type="button" className={revealed ? styles.secondary : styles.primary} onClick={() => setRevealed(!revealed)}>

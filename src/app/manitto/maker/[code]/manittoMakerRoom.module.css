@@ -187,9 +187,32 @@
 }
 .privateResult span { font-size: 12px; color: var(--ub-text-secondary); }
 .privateResult strong { font-size: 25px; color: var(--ub-color-brand); overflow-wrap: anywhere; }
-.mission { margin-block-start: 5px; padding-block-start: 10px; border-top: 1px solid var(--ub-separator); }
+.mission { display: grid; justify-items: center; gap: 4px; margin-block-start: 5px; padding-block-start: 10px; border-top: 1px solid var(--ub-separator); }
 .mission b { font-size: 12px; }
-.mission p { margin-top: 3px; font-size: 12px; color: var(--ub-text-secondary); line-height: 1.5; word-break: keep-all; }
+.mission p { margin-top: 0; font-size: 12px; color: var(--ub-text-secondary); line-height: 1.5; word-break: keep-all; }
+.mission .missionCategory {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.mission .missionCategoryOnline {
+  border-color: rgba(var(--ub-color-brand-rgb), 0.32);
+  background: var(--ub-surface-card-strong);
+  color: var(--ub-color-brand-label);
+}
+.mission .missionCategoryOffline {
+  border-color: var(--ub-control-border);
+  background: var(--ub-surface-card-strong);
+  color: var(--ub-text-primary);
+}
 
 .shareHeading { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .iconButton { display: grid; place-items: center; flex: none; min-width: 36px; }

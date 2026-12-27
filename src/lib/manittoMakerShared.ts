@@ -29,18 +29,49 @@ export function isManittoMakerCapacity(value: number): boolean {
 
 export type ManittoMakerMissionId = 'pray' | 'word' | 'serve' | 'thanks'
 
+export type ManittoMakerMissionCategory = 'online' | 'offline'
+
+export type ManittoMakerMissionCategoryMeta = {
+  readonly id: ManittoMakerMissionCategory
+  readonly label: string
+  readonly hint: string
+}
+
+// The two mission groups shown in the check screen, in display order.
+export const manittoMakerMissionCategories: readonly ManittoMakerMissionCategoryMeta[] = [
+  { id: 'online', label: '온라인 미션', hint: '들키지 않게 온라인·혼자서 실천' },
+  { id: 'offline', label: '오프라인 미션', hint: '모임에서 직접 만나 함께 실천' },
+] as const
+
 export type ManittoMakerMission = {
   readonly id: ManittoMakerMissionId
+  readonly category: ManittoMakerMissionCategory
   readonly title: string
   readonly description: string
 }
 
+// Mission ids are stored in Supabase (completed_missions CHECK constraint), so the
+// four ids stay unchanged while their wording and online/offline grouping change.
 export const manittoMakerMissions: readonly ManittoMakerMission[] = [
-  { id: 'pray', title: '오늘의 중보', description: '마니또를 위해 오늘 한 번, 이름을 부르며 기도해 보세요.' },
-  { id: 'word', title: '말씀 한 구절', description: '힘이 되는 말씀 한 구절을 골라, 믿음이 담긴 응원과 함께 전해 보세요.' },
-  { id: 'serve', title: '조용한 섬김', description: '모임에서 상대에게 필요한 작은 도움을 한 가지 건네 보세요.' },
-  { id: 'thanks', title: '감사 한 줄', description: '상대에게서 발견한 고마운 점 한 가지를 익명 쪽지로 전해 보세요.' },
+  { id: 'pray', category: 'online', title: '오늘의 중보', description: '마니또를 위해 오늘 한 번, 이름을 부르며 조용히 기도해 보세요.' },
+  { id: 'word', category: 'online', title: '말씀 필사하기', description: '직접 보내면 마니또인 걸 알 수 있으니, 떠올린 말씀을 노트에 직접 필사하며 묵상해 보세요.' },
+  { id: 'serve', category: 'offline', title: '조용한 섬김', description: '모임에서 상대에게 필요한 작은 도움을 한 가지 건네 보세요.' },
+  { id: 'thanks', category: 'offline', title: '진짜 진짜 가짜', description: '나에 대한 진짜 이야기 2개와 가짜 이야기 1개를 써서, 오프라인 모임에서 마니또가 내가 누군지 맞혀 보게 해 보세요.' },
 ] as const
+
+export function isManittoMakerMissionCategory(value: unknown): value is ManittoMakerMissionCategory {
+  return value === 'online' || value === 'offline'
+}
+
+// Falls back to the canonical mission list so older responses without a category
+// field still land in the right group.
+export function getManittoMakerMissionCategoryForId(missionId: ManittoMakerMissionId): ManittoMakerMissionCategory {
+  return manittoMakerMissions.find((mission) => mission.id === missionId)?.category ?? 'online'
+}
+
+export function getManittoMakerMissionCategoryMeta(category: ManittoMakerMissionCategory): ManittoMakerMissionCategoryMeta {
+  return manittoMakerMissionCategories.find((entry) => entry.id === category) ?? manittoMakerMissionCategories[0]
+}
 
 const manittoMakerMissionIds: readonly string[] = manittoMakerMissions.map((mission) => mission.id)
 

@@ -5,6 +5,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import {
   computeMissionProgress,
+  getManittoMakerMissionCategoryForId,
+  isManittoMakerMissionCategory,
+  manittoMakerMissionCategories,
+  type ManittoMakerMissionCategory,
   type ManittoMakerMissionId,
   type ManittoMakerMissionProgress,
 } from '@/lib/manittoMakerShared'
@@ -23,7 +27,20 @@ type RoomStats = {
   averagePercent: number
 }
 
-type CheckMission = { id: ManittoMakerMissionId; title: string; description: string }
+type CheckMission = {
+  id: ManittoMakerMissionId
+  category?: ManittoMakerMissionCategory
+  title: string
+  description: string
+}
+
+// The lookup API sends the category; older payloads fall back to the canonical
+// mission list so each mission still lands in its online/offline group.
+function resolveMissionCategory(mission: CheckMission): ManittoMakerMissionCategory {
+  return isManittoMakerMissionCategory(mission.category)
+    ? mission.category
+    : getManittoMakerMissionCategoryForId(mission.id)
+}
 
 type CheckResult = {
   room: RoomSummary['room']
@@ -271,36 +288,63 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
         {!result.missionsAvailable && (
           <p className={styles.notice}>미션 저장 설정이 아직 준비 중이에요.</p>
         )}
-        <ul className={styles.missionList}>
-          {result.missions.map((mission) => {
-            const checked = result.completedMissions.includes(mission.id)
-            const busy = pendingMission === mission.id
+        <div className={styles.missionGroups}>
+          {manittoMakerMissionCategories.map((category) => {
+            const groupMissions = result.missions.filter((mission) => resolveMissionCategory(mission) === category.id)
+            if (groupMissions.length === 0) return null
+            const groupDone = groupMissions.filter((mission) => result.completedMissions.includes(mission.id)).length
             return (
-              <li key={mission.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  aria-busy={busy}
-                  className={`${styles.missionRow} ${checked ? styles.missionRowDone : ''}`}
-                  disabled={!result.missionsAvailable}
-                  onClick={() => void toggleMission(mission.id)}
-                >
-                  <span className={`${styles.checkBox} ${checked ? styles.checkBoxOn : ''}`} aria-hidden="true">
-                    {checked && <SystemIcon name="check" size={16} />}
+              <div
+                key={category.id}
+                className={styles.missionGroup}
+                role="group"
+                aria-label={category.label}
+                data-category={category.id}
+              >
+                <div className={styles.groupHeader}>
+                  <span className={`${styles.groupBadge} ${category.id === 'online' ? styles.groupBadgeOnline : styles.groupBadgeOffline}`}>
+                    <SystemIcon name={category.id === 'online' ? 'sparkles' : 'people'} size={12} />
+                    {category.label}
                   </span>
-                  <span className={styles.missionText}>
-                    <span className={styles.missionTitle}>
-                      {mission.title}
-                      {busy && <span className={styles.saving}>저장 중…</span>}
-                    </span>
-                    <span className={styles.missionDescription}>{mission.description}</span>
+                  <span className={styles.groupCount} aria-label={`${category.label} ${groupMissions.length}개 중 ${groupDone}개 완료`}>
+                    {groupDone} / {groupMissions.length}
                   </span>
-                </button>
-              </li>
+                </div>
+                <p className={styles.groupHint}>{category.hint}</p>
+                <ul className={styles.missionList}>
+                  {groupMissions.map((mission) => {
+                    const checked = result.completedMissions.includes(mission.id)
+                    const busy = pendingMission === mission.id
+                    return (
+                      <li key={mission.id}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          aria-busy={busy}
+                          className={`${styles.missionRow} ${checked ? styles.missionRowDone : ''}`}
+                          disabled={!result.missionsAvailable}
+                          onClick={() => void toggleMission(mission.id)}
+                        >
+                          <span className={`${styles.checkBox} ${checked ? styles.checkBoxOn : ''}`} aria-hidden="true">
+                            {checked && <SystemIcon name="check" size={16} />}
+                          </span>
+                          <span className={styles.missionText}>
+                            <span className={styles.missionTitle}>
+                              {mission.title}
+                              {busy && <span className={styles.saving}>저장 중…</span>}
+                            </span>
+                            <span className={styles.missionDescription}>{mission.description}</span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             )
           })}
-        </ul>
+        </div>
         {saving && <span className="sr-only" role="status">미션 달성 정보를 저장하는 중…</span>}
       </section>
 
