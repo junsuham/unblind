@@ -83,6 +83,18 @@ describe('app shell bottom tab bar', () => {
     expect(globalStyles).toContain('.ub-wordmark--compact')
   })
 
+  it('keeps the header capsule full width inside contained flex columns', () => {
+    const surface = globalStyles.match(/\.ub-logo-surface\s*\{([\s\S]*?)\}/)?.[1]
+    expect(surface).toBeDefined()
+    // margin-inline: auto cancels align-self: stretch in a flex column, and an inline-size
+    // container has zero intrinsic width, so the capsule must size itself explicitly.
+    expect(surface).toContain('width: 100%;')
+    expect(surface).toContain('flex-shrink: 0;')
+    const contained = globalStyles.match(/\.ub-app-scroll--contained\s*\{([\s\S]*?)\}/)?.[1]
+    expect(contained).toBeDefined()
+    expect(contained).toContain('flex-direction: column;')
+  })
+
   it('keeps the UNBLIND wordmark and page title apart inside the titled capsule', () => {
     const titled = globalStyles.match(/\.ub-logo-surface--titled\s*\{([\s\S]*?)\}/)?.[1]
     expect(titled).toBeDefined()
