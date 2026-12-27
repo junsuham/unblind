@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import type { ManittoMakerSubmissionStats } from '@/lib/manittoMakerShared'
 import styles from './manittoMakerRoom.module.css'
 
 export type RosterPerson = {
   id: string
   name: string
   invitePending: boolean
-  missionCompleted: number
-  missionTotal: number
-  missionPercent: number
+  hasSubmittedStory: boolean
 }
 
 type Props = {
@@ -15,6 +14,8 @@ type Props = {
   completed: boolean
   pending: boolean
   hasSpace: boolean
+  storiesAvailable: boolean
+  submissionStats?: ManittoMakerSubmissionStats
   add: (name: string) => Promise<boolean>
   addLate: (name: string) => Promise<boolean>
   rename: (participantId: string, name: string) => Promise<boolean>
@@ -23,14 +24,7 @@ type Props = {
   prepareReinvite: (person: RosterPerson) => Promise<void>
 }
 
-function missionLabel(person: RosterPerson) {
-  if (person.missionCompleted > 0) {
-    return `미션 ${person.missionCompleted}/${person.missionTotal} · ${person.missionPercent}%`
-  }
-  return `미션 0/${person.missionTotal}`
-}
-
-export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, addLate, rename, remove, prepareInvite, prepareReinvite }: Props) {
+export function ManittoMakerRoster({ people, completed, pending, hasSpace, storiesAvailable, submissionStats, add, addLate, rename, remove, prepareInvite, prepareReinvite }: Props) {
   const [newName, setNewName] = useState('')
   const [lateName, setLateName] = useState('')
   const [editing, setEditing] = useState<RosterPerson | null>(null)
@@ -52,9 +46,35 @@ export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, 
 
   return (
     <>
+      {completed && submissionStats && (
+        <div className={styles.storySummary} aria-label="진짜 진짜 가짜 제출 현황">
+          <div className={styles.storySummaryHead}>
+            <h3>진짜 진짜 가짜 제출 현황</h3>
+            <strong className={styles.storyPercent}>{storiesAvailable ? `${submissionStats.percent}%` : '—'}</strong>
+          </div>
+          {storiesAvailable ? (
+            <>
+              <div
+                className={styles.storyTrack}
+                role="progressbar"
+                aria-label="진짜 진짜 가짜 제출 현황"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={submissionStats.percent}
+                aria-valuetext={`${submissionStats.participantCount}명 중 ${submissionStats.submittedCount}명 제출`}
+              >
+                <span className={styles.storyFill} style={{ width: `${submissionStats.percent}%` }} />
+              </div>
+              <p className={styles.storyMeta}>{submissionStats.submittedCount} / {submissionStats.participantCount}명 제출</p>
+            </>
+          ) : (
+            <p className={styles.hint}>이야기 저장 설정이 아직 준비 중이에요. 조금 뒤 다시 확인해주세요.</p>
+          )}
+        </div>
+      )}
       <h3>{completed ? '개인 초대 보내기' : '참가자 명단'}</h3>
       <p className={styles.copy}>{completed
-        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 방장도 다른 참가자의 결과는 볼 수 없어요. 기기를 바꿨거나 링크를 잃어버렸을 때만 \'링크 재발급\'을 눌러 주세요.'
+        ? '개인 초대를 등록한 사람만 자기 결과를 볼 수 있어요. 방장도 다른 참가자의 결과와 이야기 내용은 볼 수 없어요. 기기를 바꿨거나 링크를 잃어버렸을 때만 \'링크 재발급\'을 눌러 주세요.'
         : '방장이 직접 이름을 넣거나 공통 입장 링크를 나눌 수 있어요. 기기를 바꿨거나 링크를 잃어버린 참가자만 \'링크 재발급\'을 눌러 주세요.'}</p>
       {!completed && (
         <form className={styles.addForm} onSubmit={(event) => void addParticipant(event)}>
@@ -82,8 +102,8 @@ export function ManittoMakerRoster({ people, completed, pending, hasSpace, add, 
                     <span>{person.invitePending ? '개인 초대 대기' : '참가 등록 완료'}</span>
                   </div>
                   {completed && (
-                    <span className={styles.missionChip} data-complete={person.missionPercent >= 100 ? 'true' : undefined}>
-                      {missionLabel(person)}
+                    <span className={styles.storyChip} data-complete={person.hasSubmittedStory ? 'true' : undefined}>
+                      {person.hasSubmittedStory ? '제출 완료' : '미제출'}
                     </span>
                   )}
                   <div className={styles.rowActions}>

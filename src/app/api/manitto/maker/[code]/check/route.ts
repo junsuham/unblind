@@ -1,14 +1,14 @@
 import {
   MANITTO_MAKER_MAX_MEMBERS,
-  buildManittoMakerRoomStats,
-  computeMissionProgress,
+  buildAnonymousStoryCard,
+  buildManittoMakerSubmissionStats,
   isManittoMakerCode,
-  isManittoMakerMissionsColumnMissing,
-  isManittoMakerMissionId,
   isManittoMakerName,
-  manittoMakerMissions,
+  isManittoMakerStoriesColumnMissing,
   normalizeManittoMakerName,
-  sanitizeManittoMakerMissions,
+  normalizeTwoTruthsInput,
+  parseManittoMakerStory,
+  type ManittoMakerTwoTruths,
 } from '@/lib/manittoMakerShared'
 import { guardMutation } from '@/lib/mutationGuard'
 import { getRequestIdentity } from '@/lib/rateLimitKey'
@@ -34,12 +34,12 @@ type ParticipantRow = {
   id: string
   name: string
   recipient_id: string | null
-  completed_missions?: unknown
+  two_truths_one_lie?: unknown
 }
 
 const notFoundNameMessage = '등록된 이름을 찾지 못했어요. 모임 명단에 적힌 이름을 정확히 입력해 주세요.'
-const missionsUnavailableMessage = '미션 저장 DB 설정이 아직 적용되지 않았어요.'
-const saveFailedMessage = '미션 달성 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'
+const storiesUnavailableMessage = '이야기 저장 DB 설정이 아직 적용되지 않았어요.'
+const saveFailedMessage = '이야기를 저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'
 
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: noStore })
@@ -55,30 +55,30 @@ async function loadRoom(code: string) {
   return error ? null : data
 }
 
-// The mission column is added by a separate SQL migration. Until that SQL is
+// The story column is added by a separate SQL migration. Until that SQL is
 // applied PostgREST answers with 42703 (undefined column) or PGRST204 (column
-// missing from the schema cache), so lookup keeps working and only mission
+// missing from the schema cache), so lookup keeps working and only story
 // saving reports that it is not ready yet.
 async function loadParticipants(roomId: string): Promise<
-  { rows: ParticipantRow[]; missionsAvailable: boolean } | { error: true }
+  { rows: ParticipantRow[]; storiesAvailable: boolean } | { error: true }
 > {
-  const withMissions = await supabaseAdmin.from('manitto_maker_participants')
-    .select('id, name, recipient_id, completed_missions')
+  const withStories = await supabaseAdmin.from('manitto_maker_participants')
+    .select('id, name, recipient_id, two_truths_one_lie')
     .eq('room_id', roomId)
     .limit(MANITTO_MAKER_MAX_MEMBERS)
     .returns<ParticipantRow[]>()
-  if (!withMissions.error) return { rows: withMissions.data ?? [], missionsAvailable: true }
-  if (!isManittoMakerMissionsColumnMissing(withMissions.error)) return { error: true }
+  if (!withStories.error) return { rows: withStories.data ?? [], storiesAvailable: true }
+  if (!isManittoMakerStoriesColumnMissing(withStories.error)) return { error: true }
 
   const basic = await supabaseAdmin.from('manitto_maker_participants')
     .select('id, name, recipient_id')
     .eq('room_id', roomId)
     .limit(MANITTO_MAKER_MAX_MEMBERS)
-    .returns<Omit<ParticipantRow, 'completed_missions'>[]>()
+    .returns<Omit<ParticipantRow, 'two_truths_one_lie'>[]>()
   if (basic.error) return { error: true }
   return {
-    rows: (basic.data ?? []).map((row) => ({ ...row, completed_missions: [] })),
-    missionsAvailable: false,
+    rows: (basic.data ?? []).map((row) => ({ ...row, two_truths_one_lie: null })),
+    storiesAvailable: false,
   }
 }
 
@@ -97,7 +97,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
 
   const body = await request.json().catch(() => null)
   const action = body?.action
-  if (action !== 'lookup' && action !== 'toggle') return json({ error: '지원하지 않는 요청입니다.' }, 400)
+  if (action !== 'lookup' && action !== 'save_story') return json({ error: '지원하지 않는 요청입니다.' }, 400)
 
   // A whole gathering often checks in at once from the same Wi-Fi and device
   // user agent, so the per-room-per-identity limits leave room for a group.
@@ -110,20 +110,22 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
   if (blocked) return blocked
 
   if (room.status !== 'drawn') {
-    return json({ error: '아직 추첨 전이에요. 추첨이 끝나면 이름으로 마니또와 미션을 확인할 수 있어요.' }, 409)
+    return json({ error: '아직 추첨 전이에요. 추첨이 끝나면 이름으로 마니또와 진짜 진짜 가짜를 확인할 수 있어요.' }, 409)
   }
 
   const name = typeof body.name === 'string' ? normalizeManittoMakerName(body.name) : ''
   if (!isManittoMakerName(name)) return json({ error: '이름을 1~24자로 입력해주세요.' }, 400)
 
-  if (action === 'toggle') {
-    if (!isManittoMakerMissionId(body.missionId)) return json({ error: '확인할 미션을 찾지 못했어요.' }, 400)
-    if (typeof body.completed !== 'boolean') return json({ error: '미션 상태를 다시 확인해주세요.' }, 400)
+  let storyInput: { truth1: string; truth2: string; lie: string } | null = null
+  if (action === 'save_story') {
+    const normalized = normalizeTwoTruthsInput({ truth1: body.truth1, truth2: body.truth2, lie: body.lie })
+    if (!normalized.ok) return json({ error: normalized.error }, 400)
+    storyInput = normalized.value
   }
 
   const loaded = await loadParticipants(room.id)
   if ('error' in loaded) return json({ error: '모임 정보를 잠시 불러오지 못했어요.' }, 503)
-  const { rows, missionsAvailable } = loaded
+  const { rows, storiesAvailable } = loaded
 
   const participant = matchByName(rows, name)
   if (!participant) return json({ error: notFoundNameMessage }, 404)
@@ -132,7 +134,14 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
     const recipient = participant.recipient_id
       ? rows.find((row) => row.id === participant.recipient_id) ?? null
       : null
-    const completedMissions = missionsAvailable ? sanitizeManittoMakerMissions(participant.completed_missions) : []
+    const myStory = storiesAvailable ? parseManittoMakerStory(participant.two_truths_one_lie) : null
+
+    // The person I am the manitto of (A -> me) is the one whose story I later
+    // read offline. Only their shuffled sentences leave the server: never their
+    // name, id, or which sentence is the lie.
+    const myManitto = rows.find((row) => row.recipient_id === participant.id) ?? null
+    const myManittoSource = myManitto && storiesAvailable ? parseManittoMakerStory(myManitto.two_truths_one_lie) : null
+
     return json({
       room: {
         code: room.code,
@@ -144,44 +153,39 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
       },
       participant: { id: participant.id, name: participant.name },
       recipientName: recipient?.name ?? null,
-      missions: manittoMakerMissions.map((mission) => ({
-        id: mission.id,
-        category: mission.category,
-        title: mission.title,
-        description: mission.description,
-      })),
-      completedMissions,
-      myProgress: computeMissionProgress(completedMissions),
-      roomStats: buildManittoMakerRoomStats(rows, missionsAvailable),
-      missionsAvailable,
+      myStory,
+      myManittoStory: myManitto && myManittoSource
+        ? buildAnonymousStoryCard(myManitto.id, room.id, myManittoSource)
+        : null,
+      submissionStats: buildManittoMakerSubmissionStats(rows, storiesAvailable),
+      storiesAvailable,
     })
   }
 
-  if (!missionsAvailable) return json({ error: missionsUnavailableMessage }, 503)
+  if (!storiesAvailable) return json({ error: storiesUnavailableMessage }, 503)
 
-  const missionId = body.missionId
-  const current = sanitizeManittoMakerMissions(participant.completed_missions)
-  const next = body.completed === true
-    ? sanitizeManittoMakerMissions([...current, missionId])
-    : current.filter((id) => id !== missionId)
-
+  const stored: ManittoMakerTwoTruths = {
+    truth1: storyInput!.truth1,
+    truth2: storyInput!.truth2,
+    lie: storyInput!.lie,
+    updatedAt: new Date().toISOString(),
+  }
   const { data: updated, error: updateError } = await supabaseAdmin.from('manitto_maker_participants')
-    .update({ completed_missions: next })
+    .update({ two_truths_one_lie: stored })
     .eq('room_id', room.id)
     .eq('id', participant.id)
-    .select('id, completed_missions')
-    .maybeSingle<{ id: string; completed_missions: unknown }>()
+    .select('id, two_truths_one_lie')
+    .maybeSingle<{ id: string; two_truths_one_lie: unknown }>()
   if (updateError) {
-    return json({ error: isManittoMakerMissionsColumnMissing(updateError) ? missionsUnavailableMessage : saveFailedMessage }, 503)
+    return json({ error: isManittoMakerStoriesColumnMissing(updateError) ? storiesUnavailableMessage : saveFailedMessage }, 503)
   }
   if (!updated) return json({ error: saveFailedMessage }, 503)
 
-  const completedMissions = sanitizeManittoMakerMissions(updated.completed_missions ?? next)
-  const nextRows = rows.map((row) => (row.id === participant.id ? { ...row, completed_missions: completedMissions } : row))
+  const savedStory = parseManittoMakerStory(updated.two_truths_one_lie) ?? stored
+  const nextRows = rows.map((row) => (row.id === participant.id ? { ...row, two_truths_one_lie: savedStory } : row))
   return json({
-    completedMissions,
-    myProgress: computeMissionProgress(completedMissions),
-    roomStats: buildManittoMakerRoomStats(nextRows, true),
-    missionsAvailable: true,
+    myStory: savedStory,
+    submissionStats: buildManittoMakerSubmissionStats(nextRows, true),
+    storiesAvailable: true,
   })
 }

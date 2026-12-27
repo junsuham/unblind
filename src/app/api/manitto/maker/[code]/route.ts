@@ -4,14 +4,14 @@ import {
   MANITTO_MAKER_MAX_MEMBERS,
   MANITTO_MAKER_MIN_MEMBERS,
   MANITTO_MAKER_TOKEN_HEADER,
-  buildManittoMakerRoomStats,
-  computeMissionProgress,
+  buildManittoMakerSubmissionStats,
   isManittoMakerCode,
-  isManittoMakerMissionsColumnMissing,
   isManittoMakerName,
+  isManittoMakerStoriesColumnMissing,
   isManittoMakerToken,
   normalizeManittoMakerName,
-  type ManittoMakerRoomStats,
+  parseManittoMakerStory,
+  type ManittoMakerSubmissionStats,
 } from '@/lib/manittoMakerShared'
 import { guardMutation } from '@/lib/mutationGuard'
 import { getRequestIdentity } from '@/lib/rateLimitKey'
@@ -41,7 +41,7 @@ type HostParticipantRow = {
   id: string
   name: string
   invite_pending: boolean
-  completed_missions?: unknown
+  two_truths_one_lie?: unknown
 }
 
 type LateParticipantRow = {
@@ -60,30 +60,31 @@ async function loadRoom(code: string) {
   return error ? null : data
 }
 
-// Host roster never selects or returns recipient_id: the organizer can see the
-// participant list and mission progress, but never who is matched to whom.
+// Host roster never selects or returns recipient_id, and never returns the
+// story text itself: the organizer only learns whether each participant has
+// submitted, never who is matched to whom or what they wrote.
 async function loadHostParticipants(roomId: string): Promise<
-  { rows: HostParticipantRow[]; missionsAvailable: boolean } | { error: true }
+  { rows: HostParticipantRow[]; storiesAvailable: boolean } | { error: true }
 > {
-  const withMissions = await supabaseAdmin.from('manitto_maker_participants')
-    .select('id, name, invite_pending, completed_missions')
+  const withStories = await supabaseAdmin.from('manitto_maker_participants')
+    .select('id, name, invite_pending, two_truths_one_lie')
     .eq('room_id', roomId)
     .order('joined_at', { ascending: true })
     .limit(MANITTO_MAKER_MAX_MEMBERS)
     .returns<HostParticipantRow[]>()
-  if (!withMissions.error) return { rows: withMissions.data ?? [], missionsAvailable: true }
-  if (!isManittoMakerMissionsColumnMissing(withMissions.error)) return { error: true }
+  if (!withStories.error) return { rows: withStories.data ?? [], storiesAvailable: true }
+  if (!isManittoMakerStoriesColumnMissing(withStories.error)) return { error: true }
 
   const basic = await supabaseAdmin.from('manitto_maker_participants')
     .select('id, name, invite_pending')
     .eq('room_id', roomId)
     .order('joined_at', { ascending: true })
     .limit(MANITTO_MAKER_MAX_MEMBERS)
-    .returns<Omit<HostParticipantRow, 'completed_missions'>[]>()
+    .returns<Omit<HostParticipantRow, 'two_truths_one_lie'>[]>()
   if (basic.error) return { error: true }
   return {
-    rows: (basic.data ?? []).map((row) => ({ ...row, completed_missions: [] })),
-    missionsAvailable: false,
+    rows: (basic.data ?? []).map((row) => ({ ...row, two_truths_one_lie: null })),
+    storiesAvailable: false,
   }
 }
 
@@ -105,15 +106,13 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
     participantCount: number
     isHost: boolean
     hostName?: string
-    missionsAvailable?: boolean
-    roomStats?: ManittoMakerRoomStats
+    storiesAvailable?: boolean
+    submissionStats?: ManittoMakerSubmissionStats
     participants?: {
       id: string
       name: string
       invitePending: boolean
-      missionCompleted: number
-      missionTotal: number
-      missionPercent: number
+      hasSubmittedStory: boolean
     }[]
     me?: { name: string; recipientName: string | null }
     tokenInvalid?: boolean
@@ -156,20 +155,15 @@ export async function GET(request: Request, context: RouteContext<'/api/manitto/
       result.hostName = room.host_name
       const loaded = await loadHostParticipants(room.id)
       if ('error' in loaded) return Response.json({ error: '참가자 목록을 불러오지 못했습니다.' }, { status: 503, headers: noStore })
-      const { rows, missionsAvailable } = loaded
-      result.missionsAvailable = missionsAvailable
-      result.roomStats = buildManittoMakerRoomStats(rows, missionsAvailable)
-      result.participants = rows.map((participant) => {
-        const progress = computeMissionProgress(missionsAvailable ? participant.completed_missions : [])
-        return {
-          id: participant.id,
-          name: participant.name,
-          invitePending: participant.invite_pending,
-          missionCompleted: progress.completed,
-          missionTotal: progress.total,
-          missionPercent: progress.percent,
-        }
-      })
+      const { rows, storiesAvailable } = loaded
+      result.storiesAvailable = storiesAvailable
+      result.submissionStats = buildManittoMakerSubmissionStats(rows, storiesAvailable)
+      result.participants = rows.map((participant) => ({
+        id: participant.id,
+        name: participant.name,
+        invitePending: participant.invite_pending,
+        hasSubmittedStory: storiesAvailable && parseManittoMakerStory(participant.two_truths_one_lie) !== null,
+      }))
     }
   }
   return Response.json(result, { headers: noStore })
