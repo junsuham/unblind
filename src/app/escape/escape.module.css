@@ -87,6 +87,7 @@
 .dialButton:focus-visible,
 .choiceButton:focus-visible,
 .toggleButton:focus-visible,
+.sheetClose:focus-visible,
 .keywordInput:focus-visible {
   outline: 3px solid var(--ub-focus-ring);
   outline-offset: 2px;
@@ -509,25 +510,26 @@
 }
 
 .hotspotFound {
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.48);
 }
 
 .foundMark {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: 4px;
+  right: 4px;
   display: grid;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 999px;
-  background: #15803d;
+  background: rgba(21, 128, 61, 0.96);
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 1;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
   pointer-events: none;
 }
 
@@ -557,11 +559,47 @@
 
 .sceneBar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
   margin-top: -4px;
   padding: 0 2px;
+}
+
+.adminTools {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adminBadge {
+  display: inline-flex;
+  min-height: 24px;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-glass-pill);
+  padding: 0 9px;
+  color: var(--ub-text-on-brand-accent);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hintTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .toggleButton {
@@ -979,20 +1017,22 @@
 
 .modalScrim {
   position: fixed;
-  z-index: 70;
+  z-index: 120;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(12, 6, 4, 0.58);
-  padding: 18px;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
 }
 
 .modalPanel {
   width: 100%;
   max-width: 400px;
-  max-height: calc(100% - 36px);
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border: 1px solid var(--ub-glass-border);
   border-radius: 26px;
   background: var(--ub-surface-reading);
@@ -1053,18 +1093,22 @@
 
 .sheetScrim {
   position: fixed;
-  z-index: 80;
+  z-index: 120;
   inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   background: rgba(12, 6, 4, 0.5);
-  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .sheetPanel {
   width: 100%;
   max-width: 430px;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border: 1px solid var(--ub-glass-border);
   border-radius: 26px;
   background: var(--ub-surface-reading);
@@ -1072,6 +1116,10 @@
   color: var(--ub-text-primary);
   box-shadow: var(--ub-shadow-glass);
   animation: sheetUp 0.2s ease-out;
+}
+
+.sheetActions {
+  margin-top: 14px;
 }
 
 @keyframes sheetUp {
@@ -1201,6 +1249,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 16px 0 0;
+}
+
+.resultStatsSingle {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .statBox {

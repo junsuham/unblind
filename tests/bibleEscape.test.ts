@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { existsSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'
+import { RoomPlay } from '../src/app/escape/EscapeRoom'
 import {
   ESCAPE_HINT_LEVELS,
   ESCAPE_STORAGE_KEY,
@@ -40,9 +43,9 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const asset = (webPath: string) => new URL(`../public${webPath}`, import.meta.url)
 
 const expectedShape: { id: EscapeThemeId; title: string; subtitle: string; difficulty: string; minutes: string }[] = [
-  { id: 'jesus', title: '예수님의 공생애', subtitle: '갈릴리에서 빈 무덤까지', difficulty: '하', minutes: '8~10분' },
-  { id: 'old-testament', title: '구약', subtitle: '언약의 열쇠, 출애굽에서 포로기까지', difficulty: '중', minutes: '12~15분' },
-  { id: 'acts', title: '사도행전', subtitle: '안디옥에서 로마까지', difficulty: '상', minutes: '15~20분' },
+  { id: 'jesus', title: '예수님의 공생애', subtitle: '갈릴리에서 빈 무덤까지', difficulty: '하', minutes: '10~12분' },
+  { id: 'old-testament', title: '구약', subtitle: '언약의 열쇠, 출애굽에서 포로기까지', difficulty: '중', minutes: '15~18분' },
+  { id: 'acts', title: '사도행전', subtitle: '안디옥에서 로마까지', difficulty: '상', minutes: '18~25분' },
 ]
 
 const correctAnswer = (room: EscapeRoom) => {
@@ -214,21 +217,141 @@ describe('bible escape room data — 3 themes × 5 rooms', () => {
     }
   })
 
-  it('includes the user-facing puzzle mechanics — dial 5212, three prayers, 6·7·7, 120 and 276', () => {
-    const jesus3 = getRoom('jesus', 2)
-    expect(jesus3?.puzzle).toMatchObject({ kind: 'dial', digits: 4, code: '5212' })
-    const jesus4 = getRoom('jesus', 3)
-    expect(jesus4?.puzzle.kind).toBe('sequence')
-    if (jesus4?.puzzle.kind === 'sequence') expect(jesus4.puzzle.order).toEqual(['p1', 'p2', 'p3'])
-    const ot3 = getRoom('old-testament', 2)
-    expect(ot3?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '677' })
-    const acts1 = getRoom('acts', 0)
-    expect(acts1?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '120' })
-    const acts5 = getRoom('acts', 4)
-    expect(acts5?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '276' })
+  it('includes the recalibrated young-adult puzzle ladder — 안드레, 361, 5212, 137, 1203 and the major keyword locks', () => {
+    expect(getRoom('jesus', 0)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['안드레'] })
+    expect(getRoom('jesus', 1)?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '361' })
+    expect(getRoom('jesus', 2)?.puzzle).toMatchObject({ kind: 'dial', digits: 4, code: '5212' })
+    expect(getRoom('jesus', 3)?.puzzle).toMatchObject({
+      kind: 'sequence',
+      order: ['enter', 'pray1', 'sleep', 'rise'],
+    })
+    expect(getRoom('jesus', 4)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['세마포', '세마포천'] })
+
+    expect(getRoom('old-testament', 0)?.puzzle).toMatchObject({
+      kind: 'sequence',
+      order: ['altar', 'laver', 'holy', 'ark'],
+    })
+    expect(getRoom('old-testament', 1)?.puzzle).toMatchObject({
+      kind: 'sequence',
+      order: ['frogs', 'disease', 'hail', 'darkness'],
+    })
+    expect(getRoom('old-testament', 2)?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '137' })
+    expect(getRoom('old-testament', 3)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['엔게디', '엔게디광야'] })
+    const ot5 = getRoom('old-testament', 4)?.puzzle
+    expect(ot5?.kind).toBe('choice')
+    if (ot5?.kind === 'choice') {
+      expect(ot5.answerId).toBe('a')
+      expect(ot5.options).toHaveLength(4)
+      expect(ot5.options.find((option) => option.id === ot5.answerId)?.label).toBe('30일 · 하루 3번 · 예루살렘')
+      expect(ot5.options.map((option) => option.label)).toEqual([
+        '40일 · 하루 3번 · 예루살렘',
+        '30일 · 하루 3번 · 예루살렘',
+        '30일 · 하루 2번 · 성전',
+        '7일 · 하루 3번 · 예루살렘',
+      ])
+    }
+
+    expect(getRoom('acts', 0)?.puzzle).toMatchObject({ kind: 'dial', digits: 4, code: '1203' })
+    expect(getRoom('acts', 1)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['루디아'] })
+    expect(getRoom('acts', 2)?.puzzle).toMatchObject({
+      kind: 'sequence',
+      order: ['cyprus', 'pisidian', 'philippi', 'corinth', 'ephesus'],
+    })
+    expect(getRoom('acts', 3)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['디오누시오'] })
+    expect(getRoom('acts', 4)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['유라굴로'] })
 
     const kinds = new Set(ESCAPE_THEMES.flatMap((theme) => theme.rooms.map((room) => room.puzzle.kind)))
     expect(kinds).toEqual(new Set(['dial', 'sequence', 'keyword', 'choice']))
+    expect(ESCAPE_THEMES.map((theme) => theme.difficulty)).toEqual(['하', '중', '상'])
+  })
+
+  it('never prints the exact keyword answer or literal dial digits inside clue text, prompts, intros or alt text', () => {
+    for (const theme of ESCAPE_THEMES) {
+      for (const room of theme.rooms) {
+        const puzzle = room.puzzle
+        const visibleText = [
+          room.intro,
+          room.sceneAlt,
+          puzzle.prompt,
+          ...room.clues.flatMap((clue) => [clue.label, clue.detail]),
+          ...room.hotspots.flatMap((spot) => [spot.label, spot.flavor ?? '']),
+        ].join('\n')
+
+        // 빈칸 채우기 식의 평이한 문제는 금지한다.
+        expect(puzzle.prompt, room.id).not.toContain('__')
+
+        if (puzzle.kind === 'keyword') {
+          for (const answer of puzzle.answers) {
+            expect(visibleText, `${room.id} leaks ${answer}`).not.toContain(answer)
+          }
+        }
+        if (puzzle.kind === 'dial') {
+          expect(visibleText, `${room.id} prints an Arabic digit`).not.toMatch(/\d/)
+        }
+      }
+    }
+
+    // 난이도별 대표 금지 표현 (평이한 주일학교 빈칸/직접 노출 방지).
+    const jesus1 = getRoom('jesus', 0)!
+    expect([jesus1.puzzle.prompt, ...jesus1.clues.map((clue) => clue.detail)].join(' ')).not.toContain('사람을 낚는')
+    const jesus2 = getRoom('jesus', 1)!
+    expect([jesus2.puzzle.prompt, ...jesus2.clues.map((clue) => clue.detail)].join(' ')).not.toMatch(/여섯|사흘|3|6/)
+    const jesus3 = getRoom('jesus', 2)!
+    expect([jesus3.puzzle.prompt, ...jesus3.clues.map((clue) => clue.detail)].join(' ')).not.toMatch(/다섯|열두|오천|5|2|12/)
+    const ot3 = getRoom('old-testament', 2)!
+    expect([ot3.puzzle.prompt, ...ot3.clues.map((clue) => clue.detail)].join(' ')).not.toMatch(/엿새|일곱|6|7|13/)
+    const acts1 = getRoom('acts', 0)!
+    expect([acts1.puzzle.prompt, ...acts1.clues.map((clue) => clue.detail)].join(' ')).not.toMatch(/120|삼시|세 번/)
+  })
+
+  it('shows 반짝임 힌트, 관리자 힌트 and the 3-step 힌트 card only for admins, and portals sheets/modals to document.body', () => {
+    const room = getRoom('jesus', 0)!
+    const baseProps = {
+      room,
+      collected: ['net'],
+      hintLevel: 0,
+      hintsUsed: 0,
+      onHotspot: () => undefined,
+      onRevealHint: () => undefined,
+      onSolve: () => true,
+    }
+    const userHtml = renderToStaticMarkup(React.createElement(RoomPlay, { ...baseProps, isAdmin: false }))
+    const adminHtml = renderToStaticMarkup(React.createElement(RoomPlay, { ...baseProps, isAdmin: true }))
+
+    // 일반 사용자: 힌트 토글·힌트 카드·반짝임·관리자 배지가 전혀 보이지 않는다.
+    expect(userHtml).not.toContain('반짝임 힌트')
+    expect(userHtml).not.toContain('💡 힌트')
+    expect(userHtml).not.toContain('data-reveal-hint')
+    expect(userHtml).not.toContain('data-admin-hints')
+    expect(userHtml).not.toContain('data-admin-badge')
+    expect(userHtml).not.toContain('data-sparkle-toggle')
+    expect(userHtml).not.toContain('✨')
+    expect(userHtml).toContain('data-hotspot-state="found"')
+    expect(userHtml).toContain('data-hotspot-state="clue"')
+
+    // 관리자: 관리자 힌트 배지와 반짝임 힌트 토글, 3단계 힌트 카드가 보인다.
+    expect(adminHtml).toContain('관리자 힌트')
+    expect(adminHtml).toContain('반짝임 힌트 꺼짐')
+    expect(adminHtml).toContain('data-sparkle-toggle')
+    expect(adminHtml).toContain('data-admin-hints')
+    expect(adminHtml).toContain('data-reveal-hint')
+    expect(adminHtml).toContain('힌트 1단계 보기')
+
+    // 포털 렌더 + z-index 상향으로 시트·모달이 탭바 위에 뜨도록 연결되어 있다.
+    const roomClient = read('../src/app/escape/EscapeRoom.tsx')
+    const css = read('../src/app/escape/escape.module.css')
+    expect(roomClient).toContain("import { createPortal } from 'react-dom'")
+    expect(roomClient).toContain('createPortal(children, document.body)')
+    expect(roomClient).toMatch(/<Portal>\s*<ClueSheet/)
+    expect(roomClient).toMatch(/<Portal>\s*<RoomClearModal/)
+    expect(roomClient).toContain('useDialogFocusTrap')
+    expect(roomClient).toContain('isAdmin = false')
+    expect(roomClient).toContain('data-sheet-confirm')
+    expect(css).toMatch(/\.modalScrim\s*\{[^}]*z-index:\s*120;/)
+    expect(css).toMatch(/\.sheetScrim\s*\{[^}]*z-index:\s*120;/)
+    expect(css).toMatch(/\.sheetScrim\s*\{[^}]*padding:\s*16px 14px calc\(24px \+ env\(safe-area-inset-bottom, 0px\)\);/)
+    expect(css).toMatch(/\.sheetPanel\s*\{[^}]*max-height:\s*calc\(100dvh - 32px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\);/)
+    expect(css).toMatch(/\.modalPanel\s*\{[^}]*max-height:\s*calc\(100dvh - 36px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\);/)
   })
 
   it('validates every puzzle answer shape, accepting correct answers and rejecting wrong ones', () => {
@@ -273,8 +396,9 @@ describe('bible escape room data — 3 themes × 5 rooms', () => {
     expect(normalizeKeyword(' 구원! ')).toBe('구원')
     expect(normalizeKeyword('다시 살아나심')).toBe('다시살아나심')
     const jesus5 = getRoom('jesus', 4)
-    expect(jesus5 && isPuzzleSolved(jesus5, '부활')).toBe(true)
-    expect(jesus5 && isPuzzleSolved(jesus5, '다시 살아나심')).toBe(true)
+    expect(jesus5 && isPuzzleSolved(jesus5, '세마포')).toBe(true)
+    expect(jesus5 && isPuzzleSolved(jesus5, ' 세마포! ')).toBe(true)
+    expect(jesus5 && isPuzzleSolved(jesus5, '부활')).toBe(false)
   })
 
   it('provides three escalating hints per room and a cleared message/verse for every room', () => {
@@ -538,6 +662,14 @@ describe('bible escape formatting, navigation and routes', () => {
     const hinted = buildShareText(getTheme('acts'), { elapsedMs: 900_000, hintsUsed: 2 })
     expect(hinted).toContain('난이도 상')
     expect(hinted).toContain('힌트 2개')
+
+    // 일반 사용자에게는 힌트 선택권이 없으므로 노힌트/힌트 문구를 넣지 않는다.
+    const userShare = buildShareText(theme, { elapsedMs: 8 * 60_000 + 12_000, hintsUsed: 0 }, { showHints: false })
+    expect(userShare).toContain('바이블 방탈출 — 예수님의 공생애 (난이도 하)')
+    expect(userShare).toContain('⏱ 8분 12초')
+    expect(userShare).not.toContain('노힌트')
+    expect(userShare).not.toContain('힌트')
+    expect(userShare).toContain(theme.closingVerse)
   })
 
   it('chains the difficulty order jesus → old-testament → acts → none and validates theme ids', () => {
@@ -565,13 +697,15 @@ describe('bible escape formatting, navigation and routes', () => {
     expect(lobbyPage).toContain('<EscapeLobby />')
 
     expect(roomPage).toContain('await requireBetaUser()')
+    expect(roomPage).toContain('isCurrentUserAdmin()')
     expect(roomPage).toContain('notFound()')
     expect(roomPage).toContain('topTitle="바이블 방탈출"')
     expect(roomPage).toContain('topBackHref="/escape"')
     expect(roomPage).toContain('<BottomTabBar active="home" />')
-    expect(roomPage).toContain('<EscapeRoom themeId={themeData.id} />')
+    expect(roomPage).toContain('const isAdmin = await isCurrentUserAdmin()')
+    expect(roomPage).toContain('<EscapeRoom themeId={themeData.id} isAdmin={isAdmin} />')
 
-    // 포인트 앤 클릭: 씬 위의 % 핫스팟 버튼 + aria-label + 단서 인벤토리 + 퍼즐 + 3단계 힌트 + 결과 복사.
+    // 포인트 앤 클릭: 씬 위의 % 핫스팟 버튼 + aria-label + 단서 인벤토리 + 퍼즐 + 관리자 전용 힌트 + 결과 복사.
     expect(roomClient).toContain('data-hotspot={spot.id}')
     expect(roomClient).toContain('aria-label={ariaLabel}')
     expect(roomClient).toContain('left: `${spot.x}%`')
@@ -583,10 +717,19 @@ describe('bible escape formatting, navigation and routes', () => {
     expect(roomClient).toContain("navigator.clipboard.writeText")
     expect(roomClient).toContain("document.execCommand('copy')")
     expect(roomClient).toContain("typeof navigator.share === 'function'")
-    expect(roomClient).toContain('노힌트 클리어')
+    expect(roomClient).toContain('{isAdmin && result.hintsUsed === 0 &&')
+    expect(roomClient).toContain("{isAdmin && (\n                <div className={styles.statBox}>") 
+    expect(roomClient).toContain('showHints: isAdmin')
     expect(roomClient).toContain('다음 난이도')
     expect(roomClient).toContain('다시 하기')
     expect(roomClient).toContain("localStorage")
+
+    // 관리자 확인 헬퍼는 쿠키 또는 Supabase 관리자 역할로 판정하며 리다이렉트하지 않는다.
+    const adminAuth = read('../src/lib/adminAuth.ts')
+    expect(adminAuth).toContain('export async function isCurrentUserAdmin(): Promise<boolean>')
+    expect(adminAuth).toContain("cookieStore.get('admin_session')?.value")
+    expect(adminAuth).toContain('isAdminUser(user)')
+    expect(adminAuth).not.toMatch(/isCurrentUserAdmin[\s\S]*redirect\(/)
 
     // 로비: 3개 테마 카드, 난이도 칩, 예상 시간, 최고 기록/이어하기 표시.
     expect(lobbyClient).toContain('ESCAPE_THEMES.map')
