@@ -146,6 +146,7 @@ export async function POST(request: Request, context: RouteContext<'/api/manitto
       recipientName: recipient?.name ?? null,
       missions: manittoMakerMissions.map((mission) => ({
         id: mission.id,
+        category: mission.category,
         title: mission.title,
         description: mission.description,
       })),

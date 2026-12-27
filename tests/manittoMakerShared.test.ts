@@ -3,13 +3,17 @@ import {
   buildManittoMakerRoomStats,
   computeMissionProgress,
   getManittoMakerMission,
+  getManittoMakerMissionCategoryForId,
+  getManittoMakerMissionCategoryMeta,
   isManittoMakerCapacity,
   isManittoMakerCode,
   isManittoMakerMissionsColumnMissing,
+  isManittoMakerMissionCategory,
   isManittoMakerMissionId,
   isManittoMakerName,
   isManittoMakerTitle,
   isManittoMakerToken,
+  manittoMakerMissionCategories,
   manittoMakerMissions,
   normalizeManittoMakerName,
   sanitizeManittoMakerMissions,
@@ -59,11 +63,49 @@ describe('Manitto Maker room input', () => {
 
   it('keeps the four mission ids stable for progress tracking', () => {
     expect(manittoMakerMissions.map((mission) => mission.id)).toEqual(['pray', 'word', 'serve', 'thanks'])
-    expect(manittoMakerMissions.map((mission) => mission.title)).toEqual(['오늘의 중보', '말씀 한 구절', '조용한 섬김', '감사 한 줄'])
+    expect(manittoMakerMissions.map((mission) => mission.title)).toEqual(['오늘의 중보', '말씀 필사하기', '조용한 섬김', '진짜 진짜 가짜'])
     expect(isManittoMakerMissionId('pray')).toBe(true)
     expect(isManittoMakerMissionId('thanks')).toBe(true)
     expect(isManittoMakerMissionId('pray ')).toBe(false)
     expect(isManittoMakerMissionId(null)).toBe(false)
+  })
+
+  it('splits the four missions into two online and two offline missions', () => {
+    expect(manittoMakerMissions.map((mission) => mission.category)).toEqual(['online', 'online', 'offline', 'offline'])
+    expect(manittoMakerMissionCategories.map((category) => category.id)).toEqual(['online', 'offline'])
+    expect(manittoMakerMissionCategories.map((category) => category.label)).toEqual(['온라인 미션', '오프라인 미션'])
+    expect(manittoMakerMissionCategories.every((category) => category.hint.length > 0)).toBe(true)
+
+    expect(getManittoMakerMissionCategoryForId('pray')).toBe('online')
+    expect(getManittoMakerMissionCategoryForId('word')).toBe('online')
+    expect(getManittoMakerMissionCategoryForId('serve')).toBe('offline')
+    expect(getManittoMakerMissionCategoryForId('thanks')).toBe('offline')
+    expect(getManittoMakerMissionCategoryMeta('online')).toMatchObject({ label: '온라인 미션' })
+    expect(getManittoMakerMissionCategoryMeta('offline')).toMatchObject({ label: '오프라인 미션' })
+    expect(isManittoMakerMissionCategory('online')).toBe(true)
+    expect(isManittoMakerMissionCategory('offline')).toBe(true)
+    expect(isManittoMakerMissionCategory('both')).toBe(false)
+  })
+
+  it('uses the new online/offline mission wording without the old feedback wording', () => {
+    const byId = Object.fromEntries(manittoMakerMissions.map((mission) => [mission.id, mission]))
+
+    expect(byId.pray.description).toBe('마니또를 위해 오늘 한 번, 이름을 부르며 조용히 기도해 보세요.')
+    expect(byId.word.title).toBe('말씀 필사하기')
+    expect(byId.word.description).toContain('노트에 직접 필사')
+    expect(byId.word.description).toContain('마니또인 걸 알 수 있으니')
+    expect(byId.serve.title).toBe('조용한 섬김')
+    expect(byId.thanks.title).toBe('진짜 진짜 가짜')
+    expect(byId.thanks.description).toContain('진짜 이야기 2개')
+    expect(byId.thanks.description).toContain('가짜 이야기 1개')
+    expect(byId.thanks.description).toContain('오프라인 모임')
+
+    // No leftover wording from the old "말씀 한 구절 / 감사 한 줄" missions.
+    const serialized = JSON.stringify(manittoMakerMissions)
+    expect(serialized).not.toContain('말씀 한 구절')
+    expect(serialized).not.toContain('감사 한 줄')
+    expect(serialized).not.toContain('익명 쪽지')
+    expect(manittoMakerMissions.every((mission) => mission.title.length > 0 && mission.description.length > 20)).toBe(true)
   })
 
   it('deduplicates, filters and orders completed mission ids', () => {

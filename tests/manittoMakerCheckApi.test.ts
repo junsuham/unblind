@@ -155,7 +155,18 @@ describe('prayer manitto name lookup and mission progress', () => {
     expect(result.participant).toEqual({ id: 'p1', name: '민수' })
     expect(result.recipientName).toBe('지영')
     expect(result.missions.map((mission: { id: string }) => mission.id)).toEqual(['pray', 'word', 'serve', 'thanks'])
-    expect(result.missions[0]).toMatchObject({ title: '오늘의 중보' })
+    expect(result.missions.map((mission: { category: string }) => mission.category)).toEqual(['online', 'online', 'offline', 'offline'])
+    expect(result.missions.map((mission: { title: string }) => mission.title)).toEqual(['오늘의 중보', '말씀 필사하기', '조용한 섬김', '진짜 진짜 가짜'])
+    expect(result.missions[0]).toMatchObject({ id: 'pray', category: 'online', title: '오늘의 중보' })
+    expect(result.missions[3]).toMatchObject({ id: 'thanks', category: 'offline', title: '진짜 진짜 가짜' })
+    expect(result.missions[3].description).toContain('진짜 이야기 2개')
+    expect(result.missions[3].description).toContain('가짜 이야기 1개')
+    // No leftover wording from the old missions and no extra keys leaked.
+    expect(JSON.stringify(result.missions)).not.toContain('말씀 한 구절')
+    expect(JSON.stringify(result.missions)).not.toContain('감사 한 줄')
+    for (const mission of result.missions) {
+      expect(Object.keys(mission).sort()).toEqual(['category', 'description', 'id', 'title'])
+    }
     // Known ids only, deduplicated, in checklist order.
     expect(result.completedMissions).toEqual(['pray', 'word'])
     expect(result.myProgress).toEqual({ completed: 2, total: 4, percent: 50 })

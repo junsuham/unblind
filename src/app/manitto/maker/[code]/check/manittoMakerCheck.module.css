@@ -188,6 +188,75 @@
   word-break: keep-all;
 }
 
+.missionGroups {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.missionGroup {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.missionGroup + .missionGroup {
+  padding-top: 14px;
+  border-top: 1px solid var(--ub-separator);
+}
+.groupHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.groupBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.groupBadgeOnline {
+  border-color: rgba(var(--ub-color-brand-rgb), 0.3);
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand-label);
+}
+.groupBadgeOffline {
+  border-color: var(--ub-control-border);
+  background: var(--ub-surface-glass-strong);
+  color: var(--ub-text-primary);
+}
+.groupCount {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ub-surface-muted);
+  color: var(--ub-text-secondary);
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.groupHint {
+  margin: 0;
+  color: var(--ub-text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
 .missionList {
   display: grid;
   gap: 8px;
