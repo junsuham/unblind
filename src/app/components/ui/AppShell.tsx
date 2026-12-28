@@ -6,7 +6,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SystemIcon, type SystemIconName } from './SystemIcon'
 import { UnblindWordmark } from './UnblindWordmark'
+import { BibleWorldPresenceTabBadge } from '@/app/components/BibleWorldPresence'
+import { useBibleWorldPresence } from '@/app/components/useBibleWorldPresence'
 import { BIBLE_WORLD_NAME, BIBLE_WORLD_SCENE_REVISION } from '@/lib/bibleWorld'
+import { bibleWorldPresenceAriaLabel } from '@/lib/bibleWorldPresence'
 
 type AppShellProps = {
   children: ReactNode
@@ -470,6 +473,7 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
   const [isKeyboardActive, setIsKeyboardActive] = useState(false)
   const [newBoards, setNewBoards] = useState<Set<string>>(new Set())
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false)
+  const bibleWorldPresence = useBibleWorldPresence()
 
   useEffect(() => {
     function isTextInputTarget(target: EventTarget | null) {
@@ -581,6 +585,7 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
           const isBoard = tab.key === 'faith' || tab.key === 'daily'
           const isWrite = tab.key === 'write'
           const hasNewActivity = (isBoard && newBoards.has(tab.key)) || (tab.key === 'notifications' && hasUnreadNotifications)
+          const presenceLabel = tab.key === 'prayer' ? bibleWorldPresenceAriaLabel(bibleWorldPresence.total) : null
 
           return (
             <Link
@@ -593,9 +598,12 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
                 window.location.assign(href)
               } : undefined}
               aria-current={isActive ? 'page' : undefined}
-              aria-label={hasNewActivity ? `${tab.label} · ${tab.key === 'notifications' ? '읽지 않은 알림 있음' : '새 글 또는 댓글 있음'}` : undefined}
+              aria-label={presenceLabel
+                ? `${tab.label} · ${presenceLabel}`
+                : hasNewActivity ? `${tab.label} · ${tab.key === 'notifications' ? '읽지 않은 알림 있음' : '새 글 또는 댓글 있음'}` : undefined}
               className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center active:bg-[var(--ub-glass-tile)]"
             >
+              {tab.key === 'prayer' && <BibleWorldPresenceTabBadge count={bibleWorldPresence} />}
               {hasNewActivity && (
                 <span aria-hidden="true" className="absolute z-[1] left-[calc(50%+10px)] top-1.5 h-2 w-2 rounded-full bg-[#ff3b30] ring-2 ring-white/80" />
               )}

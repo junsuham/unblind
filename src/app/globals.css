@@ -19,6 +19,11 @@
   --ub-tabbar-active: rgba(228, 83, 48, 0.16);
   --ub-tabbar-active-border: rgba(255, 255, 255, 0.58);
   --ub-tabbar-active-ink: #8f2710;
+  /* Bible World live presence badge: warm emerald pill, gold pulsing dot. */
+  --ub-tabbar-presence-bg: linear-gradient(135deg, #1b9e77 0%, #0e7559 100%);
+  --ub-tabbar-presence-ink: #fffdf7;
+  --ub-tabbar-presence-dot: #ffe2a0;
+  --ub-tabbar-presence-ring: rgba(255, 252, 250, 0.92);
   /* Mirror the floating tab capsule so bottom notices can clear it.
      Capsule height = 5px padding ×2 + 52px tab link + 1px border ×2. */
   --ub-tabbar-height: 64px;
@@ -44,6 +49,10 @@ html {
     --ub-tabbar-active: rgba(255, 120, 86, 0.22);
     --ub-tabbar-active-border: rgba(255, 200, 180, 0.26);
     --ub-tabbar-active-ink: #ffb59f;
+    --ub-tabbar-presence-bg: linear-gradient(135deg, #3acfa0 0%, #17906d 100%);
+    --ub-tabbar-presence-ink: #05231a;
+    --ub-tabbar-presence-dot: #fff0c4;
+    --ub-tabbar-presence-ring: rgba(30, 20, 18, 0.92);
   }
 }
 
@@ -498,6 +507,59 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   position: relative;
   display: flex;
   isolation: isolate;
+}
+
+/*
+ * Bible World live presence badge. Anchored to the right of the icon centre so
+ * it stays inside the 6-column tab cell at 390px (and its 4px gap at 320px).
+ * Rendered only when at least one person is connected.
+ */
+.ub-tabbar-presence {
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  left: calc(50% + 3px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 14px;
+  padding: 0 4px 0 3px;
+  border-radius: 999px;
+  background: var(--ub-tabbar-presence-bg);
+  color: var(--ub-tabbar-presence-ink);
+  box-shadow: 0 0 0 1.5px var(--ub-tabbar-presence-ring), 0 2px 5px rgba(10, 60, 44, 0.28);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.ub-tabbar-presence-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ub-tabbar-presence-dot);
+  animation: ub-tabbar-presence-pulse 2.4s ease-out infinite;
+}
+
+.ub-tabbar-presence-count {
+  display: block;
+  min-width: 5px;
+  text-align: center;
+}
+
+@keyframes ub-tabbar-presence-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 226, 160, 0.7); }
+  70% { box-shadow: 0 0 0 3.5px rgba(255, 226, 160, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 226, 160, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ub-tabbar-presence-dot { animation: none; }
 }
 
 @media (any-pointer: coarse) {
