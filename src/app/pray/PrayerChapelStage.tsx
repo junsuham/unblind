@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import { chapelWalkSpeed, type ChapelPlayer, type ChapelPoint } from '@/lib/prayerChapel'
+import type { SynagogueOffering } from '@/lib/synagogueOfferings'
 import type { ChapelArtMode, ChapelArtStatus } from './chapelArtAssets'
 import type { ChapelCameraView, ChapelWorldActor, createPrayerChapelRenderer } from './prayerChapelRenderer'
 import styles from './PrayerRoomScene.module.css'
@@ -24,12 +25,13 @@ export function defaultChapelView(): ChapelCameraView {
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const distance = (a: Contact, b: Contact) => Math.hypot(a.x - b.x, a.y - b.y)
 
-export function PrayerChapelStage({ player, speed, camera, goal, actors, art = 'baseline', onFloorTarget, onSeatTarget, onRendererChange, onViewChange }: {
+export function PrayerChapelStage({ player, speed, camera, goal, actors, offerings, art = 'baseline', onFloorTarget, onSeatTarget, onRendererChange, onViewChange }: {
   player: RefObject<ChapelPlayer>
   speed: RefObject<number>
   camera: RefObject<ChapelCameraView>
   goal: RefObject<ChapelPoint | null>
   actors: VisualActor[]
+  offerings?: readonly SynagogueOffering[]
   art?: ChapelArtMode
   onFloorTarget: (target: ChapelPoint) => void
   onSeatTarget: (id: number) => void
@@ -40,6 +42,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
   const canvas = useRef<HTMLCanvasElement>(null)
   const tags = useRef(new Map<string, HTMLDivElement>())
   const roster = useRef<VisualActor[]>([])
+  const offeringsRef = useRef<readonly SynagogueOffering[]>(offerings ?? [])
   const renderer = useRef<ReturnType<typeof createPrayerChapelRenderer> | null>(null)
   const marker = useRef<HTMLSpanElement>(null)
   const contacts = useRef(new Map<number, Contact>())
@@ -47,9 +50,14 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
   const autoRecovered = useRef(false)
   const [attempt, setAttempt] = useState(0)
   const [mode, setMode] = useState<ChapelRenderMode>('loading')
-  const [artStatus, setArtStatus] = useState<ChapelArtStatus>(art === 'baseline' ? 'default' : 'loading')
+  const [artStatus, setArtStatus] = useState<ChapelArtStatus>('default')
 
   useEffect(() => { roster.current = actors }, [actors])
+
+  useEffect(() => {
+    offeringsRef.current = offerings ?? []
+    renderer.current?.setOfferings(offeringsRef.current)
+  }, [offerings])
 
   useEffect(() => {
     const host = parent.current
@@ -59,7 +67,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
     let stopped = false
     let unavailable = false
     let painted = false
-    let lastArt: ChapelArtStatus = art === 'baseline' ? 'default' : 'loading'
+    let lastArt: ChapelArtStatus = 'default'
     let nativeLoss = false
     let frame = 0
     let timeout = 0
@@ -106,7 +114,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
     function onRestore() {
       if (!nativeLoss || stopped || !unavailable || document.hidden || autoRecovered.current) return
       autoRecovered.current = true
-      setArtStatus(art === 'baseline' ? 'default' : 'loading')
+      setArtStatus('default')
       setMode('loading')
       onRendererChange('loading')
       setAttempt((current) => current + 1)
@@ -233,6 +241,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
       if (stopped || unavailable) return
       try {
         renderer.current = create(node, art)
+        renderer.current.setOfferings(offeringsRef.current)
         resize()
       } catch { showFailure() }
     }).catch(showFailure)
@@ -316,7 +325,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
       onLostPointerCapture={(event) => pointerFinish(event, false)}>
       <canvas key={attempt} className={styles.chapelCanvas} ref={canvas} aria-hidden="true" />
       <span className={styles.floorMarker} ref={marker} aria-hidden="true" hidden />
-      {mode === 'loading' && <p role="status" className={styles.renderState}>{art === 'review' ? '도트 원본 기반 마리아와 교회를 불러오는 중' : '3D 교회 준비 중'}</p>}
+      {mode === 'loading' && <p role="status" className={styles.renderState}>{art === 'review' ? '1세기 회당과 마리아를 불러오는 중' : '3D 교회 준비 중'}</p>}
       {mode === '3d' && art === 'review' && artStatus === 'fallback' && <p role="status" className={styles.artFallback}>예배당 모델을 불러오지 못해 기본 공간을 표시합니다.</p>}
       {mode === 'unavailable' && (
         <div className={styles.renderState}>
@@ -324,7 +333,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, art = '
           <button type="button" onClick={() => {
             autoRecovered.current = false
             setMode('loading')
-            setArtStatus(art === 'baseline' ? 'default' : 'loading')
+            setArtStatus('default')
             onRendererChange('loading')
             setAttempt((current) => current + 1)
           }}>3D 다시 시도</button>

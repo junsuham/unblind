@@ -268,6 +268,9 @@ export async function loadVillageChurch(signal: AbortSignal) {
   return { church, dispose: () => disposeAsset(church) }
 }
 
+// Legacy baked chapel (Step 1/2). Step 3 renders the procedural 1st-century
+// synagogue from synagogueGeometry.ts, so the live scene no longer fetches
+// chapel.glb — the file and loader stay for rollback and the art checks only.
 export async function loadChapelRoomArt(signal: AbortSignal) {
   const { scene: room } = await loadAsset('chapel.glb', signal)
   // Combined bake already uses the chosen warm display transform. Applying

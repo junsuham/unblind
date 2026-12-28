@@ -100,6 +100,43 @@
 }
 .artCompare:focus-visible { outline: 2px solid #ffe9b1; outline-offset: 3px; }
 
+.hudActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  pointer-events: none;
+}
+.offeringButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--world-rim);
+  border-radius: 14px;
+  background: var(--world-glass);
+  color: var(--world-ink);
+  box-shadow: 0 4px 14px #35251155, inset 0 1px #fff6de30;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.offeringButton svg { flex: none; color: var(--world-accent); }
+.offeringButton:active { background: #634225f5; }
+.offeringButton:focus-visible { outline: 2px solid #fff2cb; outline-offset: 2px; }
+@media (max-width: 360px) {
+  .hudActions { gap: 5px; }
+  .offeringButton { padding: 0 9px; font-size: 12px; }
+}
+
 .chapelActors { z-index: 1; }
 .actorAnchor { position: absolute; top: 0; left: 0; --chapel-name-gap: 8px; --chapel-name-height: 20px; }
 .actorAnchor:not([style]), .actorAnchor[data-outside-room] { visibility: hidden; }
@@ -234,7 +271,7 @@
 @media (pointer: fine) and (min-width: 700px) {
   .desktopHelp {
     position: fixed;
-    inset: calc(env(safe-area-inset-top, 0px) + 14px) max(14px, env(safe-area-inset-right, 0px)) auto auto;
+    inset: calc(env(safe-area-inset-top, 0px) + 72px) auto auto max(14px, env(safe-area-inset-left, 0px));
     display: inline-block;
   }
 }

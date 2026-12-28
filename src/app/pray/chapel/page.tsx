@@ -9,8 +9,8 @@ import { PrayerRoomScene } from '../PrayerRoomScene'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: '교회 | 바이블 월드',
-  description: '교회 내부를 걸으며 장의자에 앉아 기도할 수 있는 3D 공간입니다.',
+  title: '회당 | 바이블 월드',
+  description: '1세기 회당 내부를 걸으며 돌벤치에 앉아 기도하고, 올리브유 등잔과 에벤에셀 기념돌을 남길 수 있는 3D 공간입니다.',
 }
 
 export default async function PrayerChapelPage({ searchParams }: { searchParams: Promise<{ art?: string | string[]; character?: string | string[] }> }) {
