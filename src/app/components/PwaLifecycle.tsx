@@ -399,7 +399,6 @@ export function PwaLifecycle() {
                 <p className="ios-title">언블라인드</p>
                 <span className="rounded-full bg-[var(--ub-surface-brand-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ub-color-brand)]">{platformLabel(platform)}</span>
               </div>
-              <p className="mt-1 ios-secondary">홈 화면에서 앱처럼 빠르게 시작하세요.</p>
             </div>
             <button type="button" onClick={dismissInstallOffer} aria-label="설치 안내 닫기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[24px] text-[var(--ub-text-tertiary)]">×</button>
           </div>
@@ -421,7 +420,6 @@ export function PwaLifecycle() {
               </div>
               <span className="mt-4 inline-flex rounded-full bg-[var(--ub-surface-brand-soft)] px-3 py-1 text-[12px] font-bold text-[var(--ub-color-brand)]">{platformLabel(platform)} 무료 설치</span>
               <h2 id="pwa-install-title" className="mt-3 text-[27px] font-bold leading-[34px] tracking-[-0.5px]">언블라인드 설치</h2>
-              <p className="mx-auto mt-2 max-w-[320px] ios-secondary">주소창 없이 전체 화면으로 열고, 홈 화면에서 한 번에 접속할 수 있습니다.</p>
             </div>
 
             {inAppBrowser !== 'none' ? (

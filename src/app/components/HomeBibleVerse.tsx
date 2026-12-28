@@ -47,7 +47,7 @@ export function HomeBibleVerse() {
       <div className="ub-reading-surface relative overflow-hidden rounded-[24px] px-[18px] pb-3 pt-[13px] text-[var(--ub-text-primary)]">
         {verse ? (
           <figure className="relative">
-            <span aria-hidden="true" className="pointer-events-none absolute left-[6px] top-[-9px] font-serif text-[44px] leading-none text-[var(--ub-color-brand)] opacity-25">“</span>
+            <span aria-hidden="true" className="pointer-events-none absolute left-[6px] top-[-9px] text-[44px] leading-none text-[var(--ub-color-brand)] opacity-25">“</span>
             <blockquote className="relative pt-[13px] text-[0.96875rem] font-semibold leading-[1.56] tracking-[-0.015em] wrap-anywhere">{verse.text}</blockquote>
             <figcaption className="mt-2 flex items-center justify-end gap-1.5 text-[0.8125rem] font-bold leading-[1.4] text-[var(--ub-text-secondary)]">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--ub-color-brand)]" />

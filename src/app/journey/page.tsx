@@ -129,9 +129,6 @@ export default async function FaithJourneyPage() {
             <br />
             나만의 신앙 리듬이 돼요
           </h2>
-          <p className="mt-2 text-[13px] leading-[20px] text-[var(--ub-text-secondary)]">
-            최근 90일의 체크인, 감사, 기도를 한곳에서 돌아봅니다.
-          </p>
         </section>
 
         {hasError && (

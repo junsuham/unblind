@@ -58,14 +58,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               enterKeyHint="search"
               maxLength={searchMaxLength}
               defaultValue={query}
-              aria-describedby="post-search-scope"
               placeholder="예: 감사, 관계"
               className="ub-search-input min-w-0 flex-1 bg-transparent py-2 text-base text-[var(--ub-text-primary)] outline-none placeholder:text-[var(--ub-text-secondary)]"
             />
           </div>
           <button type="submit" className="ml-auto min-h-12 shrink-0 rounded-xl bg-[var(--ub-color-brand-action)] px-4 py-2 text-base font-semibold text-white">검색</button>
         </div>
-        <p id="post-search-scope" className="mt-2 text-xs leading-relaxed text-[var(--ub-text-secondary)]">전체 게시판에서 최근 글부터 최대 {searchLimit}개를 찾아요.</p>
         {query && <Link href="/search" className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[var(--ub-text-on-brand-accent)]"><SystemIcon name="close" size={14} />검색어 지우기</Link>}
       </form>
 

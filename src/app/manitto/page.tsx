@@ -23,7 +23,7 @@ export default async function ManittoPage() {
         <span className="min-w-0 flex-1"><strong className="block text-[18px]">우리 모임 기도 마니또 만들기</strong><span className="mt-1 block break-keep text-[12px] leading-[18px] text-[var(--ub-text-secondary)]">참가자 명단을 만들고 각자 확인할 수 있는 비밀 링크를 보내요.</span></span>
         <span aria-hidden className="text-[23px] text-[var(--ub-text-tertiary)]">›</span>
       </Link>
-      <div className="mb-3 px-1"><h2 className="text-[16px] font-bold text-[var(--ub-text-on-brand-primary)]">언블라인드 주간 마니또</h2><p className="mt-1 text-[12px] text-[var(--ub-text-on-brand-secondary)]">앱 참여자들과 한 주 동안 익명으로 기도하고 응원해요.</p></div>
+      <div className="mb-3 px-1"><h2 className="text-[16px] font-bold text-[var(--ub-text-on-brand-primary)]">언블라인드 주간 마니또</h2></div>
       <ManittoClient {...manitto} />
     </AppShell>
   )

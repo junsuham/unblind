@@ -101,7 +101,6 @@ export default function PraiseRecommendations({
       <section aria-labelledby="praise-situation-title" className="mb-5">
         <div className="mb-2 px-1">
           <h2 id="praise-situation-title" className="text-[14px] font-bold text-[var(--ub-text-on-brand-primary)]">지금 마음에 필요한 찬양</h2>
-          <p className="mt-0.5 text-[11px] text-[var(--ub-text-on-brand-tertiary)]">상황을 선택하면 어울리는 찬양부터 바로 재생됩니다.</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {praiseSituations.filter((item) => item.key !== 'all').map((item) => {

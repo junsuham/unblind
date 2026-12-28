@@ -31,7 +31,7 @@ function Icon({name}:{name:Action}) {
 }
 function Compass() {
   return <svg aria-hidden="true" viewBox="-25 -41 50 67" width="44" height="58" fill="none" stroke="#755438">
-    <text y="-27" textAnchor="middle" stroke="none" fill="#583c24" fontFamily="Georgia,serif" fontWeight="bold" fontSize="14">N</text>
+    <text y="-27" textAnchor="middle" stroke="none" fill="#583c24" style={{ fontFamily: 'var(--ub-font-system)' }} fontWeight="bold" fontSize="14">N</text>
     <circle r="15.5"/><circle r="13" strokeDasharray=".85 2.55"/>
     {[45,135,225,315,0,90,180,270].map(a=><g key={a} transform={`rotate(${a}) scale(${a%90?.69:1})`}>
       <path d="M0 -22L-4 0H4Z" fill="#fff2cd"/>

@@ -137,7 +137,6 @@ export default function GratitudeJournal() {
       <header className={styles.hero}>
         <p>GRATITUDE JOURNAL</p>
         <h1>하루 한 줄이면 충분해요</h1>
-        <span>작은 감사를 모아 한 달의 은혜를 돌아보세요.</span>
       </header>
 
       <nav className={styles.tabs} aria-label="감사일기 메뉴">

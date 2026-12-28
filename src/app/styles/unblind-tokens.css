@@ -123,6 +123,8 @@
 
   /* Web type scale: the same default sizes, relative to user text settings. */
   --ub-font-system:
+    "Pretendard Variable",
+    Pretendard,
     -apple-system,
     BlinkMacSystemFont,
     "SF Pro Display",

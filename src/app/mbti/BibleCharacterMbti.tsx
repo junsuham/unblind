@@ -79,8 +79,7 @@ function Intro({
         <p className={styles.englishEyebrow}>My Bible character Type Indicator</p>
         <h1 id="bible-mbti-title">나와 닮은 성경 인물은?</h1>
         <p className={styles.introCopy}>
-          관계, 말씀을 바라보는 방식, 결정과 생활 리듬을 따라
-          성경 속 믿음의 인물과 닮은 모습을 발견해보세요.
+          성경 속 믿음의 인물과 나의 닮은 모습을 찾아보세요.
         </p>
 
         <div className={styles.introMeta} aria-label="검사 정보">

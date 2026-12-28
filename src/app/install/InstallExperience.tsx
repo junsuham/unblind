@@ -135,11 +135,6 @@ export function InstallExperience() {
         eyebrow="iOS · Android 무료 설치"
         title="앱으로 설치하기"
         titleSize="compact"
-        description={
-          env?.standalone
-            ? '홈 화면의 언블라인드 아이콘으로 언제든 다시 열 수 있어요.'
-            : '기기에 맞는 설치 방법을 보여드려요.'
-        }
       />
 
       {!env ? (
@@ -161,11 +156,6 @@ export function InstallExperience() {
           {env.platform === 'desktop' && <DesktopQrCard installUrl={env.installUrl} />}
 
           <GuideTabs tab={tab} onChange={setTab} installUrl={env.installUrl} />
-
-          <p className="px-3 text-center text-[12px] font-medium leading-[18px] text-[var(--ub-text-on-brand-secondary)]">
-            설치 후에는 홈 화면의 언블라인드 아이콘으로 열려요. 새 버전은 앱 안에서 업데이트 버튼으로
-            안내해요.
-          </p>
 
           <Link
             href="/"
@@ -491,9 +481,6 @@ function DesktopQrCard({ installUrl }: { installUrl: string }) {
       >
         폰 카메라로 스캔하면 바로 열려요
       </h2>
-      <p className="mt-1.5 break-keep text-[13px] leading-[19px] text-[var(--ub-text-secondary)]">
-        아래 QR을 찍거나 설치 링크를 복사해서 모임에 공유하세요.
-      </p>
 
       <div className="mt-4 flex justify-center">
         <div className="rounded-[22px] bg-white p-3 shadow-[0_12px_28px_-14px_rgba(72,38,26,0.4)] ring-1 ring-black/5">
@@ -508,9 +495,6 @@ function DesktopQrCard({ installUrl }: { installUrl: string }) {
         <CopyButton text={installUrl} label="링크 복사" className={SECONDARY_BUTTON} />
         <CopyButton text={shareText} label="카톡 공지 문구 복사" className={SECONDARY_BUTTON} />
       </div>
-      <p className="mt-2.5 break-keep text-[11.5px] leading-[16px] text-[var(--ub-text-tertiary)]">
-        ‘카톡 공지 문구 복사’는 카톡방에 그대로 붙여넣을 수 있어요.
-      </p>
     </section>
   )
 }
@@ -526,10 +510,6 @@ function ShareCard({ installUrl, heading }: { installUrl: string; heading: strin
       <h2 className="mt-0.5 break-keep text-[18px] font-bold leading-[24px] tracking-[-0.02em]">
         {heading}
       </h2>
-      <p className="mt-1.5 break-keep text-[12.5px] leading-[18px] text-[var(--ub-text-secondary)]">
-        친구가 폰 카메라로 찍거나 링크를 누르면 설치 화면이 열려요.
-      </p>
-
       <div className="mt-3.5 flex justify-center">
         <div className="rounded-[20px] bg-white p-2.5 shadow-[0_10px_24px_-14px_rgba(72,38,26,0.4)] ring-1 ring-black/5">
           <InstallQrCode url={installUrl} className="h-[148px] w-[148px]" />

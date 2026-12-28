@@ -71,7 +71,6 @@ function MissionDraw() {
         <span className={styles.iconChip}><SystemIcon name="dice" size={22} /></span>
         <div>
           <h2 id="kit-mission-title">랜덤 미션 뽑기</h2>
-          <p>종류를 고르고 카드를 한 장 뽑아요.</p>
         </div>
       </div>
       <div className={styles.chips} role="group" aria-label="미션 종류">
@@ -204,7 +203,6 @@ function PublicTimer() {
         <span className={styles.iconChip}><SystemIcon name="timer" size={22} /></span>
         <div>
           <h2 id="kit-timer-title">타이머</h2>
-          <p>진행 시간을 정해두면 한 사람씩 돌아가며 하기 편해요.</p>
         </div>
       </div>
       <div className={styles.chips} role="group" aria-label="타이머 시간 선택">

@@ -133,7 +133,6 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
       </div>}
       {selectedChurch && <div className="mt-5">
         <label htmlFor="church-department" className="ios-title">하위 부서 <span className="font-normal text-[var(--ub-text-tertiary)]">(선택)</span></label>
-        <p className="mt-1 ios-caption text-[var(--ub-text-tertiary)]">청년부·대학부·찬양팀·셀 이름처럼 소속을 구체적으로 적을 수 있어요.</p>
         <input id="church-department" value={churchDepartment} onChange={(e) => setChurchDepartment(e.target.value)} maxLength={80} placeholder="예: 청년부, 대학부, 다윗찬양팀" className="mt-3 min-h-[50px] w-full rounded-[16px] border border-[var(--ub-control-border)] bg-[var(--ub-surface-input)] px-4 ios-body text-[var(--ub-text-primary)] outline-none placeholder:text-[var(--ub-text-tertiary)] focus:border-[var(--ub-color-brand)]" />
       </div>}
       <fieldset className="mt-6"><legend className="ios-title">현재 상태</legend><div className="mt-3 grid grid-cols-3 gap-2">

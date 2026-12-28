@@ -131,7 +131,7 @@ export default function EscapeLobby() {
           바이블 방탈출
         </h2>
         <p className={styles.heroCopy}>
-          말씀 속 장면을 직접 눌러 단서를 찾고, 잠긴 문을 열어 탈출하세요. 혼자서 바로 시작할 수 있어요.
+          말씀 속 장면을 직접 눌러 단서를 찾고, 잠긴 문을 열어 탈출하세요.
         </p>
         <div className={styles.heroChips}>
           <span className={styles.heroChip}>🗺️ {themeCount}개 테마</span>

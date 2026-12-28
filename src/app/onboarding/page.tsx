@@ -27,7 +27,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
         title={alreadyAgreed ? '커뮤니티 약속' : '들어가기 전 약속해주세요'}
         description={
           alreadyAgreed
-            ? '이미 동의한 커뮤니티 약속을 다시 확인할 수 있습니다.'
+            ? undefined
             : '이 공간은 익명 폭로 게시판이 아니라, 서로를 살리고 기도하기 위한 나눔 공간입니다.'
         }
       />

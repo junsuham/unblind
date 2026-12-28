@@ -241,11 +241,6 @@ export default function ManittoClient({
           <p className="mt-4 text-[13px] text-[var(--ub-text-secondary)]">이번 주 당신의 마니또</p>
           <h2 className="mt-1 text-[26px] font-bold tracking-[-0.5px]">{recipientNickname}</h2>
         </div>
-        <div className="px-5 py-4 text-center">
-          <p className="text-[14px] leading-[21px] text-[var(--ub-text-secondary)]">
-            정체를 알아내려 하기보다, 닉네임을 기억하며 조용히 기도하고 응원해주세요.
-          </p>
-        </div>
       </section>
 
       <section>

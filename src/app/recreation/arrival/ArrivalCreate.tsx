@@ -68,7 +68,7 @@ export default function ArrivalCreate() {
       <section className={styles.introCard}>
         <span className={styles.eyebrow}>모임 KIT · 도착 시계</span>
         <h2>누가 언제 왔는지<br />시계에 이름을 붙여요</h2>
-        <p>약속 시간을 정하고 링크를 공유하세요. 친구가 이름을 입력하면 진행자가 도착을 체크할 수 있어요.</p>
+        <p>약속 시간을 정하고 링크를 공유하세요.</p>
       </section>
 
       <form className={styles.formCard} onSubmit={(event) => void createRoom(event)}>

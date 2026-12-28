@@ -89,9 +89,6 @@ export default async function ActivityPage() {
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block text-[15px] text-[var(--ub-text-primary)]">나의 신앙 여정</strong>
-            <span className="mt-0.5 block truncate text-[11px] text-[var(--ub-text-secondary)]">
-              마음, 감사, 기도의 흐름을 돌아보세요
-            </span>
           </span>
           <span className="text-[22px] text-[var(--ub-text-tertiary)]" aria-hidden>›</span>
         </Link>

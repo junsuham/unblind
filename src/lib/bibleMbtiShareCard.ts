@@ -2,6 +2,22 @@ import { bibleCharacterImages, type BibleMbtiResult } from './bibleCharacterMbti
 
 const CARD_WIDTH = 1080
 const CARD_HEIGHT = 1350
+const SANS = '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif'
+const font = (weight: number, size: number) => `${weight} ${size}px ${SANS}`
+
+async function waitForMbtiFont() {
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined
+  if (!fonts || typeof fonts.load !== 'function') return
+  try {
+    await Promise.all(
+      [700, 800, 900].map((weight) =>
+        fonts.load(`${weight} 32px "Pretendard Variable"`, '나와 닮은 성경 인물 UNBLIND'),
+      ),
+    )
+  } catch {
+    // Pretendard를 불러오지 못하면 시스템 폰트 폴백으로 그린다.
+  }
+}
 
 function roundedRect(
   context: CanvasRenderingContext2D,
@@ -65,6 +81,7 @@ function canvasToPng(canvas: HTMLCanvasElement) {
 
 export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   await document.fonts?.ready
+  await waitForMbtiFont()
 
   const canvas = document.createElement('canvas')
   canvas.width = CARD_WIDTH
@@ -94,7 +111,7 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
 
   context.textAlign = 'center'
   context.fillStyle = '#f27652'
-  context.font = '800 24px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
+  context.font = font(800, 24)
   context.fillText('MY BIBLE CHARACTER TYPE INDICATOR', 540, 116)
 
   const characterImage = await loadImage(bibleCharacterImages[result.type])
@@ -129,30 +146,30 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   context.fillStyle = '#e45330'
   context.fill()
   context.fillStyle = '#ffffff'
-  context.font = '900 30px -apple-system, BlinkMacSystemFont, sans-serif'
+  context.font = font(900, 30)
   context.fillText(result.type, 540, 909)
 
   context.fillStyle = '#b7aaa5'
-  context.font = '700 24px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
+  context.font = font(700, 24)
   context.fillText('나와 닮은 성경 인물', 540, 982)
 
   context.fillStyle = '#ffffff'
-  context.font = '900 72px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
+  context.font = font(900, 72)
   context.fillText(result.character.name, 540, 1060)
 
   context.fillStyle = '#f27652'
-  context.font = '800 30px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
+  context.font = font(800, 30)
   context.fillText(result.character.tagline, 540, 1112, 840)
 
   context.fillStyle = '#d4cbc7'
-  context.font = '700 25px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
+  context.font = font(700, 25)
   context.fillText(result.character.traits.join('  ·  '), 540, 1170, 880)
 
   context.fillStyle = '#817571'
-  context.font = '700 21px -apple-system, BlinkMacSystemFont, sans-serif'
+  context.font = font(700, 21)
   context.fillText(`성향 선명도 ${result.similarity}%`, 540, 1220)
   context.fillStyle = '#e9e2df'
-  context.font = '900 25px -apple-system, BlinkMacSystemFont, serif'
+  context.font = font(900, 25)
   context.fillText('UNBLIND', 540, 1262)
 
   const blob = await canvasToPng(canvas)
