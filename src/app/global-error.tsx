@@ -8,7 +8,7 @@ export default function GlobalError({
 }) {
   return (
     <html lang="ko">
-      <body style={{ margin: 0, background: '#e45330', color: '#fff', fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif' }}>
+      <body style={{ margin: 0, background: '#e45330', color: '#fff', fontFamily: '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif' }}>
         <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}>
           <section style={{ width: '100%', maxWidth: 360, textAlign: 'center' }}>
             <h1 style={{ margin: 0, fontSize: 26 }}>앱을 다시 불러올게요</h1>

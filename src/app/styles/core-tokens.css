@@ -132,8 +132,8 @@
   --core-opacity-high: 0.9;
 
   /* Core typography from JSON */
-  --core-font-heading: Inter;
-  --core-font-body: Roboto;
+  --core-font-heading: "Pretendard Variable", Pretendard, sans-serif;
+  --core-font-body: "Pretendard Variable", Pretendard, sans-serif;
 
   --core-line-height-heading: 1.1;
   --core-line-height-body: 1.4;

@@ -74,7 +74,7 @@ describe('app shell bottom tab bar', () => {
     const wordmark = globalStyles.match(/\.ub-wordmark\s*\{([\s\S]*?)\}/)?.[1]
     expect(wordmark).toBeDefined()
     expect(wordmark).toContain('color: var(--ub-text-primary);')
-    expect(wordmark).toContain('ui-serif')
+    expect(wordmark).toContain('font-family: var(--ub-font-system);')
     expect(wordmark).toContain('font-weight: 700;')
     expect(globalStyles).not.toContain('filter: brightness(0) invert(1);')
     expect(globalStyles).not.toContain('.ub-logo-surface .ub-brand-logo')

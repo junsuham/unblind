@@ -159,8 +159,22 @@ export function layoutStoryText(
   return last
 }
 
-const SANS = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif'
+const SANS = '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif'
 const font = (weight: number, size: number) => `${weight} ${size}px ${SANS}`
+
+async function waitForStoryFont() {
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined
+  if (!fonts || typeof fonts.load !== 'function') return
+  try {
+    await Promise.all(
+      [600, 700, 800].map((weight) =>
+        fonts.load(`${weight} 32px "Pretendard Variable"`, '오늘의 말씀 BIBLE WORLD 0'),
+      ),
+    )
+  } catch {
+    // Pretendard를 불러오지 못하면 시스템 폰트 폴백으로 그린다.
+  }
+}
 
 function loadImage(source: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -451,6 +465,7 @@ function canvasToPngBlob(canvas: HTMLCanvasElement) {
 
 export async function createBibleWorldStoryCard(input: StoryCardInput): Promise<File> {
   await document.fonts?.ready
+  await waitForStoryFont()
 
   const canvas = document.createElement('canvas')
   canvas.width = STORY_CARD_WIDTH

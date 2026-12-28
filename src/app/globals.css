@@ -912,7 +912,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .ub-wordmark {
   display: inline-block;
   color: var(--ub-text-primary);
-  font-family: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Liberation Serif", "Times New Roman", Georgia, serif;
+  font-family: var(--ub-font-system);
   font-weight: 700;
   font-style: normal;
   font-synthesis: none;
