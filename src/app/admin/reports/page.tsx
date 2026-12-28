@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/adminAuth'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { worldChatReasons } from '@/lib/worldChatSafety'
 import AdminModerationButtons from './AdminModerationButtons'
 import {
   AdminHeader,
@@ -24,7 +25,7 @@ type ReportReason =
 
 type ReportRow = {
   id: string
-  target_type: 'post' | 'comment'
+  target_type: 'post' | 'comment' | 'world_chat'
   target_id: string
   reporter_actor_key: string
   reporter_user_id: string | null
@@ -34,6 +35,8 @@ type ReportRow = {
   status: 'pending' | 'reviewed' | 'dismissed'
   created_at: string
 }
+
+type ChatEvidence = { message_id: string; nickname: string; body: string; sent_at: string }
 
 type PostTarget = {
   id: string
@@ -128,6 +131,20 @@ export default async function AdminReportsPage() {
   const commentsById = new Map<string, CommentTarget>()
   const postAuthorsById = new Map<string, PostAuthorLink>()
   const commentAuthorsById = new Map<string, CommentAuthorLink>()
+  const evidence = new Map<string, ChatEvidence>()
+  let evidenceUnavailable = false
+  const messageIds = [...new Set(reports
+    .filter(report => report.target_type === 'world_chat' && report.status === 'pending')
+    .map(report => report.target_id))]
+  if (messageIds.length) {
+    const result = await supabaseAdmin.from('world_chat_evidence')
+      .select('message_id,nickname,body,sent_at')
+      .in('message_id', messageIds)
+      .gt('expires_at', new Date().toISOString())
+      .returns<ChatEvidence[]>()
+    evidenceUnavailable = !!result.error
+    result.data?.forEach(row => evidence.set(row.message_id, row))
+  }
 
   if (postIds.length > 0) {
     const { data: posts } = await supabaseAdmin
@@ -177,7 +194,7 @@ export default async function AdminReportsPage() {
     <AdminPageShell>
         <AdminHeader
           title="신고 관리"
-          description="최근 신고 100건을 확인하고 글과 댓글을 조치합니다."
+          description="최근 신고 100건을 확인하고 글·댓글·월드 채팅을 조치합니다."
         />
 
         <div className="mb-5">
@@ -219,8 +236,10 @@ export default async function AdminReportsPage() {
             const commentAuthor =
               commentTarget ? commentAuthorsById.get(commentTarget.id) : null
 
-            const targetStatus =
-              postTarget?.status ?? commentTarget?.status ?? 'unknown'
+            const chat = report.target_type === 'world_chat'
+            const chatEvidence = chat && report.status === 'pending' ? evidence.get(report.target_id) : null
+            const targetStatus = chat ? (chatEvidence ? 'available' : 'expired')
+              : postTarget?.status ?? commentTarget?.status ?? 'unknown'
 
             return (
               <article
@@ -230,11 +249,11 @@ export default async function AdminReportsPage() {
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium text-stone-400">
-                      {report.target_type === 'post' ? '게시글 신고' : '댓글 신고'}
+                      {chat ? '바이블 월드 채팅 신고' : report.target_type === 'post' ? '게시글 신고' : '댓글 신고'}
                     </p>
 
                     <h2 className="mt-1 font-bold text-black">
-                      {reasonLabels[report.reason]}
+                      {chat ? worldChatReasons[report.reason] : reasonLabels[report.reason]}
                     </h2>
                   </div>
 
@@ -243,16 +262,30 @@ export default async function AdminReportsPage() {
                   </span>
                 </div>
 
-                <div className="mb-4 rounded-2xl border border-white/70 p-4 text-sm leading-6 text-stone-600">
+                {!chat && <div className="mb-4 rounded-2xl border border-white/70 p-4 text-sm leading-6 text-stone-600">
                   <p>
                     <span className="font-medium text-black">
                       신고자:
                     </span>{' '}
                     {formatSensitiveEmail(report.reporter_email)}
                   </p>
-                </div>
+                </div>}
 
                 <div className="rounded-2xl bg-[#fff7f2] p-4">
+                  {chat && (chatEvidence ? (
+                    <>
+                      <p className="mb-2 text-xs font-medium text-stone-600">
+                        {chatEvidence.nickname} · {new Date(chatEvidence.sent_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
+                      </p>
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-stone-700">{chatEvidence.body}</p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-stone-600">
+                      {report.status !== 'pending' ? '신고 처리가 끝나 보관한 원문을 삭제했습니다.'
+                        : evidenceUnavailable ? '신고 원문을 불러오지 못했습니다. 새로고침해 주세요.'
+                          : '보관 기간이 끝났거나 작성자가 탈퇴해 원문이 없습니다.'}
+                    </p>
+                  ))}
                   {postTarget && (
                     <div>
                       <p className="mb-2 text-xs font-medium text-stone-400">
@@ -309,7 +342,7 @@ export default async function AdminReportsPage() {
                     </div>
                   )}
 
-                  {!postTarget && !commentTarget && (
+                  {!chat && !postTarget && !commentTarget && (
                     <p className="text-sm text-[#8E8E93]">
                       신고 대상이 없거나 이미 삭제되었습니다.
                     </p>
@@ -332,12 +365,12 @@ export default async function AdminReportsPage() {
                   신고 시각: {new Date(report.created_at).toLocaleString('ko-KR')}
                 </p>
 
-                <AdminModerationButtons
+                {(!chat || (report.status === 'pending' && !evidenceUnavailable)) && <AdminModerationButtons
                   targetType={report.target_type}
                   targetId={report.target_id}
                   reportId={report.id}
                   targetStatus={targetStatus}
-                />
+                />}
               </article>
             )
           })}

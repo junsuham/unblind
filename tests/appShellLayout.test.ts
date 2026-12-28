@@ -52,9 +52,8 @@ describe('app shell bottom tab bar', () => {
     expect(appShell).toContain('ub-app-tabbar-content ub-app-tabbar-grid')
   })
 
-  it('labels the prayer tab 기도 with six equal columns and opens the prayer request board', () => {
-    expect(appShell).toMatch(/key: 'prayer',\s*label: '기도',\s*href: '\/board\/prayer',\s*icon: 'prayer'/)
-    expect(appShell).not.toContain('바이블월드')
+  it('opens Bible World with six equal columns', () => {
+    expect(appShell).toMatch(/key: 'prayer',\s*label: BIBLE_WORLD_NAME,\s*href: '\/pray',\s*icon: 'prayer'/)
     expect(appShell).toContain("const routes = ['/', '/board/prayer', '/board/faith', '/board/daily', '/notifications', '/post/new']")
     const grid = globalStyles.match(/\.ub-app-tabbar-grid\s*\{([\s\S]*?)\}/)?.[1]
     expect(grid).toBeDefined()

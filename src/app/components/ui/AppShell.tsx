@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SystemIcon, type SystemIconName } from './SystemIcon'
 import { UnblindWordmark } from './UnblindWordmark'
+import { BIBLE_WORLD_NAME, BIBLE_WORLD_SCENE_REVISION } from '@/lib/bibleWorld'
 
 type AppShellProps = {
   children: ReactNode
@@ -434,8 +435,8 @@ const bottomTabs: {
   },
   {
     key: 'prayer',
-    label: '기도',
-    href: '/board/prayer',
+    label: BIBLE_WORLD_NAME,
+    href: '/pray',
     icon: 'prayer',
   },
   {
@@ -576,15 +577,21 @@ export function BottomTabBar({ active }: BottomTabBarProps) {
       <div className="ub-app-tabbar-content ub-app-tabbar-grid">
         {bottomTabs.map((tab) => {
           const isActive = active === tab.key
-          const isBoard = tab.key === 'prayer' || tab.key === 'faith' || tab.key === 'daily'
+          const href = tab.key === 'prayer' ? `${tab.href}?scene=${BIBLE_WORLD_SCENE_REVISION}` : tab.href
+          const isBoard = tab.key === 'faith' || tab.key === 'daily'
           const isWrite = tab.key === 'write'
           const hasNewActivity = (isBoard && newBoards.has(tab.key)) || (tab.key === 'notifications' && hasUnreadNotifications)
 
           return (
             <Link
               key={tab.key}
-              href={tab.href}
-              prefetch
+              href={href}
+              prefetch={tab.key !== 'prayer'}
+              onNavigate={tab.key === 'prayer' ? (event) => {
+                // Do not transition from an installed app's preloaded scene/version.
+                event.preventDefault()
+                window.location.assign(href)
+              } : undefined}
               aria-current={isActive ? 'page' : undefined}
               aria-label={hasNewActivity ? `${tab.label} · ${tab.key === 'notifications' ? '읽지 않은 알림 있음' : '새 글 또는 댓글 있음'}` : undefined}
               className="ub-app-tabbar-link relative flex min-w-0 flex-col items-center justify-center active:bg-[var(--ub-glass-tile)]"

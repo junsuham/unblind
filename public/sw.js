@@ -252,12 +252,26 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET') return
 
+  const isBibleWorld = url.pathname === '/pray' || url.pathname.startsWith('/pray/')
+
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/offline.html')))
+    // The installed icon's start page must not revive an old HTTP-cached shell.
+    // Keep other navigations untouched (including auth callback redirects).
+    const refreshedShell = isBibleWorld
+    const online = refreshedShell ? fetch(request, { cache: 'no-store' }) : fetch(request)
+    event.respondWith(online.catch(() => caches.open(CACHE_NAME).then((cache) => cache.match('/offline.html'))))
+    return
+  }
+
+  if (isBibleWorld) {
+    // Route-segment requests between 3D spaces must not get a previous release's scene.
+    event.respondWith(fetch(request, { cache: 'no-store' }))
     return
   }
 
   const isVersionedAsset = url.pathname.startsWith('/_next/static/')
+    || /^\/bible-world\/journey-v\d+\/(?:house|bethesda|temple|olives)\.webp$/.test(url.pathname)
+    || /^\/brand\/bible-world-emblem-v\d+\.svg$/.test(url.pathname)
     || /^\/avatars\/bible(?:-mbti|-scenes|-expressions|-prayer)?-v\d+\/(?:thumbs\/)?[a-z]+(?:-[a-z]+)*\.webp$/.test(url.pathname)
     || /^\/icons\/app-drawer-v\d+\/[a-z]+\.webp$/.test(url.pathname)
     || /^\/icons\/app-drawer-mask-v\d+\.svg$/.test(url.pathname)

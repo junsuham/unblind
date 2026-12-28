@@ -51,8 +51,8 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icons/icon-192-v6.png', sizes: '192x192' }],
       },
       {
-        name: '기도의 방',
-        short_name: '기도의 방',
+        name: '바이블 월드',
+        short_name: '바이블 월드',
         url: '/pray',
         icons: [{ src: '/icons/icon-192-v6.png', sizes: '192x192' }],
       },

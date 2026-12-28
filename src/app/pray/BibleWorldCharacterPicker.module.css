@@ -1,0 +1,71 @@
+.picker {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  isolation: isolate;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse at 50% 27%, #634635 0, #322820 45%, #191512 87%);
+  color: #fff4db;
+  color-scheme: dark;
+}
+
+.page {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 65px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) max(16px, env(safe-area-inset-left, 0px));
+}
+
+.back {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + 12px) auto auto max(14px, env(safe-area-inset-left, 0px));
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cfb28a69;
+  border-radius: 14px;
+  background: #332820ed;
+  color: inherit;
+  text-decoration: none;
+}
+
+.selection { width: min(100%, 540px); }
+.header { display: grid; justify-items: center; gap: 6px; text-align: center; margin-block-end: clamp(16px, 4vh, 30px); }
+.header img { width: clamp(53px, 12vh, 80px); height: auto; filter: drop-shadow(0 6px 15px #150d0770); }
+.header p { margin: 4px 0 0; }
+.brand { color: #e8be85; font-size: .875rem; font-weight: 750; letter-spacing: .08em; }
+.header h1 { margin: 0; color: inherit; font-size: clamp(1.7rem, 5.5vw, 2.5rem); font-weight: 850; letter-spacing: -.04em; line-height: 1.12; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 3vw, 16px); }
+
+.card {
+  --accent: #ebba8f;
+  --hue: #9b615f44;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d9b88870;
+  border-radius: clamp(16px, 4.5vw, 25px);
+  outline-offset: 3px;
+  background: linear-gradient(155deg, var(--hue), transparent 71%), #332922;
+  box-shadow: inset 0 1px #fff1cd28, 0 15px 28px #160c085f;
+  text-decoration: none;
+  color: #fff4db;
+  touch-action: manipulation;
+  transition: border-color .18s ease, transform .18s ease;
+}
+
+.card[data-character='mary'] { --accent: #ccdde9; --hue: #6b829c63; }
+.card:focus-visible, .back:focus-visible { outline: 2px solid #ffdfab; }
+.card:active { transform: scale(.98); }
+.portrait { position: relative; min-height: 0; aspect-ratio: .79; background: radial-gradient(ellipse at 50% 45%, var(--hue), transparent 68%); }
+.portrait img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.cardFooter { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 52px; padding: 8px clamp(9px, 3vw, 16px); border-top: 1px solid #fbc48837; background: #231a16c4; }
+.cardFooter strong { font-size: clamp(1.15rem, 4.4vw, 1.45rem); line-height: 1.1; color: inherit; }
+.arrow { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: #fff3cf15; color: var(--accent); }
+
+@media (hover: hover) { .card:hover { border-color: var(--accent); transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover, .card:active { transform: none; } }

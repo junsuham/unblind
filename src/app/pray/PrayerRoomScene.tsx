@@ -1,112 +1,125 @@
 'use client'
 
-import Image from 'next/image'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DragEvent, KeyboardEvent, MouseEvent, PointerEvent, TouchEvent } from 'react'
-import { FaithAvatarSprite } from '@/app/components/FaithAvatarSprite'
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PrayerRoomChat, usePrayerRoomLive } from '@/app/components/PrayerRoomLive'
-import { useFaithAvatar } from '@/app/components/useFaithAvatar'
-import { SystemIcon } from '@/app/components/ui/SystemIcon'
-import { bibleAvatarPresets, suggestedBibleAvatar, type BibleAvatarPreset } from '@/lib/pixelAvatar'
+import { BIBLE_WORLD_NAME, bibleWorldCharacterHref, parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import {
-  prayerCameraY, prayerPlatforms, prayerSummitLevel,
-  prayerWorldHeight, prayerWorldWidth, startPrayerAscent, stepPrayerAscent,
-  type PrayerMove,
-} from '@/lib/prayerParkour'
-import { latestPrayerRoomBubbles, prayerRoomPoseSrc } from '@/lib/prayerRoomLive'
+  chapelRunSpeed, chapelSeat, chapelStickDeadZone, decodeChapelPresence, encodeChapelPresence, nearbyChapelSeat, planChapelWalk, sitInChapel,
+  standInChapel, startChapel, stepChapelMovement, stepChapelWalk, type ChapelPoint,
+} from '@/lib/prayerChapel'
+import { latestPrayerRoomBubbles, type PrayerRoomMessage } from '@/lib/prayerRoomLive'
+import { defaultChapelView, PrayerChapelStage, type ChapelRenderMode } from './PrayerChapelStage'
+import type { ChapelCameraView } from './prayerChapelRenderer'
+import type { ChapelArtMode } from './chapelArtAssets'
+import { WorldJoystick } from './WorldJoystick'
 import styles from './PrayerRoomScene.module.css'
+import worldStyles from './UnblindWorld.module.css'
 
-const arrows = [
-  { move: 'up', glyph: '▲', label: '위로 뛰기' },
-  { move: 'left', glyph: '◀', label: '왼쪽으로 이동' },
-  { move: 'down', glyph: '▼', label: '기도 자세' },
-  { move: 'right', glyph: '▶', label: '오른쪽으로 이동' },
-] as const
-const keyboardMoves: Readonly<Record<string, PrayerMove | undefined>> = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
-}
-const avatars = new Map(bibleAvatarPresets.map((item) => [item.id, item]))
+const keysForMovement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'])
+const activeEditor = (target: EventTarget | null) => target instanceof HTMLElement && Boolean(target.closest('input,textarea,select,[contenteditable],dialog[open]'))
+type LiveRoom = ReturnType<typeof usePrayerRoomLive>
 
-function bubbleEdge(x: number) {
-  return x < 78 ? 'left' : x > prayerWorldWidth - 78 ? 'right' : undefined
+function ChapelIcon({ name }: { name: 'back' | 'camera' | 'run' }) {
+  const path = {
+    back: 'M19 12H5m7 7-7-7 7-7',
+    camera: 'M20 7a9 9 0 1 0 1 8M20 3v5h-5m-3 1v6m-3-3h6',
+    run: 'M13 4a1.25 1.25 0 1 0 2.5 0A1.25 1.25 0 0 0 13 4ZM3 13l5-1 3-4 4 2 1 3 5 1M3 19l6-1 3-4m0-5-2 6 5 2 1 4',
+  }[name]
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
 }
 
-function PrayerRoomAvatar({
-  avatar, name, size, message, preloadPose = false,
-}: {
-  avatar: BibleAvatarPreset
-  name: string
-  size: number
-  message?: string
-  preloadPose?: boolean
-}) {
-  const [loadedPose, setLoadedPose] = useState<string | null>(null)
-  const [failedPose, setFailedPose] = useState<string | null>(null)
-  const kneeling = prayerRoomPoseSrc(avatar.id)
-  const canLoad = Boolean(kneeling && failedPose !== kneeling)
-  const hasPose = canLoad && loadedPose === kneeling
+function PrayerRoomLabel({ name, message }: { name: string; message?: string }) {
   return (
     <>
-      <span className={styles.avatarArt} data-has-pose={hasPose || undefined}>
-        <FaithAvatarSprite avatar={avatar} name={name} size={size} className={`${styles.sprite} ${styles.standingSprite}`} />
-        {canLoad && kneeling && (
-          <Image
-            src={kneeling}
-            alt={`${name}의 기도 자세`}
-            className={`${styles.sprite} ${styles.kneelingSprite}`}
-            width={size}
-            height={size}
-            unoptimized
-            loading={preloadPose ? 'eager' : 'lazy'}
-            onLoad={() => setLoadedPose(kneeling)}
-            onError={() => setFailedPose(kneeling)}
-          />
-        )}
-      </span>
       <span className={styles.nameTag} title={name}>{name}</span>
       {message && <span className={styles.speechBubble} aria-hidden="true"><span>{message}</span></span>}
     </>
   )
 }
 
-function JumpPictogram() {
+function PrayerPictogram() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 28 28" width="31" height="31" fill="currentColor">
-      <path d="M13 3h2l8 8-3 3-4-4v11h-4V10l-4 4-3-3zM6 23h16v2H6z" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4.3c-.55-1.2-2.06-1.18-2.5.26l-2.23 6.59c-.31.89-.7 1.54-1.28 2.13l-3.2 3.32 3.74 3.74 3.58-3.57c1.26-1.27 1.89-2.52 1.89-4V4.3Z" />
+      <path d="M12 4.3c.55-1.2 2.06-1.18 2.5.26l2.23 6.59c.31.89.7 1.54 1.28 2.13l3.2 3.32-3.74 3.74-3.58-3.57c-1.26-1.27-1.89-2.52-1.89-4M5.05 14.27l3.62 3.62m10.28-3.62-3.62 3.62" />
     </svg>
   )
 }
 
+function SeatPictogram() {
+  return <svg aria-hidden="true" viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round"><path d="M3.1 10.5h11.8m-10.5 0v4.1m9.2-4.1v4.1M4.2 10.5V5.9c0-.6.4-1 1-1h7.6c.6 0 1 .4 1 1v4.6M4.3 8.1h9.4" /></svg>
+}
+
 export function PrayerRoomScene({
-  storageScope, characterName,
+  character, characterName, viewer, art = 'live',
 }: {
-  storageScope: string
+  character: BibleWorldCharacter
   characterName: string
+  viewer: string
+  art?: ChapelArtMode
 }) {
-  const { ready, avatar } = useFaithAvatar(storageScope, characterName)
-  const live = usePrayerRoomLive()
+  const live = usePrayerRoomLive(viewer)
+  return <PrayerRoomSurface characterName={characterName} avatar={character} live={live} art={art} />
+}
+
+/** Local test route uses the same surface and input code but never joins a live room. */
+export function PrayerRoomArtReview({ art }: { art: ChapelArtMode }) {
+  const characterName = '마리아'
+  const [messages, setMessages] = useState<PrayerRoomMessage[]>([])
+  const serial = useRef(0)
+  const send = useCallback(async (chat?: string) => {
+    if (!chat) return false
+    const entry = { id: String(++serial.current), nickname: characterName, text: chat, sentAt: new Date().toISOString() }
+    setMessages((previous) => [...previous.slice(-19), entry])
+    return true
+  }, [])
+  const updatePosition = useCallback(() => undefined, [])
+  const live: LiveRoom = { status: 'ready', peers: [], messages, updatePosition, send }
+  return <PrayerRoomSurface characterName={characterName} avatar="mary" live={live} art={art} localReview />
+}
+
+function PrayerRoomSurface({ avatar, characterName, live, art, localReview = false }: {
+  avatar: BibleWorldCharacter
+  characterName: string
+  live: LiveRoom
+  art: ChapelArtMode
+  localReview?: boolean
+}) {
   const { updatePosition } = live
-  const [bestLevel, setBestLevel] = useState(0)
-  const [inChapel, setInChapel] = useState(false)
-  const [chapelPraying, setChapelPraying] = useState(false)
+  const [interaction, setInteraction] = useState({ seatId: null as number | null, nearby: null as number | null, praying: false })
+  const [rendererMode, setRendererMode] = useState<ChapelRenderMode>('loading')
+  const graphicsReady = useRef(false)
+  const onRendererChange = useCallback((mode: ChapelRenderMode) => {
+    graphicsReady.current = mode === '3d'
+    setRendererMode(mode)
+  }, [])
+  const [running, setRunning] = useState(false)
   const [messageTime, setMessageTime] = useState(0)
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const spriteRef = useRef<HTMLDivElement>(null)
-  const chapelClose = useRef<HTMLButtonElement>(null)
-  const player = useRef(startPrayerAscent())
-  const best = useRef(0)
-  const keys = useRef(new Map<string, PrayerMove>())
-  const queuedJump = useRef(false)
-  const queuedPrayer = useRef(false)
-  const swipeStart = useRef<{ x: number; y: number } | null>(null)
-  const timers = useRef(new Set<number>())
+  const viewport = useRef<HTMLDivElement>(null)
+  const player = useRef(startChapel())
+  const camera = useRef(defaultChapelView())
+  const updateCamera = useCallback((update: (previous: ChapelCameraView) => ChapelCameraView) => {
+    camera.current = update(camera.current)
+  }, [])
+  const movementSpeed = useRef(0)
+  const goal = useRef<ChapelPoint | null>(null)
+  const route = useRef<readonly ChapelPoint[]>([])
+  const keys = useRef(new Set<string>())
+  const stick = useRef<ChapelPoint>({ x: 0, z: 0 })
+  const sprint = useRef(false)
+  const pendingPrayer = useRef(false)
+  const seatCommand = useRef<'toggle' | null>(null)
+  const occupied = useRef<ReadonlySet<number>>(new Set())
   const hasMessages = live.messages.length > 0
   const bubbles = useMemo(() => latestPrayerRoomBubbles(live.messages, messageTime), [live.messages, messageTime])
+  const peers = useMemo(() => live.peers.flatMap((peer) => typeof peer.chapelZ === 'number' ? [{
+    ...peer, position: decodeChapelPresence({ ...peer, chapelZ: peer.chapelZ }), avatar: parseBibleWorldCharacter(peer.avatarId) ?? 'paul' as const,
+  }] : []), [live.peers])
 
   useEffect(() => {
-    if (inChapel) chapelClose.current?.focus({ preventScroll: true })
-  }, [inChapel])
+    occupied.current = new Set(peers.flatMap(({ position }) => position.seatId !== null ? [position.seatId] : []))
+  }, [peers])
 
   useEffect(() => {
     if (!hasMessages) return
@@ -117,307 +130,193 @@ export function PrayerRoomScene({
   }, [hasMessages])
 
   useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport) return
     const inputs = keys.current
-    const pendingTimers = timers.current
-    let scale = 1
-    let height = 400
-    let camera = prayerCameraY(player.current.y, height)
+    let lastInteraction = { seatId: null as number | null, nearby: null as number | null, praying: false }
     let frame = 0
     let previous = 0
     let lastSent = 0
-
-    function resize() {
-      if (!viewport) return
-      scale = (viewport.clientWidth || prayerWorldWidth) / prayerWorldWidth
-      height = (viewport.clientHeight || 400) / scale
-      camera = prayerCameraY(player.current.y, height)
-      viewport.style.setProperty('--room-scale', String(scale))
-      viewport.style.setProperty('--room-pan', `${-camera * scale}px`)
-    }
-
     function render(now: number) {
-      if (!viewport) return
-      if (document.visibilityState === 'hidden') {
-        previous = 0
-        frame = window.requestAnimationFrame(render)
-        return
-      }
+      if (document.hidden) { previous = 0; return }
       const dt = previous === 0 ? 1 / 60 : (now - previous) / 1000
       previous = now
-      const movement = new Set(inputs.values())
-      if (!inChapel) {
-        const jump = queuedJump.current
-        queuedJump.current = false
-        if (queuedPrayer.current) movement.add('down')
-        if (movement.size || jump || player.current.platform === null) {
-          player.current = stepPrayerAscent(player.current, movement, jump, dt)
-          if (player.current.platform !== null) queuedPrayer.current = false
-        }
+      const last = player.current
+      const keyboardX = Number(inputs.has('KeyD') || inputs.has('ArrowRight')) - Number(inputs.has('KeyA') || inputs.has('ArrowLeft'))
+      const keyboardZ = Number(inputs.has('KeyW') || inputs.has('ArrowUp')) - Number(inputs.has('KeyS') || inputs.has('ArrowDown'))
+      const movement = { x: keyboardX || stick.current.x, z: keyboardZ || stick.current.z }
+      const moving = graphicsReady.current && !activeEditor(document.activeElement) && Math.hypot(movement.x, movement.z) > chapelStickDeadZone
+      const running = sprint.current || inputs.has('ShiftLeft') || inputs.has('ShiftRight')
+      if (!graphicsReady.current) release()
+      else if (seatCommand.current) {
+        route.current = []
+        goal.current = null
+        const near = nearbyChapelSeat(last, occupied.current, lastInteraction.nearby ?? undefined, true)
+          ?? nearbyChapelSeat(last, occupied.current)
+        player.current = last.seatId !== null ? standInChapel(last) : near ? sitInChapel(last, near.id, occupied.current, true) : last
+      } else if (pendingPrayer.current) {
+        route.current = []
+        goal.current = null
+        player.current = { ...last, praying: !last.praying }
+      } else if (moving) {
+        route.current = []
+        goal.current = null
+        player.current = stepChapelMovement(last, movement, camera.current.yaw, dt, running)
+      } else if (route.current.length) {
+        const next = stepChapelWalk(last, route.current, dt, running)
+        player.current = next.player
+        route.current = next.route
+        if (next.route.length === 0) goal.current = null
       }
-      const { x, y, facing, platform, isPraying } = player.current
-      const idealCamera = prayerCameraY(y, height)
-      if (Math.abs(camera - idealCamera) > .3) {
-        camera += (idealCamera - camera) * Math.min(1, dt * 12)
-        viewport.style.setProperty('--room-pan', `${-camera * scale}px`)
+      seatCommand.current = null
+      pendingPrayer.current = false
+      const position = player.current
+      movementSpeed.current = position.seatId === null && last.seatId === null && dt > 0
+        ? Math.min(chapelRunSpeed, Math.hypot(position.x - last.x, position.z - last.z) / dt) : 0
+      // A small exit margin keeps the contextual action from flashing on/off at its edge.
+      const retained = lastInteraction.nearby !== null ? nearbyChapelSeat(position, occupied.current, lastInteraction.nearby, true) : undefined
+      const nearby = retained?.id ?? nearbyChapelSeat(position, occupied.current)?.id ?? null
+      const { seatId, praying } = position
+      if (lastInteraction.seatId !== seatId || lastInteraction.nearby !== nearby || lastInteraction.praying !== praying) {
+        lastInteraction = { seatId, nearby, praying }
+        setInteraction(lastInteraction)
       }
-      const sprite = spriteRef.current
-      if (sprite) {
-        sprite.style.left = `${x}px`
-        sprite.style.top = `${y}px`
-        sprite.dataset.facing = facing
-        sprite.dataset.moving = String(platform === null || movement.has('left') || movement.has('right'))
-        sprite.dataset.praying = String(isPraying)
-        sprite.dataset.bubbleEdge = bubbleEdge(x) ?? ''
-      }
-      if (platform !== null && platform > best.current) {
-        best.current = platform
-        setBestLevel(platform)
-      }
-      if (ready && now - lastSent > 250) {
+      if (now - lastSent > 230) {
         lastSent = now
-        updatePosition({ x, y, facing, avatarId: avatar.id, isPraying: inChapel ? chapelPraying : isPraying })
+        updatePosition({ ...encodeChapelPresence(position), avatarId: avatar })
       }
       frame = window.requestAnimationFrame(render)
     }
 
     function release() {
       inputs.clear()
-      queuedJump.current = false
-      queuedPrayer.current = false
+      stick.current = { x: 0, z: 0 }
+      movementSpeed.current = 0
+      pendingPrayer.current = false
+      seatCommand.current = null
+      route.current = []
+      goal.current = null
     }
-
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(viewport)
+    function keyDown(event: KeyboardEvent) {
+      if (!graphicsReady.current || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || activeEditor(event.target)) return
+      const inButton = event.target instanceof Element && event.target.closest('button,a')
+      if (event.code === 'KeyE' && !event.repeat && (player.current.seatId !== null || nearbyChapelSeat(player.current, occupied.current))) {
+        event.preventDefault()
+        seatCommand.current = 'toggle'
+      } else if (event.code === 'Space' && !event.repeat && !inButton) {
+        event.preventDefault()
+        pendingPrayer.current = true
+      } else if (keysForMovement.has(event.code)) {
+        event.preventDefault()
+        inputs.add(event.code)
+      }
+    }
+    function keyUp(event: KeyboardEvent) { inputs.delete(event.code) }
+    function visibility() {
+      release()
+      window.cancelAnimationFrame(frame)
+      previous = 0
+      if (!document.hidden) frame = window.requestAnimationFrame(render)
+    }
     window.addEventListener('blur', release)
-    document.addEventListener('visibilitychange', release)
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
+    document.addEventListener('visibilitychange', visibility)
     frame = window.requestAnimationFrame(render)
     return () => {
-      observer.disconnect()
       window.cancelAnimationFrame(frame)
       window.removeEventListener('blur', release)
-      document.removeEventListener('visibilitychange', release)
-      for (const timer of pendingTimers) window.clearTimeout(timer)
-      pendingTimers.clear()
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
+      document.removeEventListener('visibilitychange', visibility)
       release()
     }
-  }, [avatar.id, chapelPraying, inChapel, ready, updatePosition])
+  }, [avatar, updatePosition])
 
-  function beginMove(id: string, move: PrayerMove) {
-    if (inChapel) return
-    if (move === 'down') queuedPrayer.current = true
-    else {
-      queuedPrayer.current = false
-      if ((move === 'jump' || move === 'up') && !keys.current.has(id)) queuedJump.current = true
-    }
-    keys.current.set(id, move)
+  function activeDirection() {
+    return Array.from(keys.current).some((code) => !code.startsWith('Shift'))
+      || Math.hypot(stick.current.x, stick.current.z) > chapelStickDeadZone
   }
 
-  function stageTouchStart(event: TouchEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement
-    const touch = event.touches[0]
-    swipeStart.current = !inChapel && event.touches.length === 1 && touch && !target.closest('button')
-      ? { x: touch.clientX, y: touch.clientY } : null
-  }
-
-  function stageTouchMove(event: TouchEvent<HTMLDivElement>) {
-    const start = swipeStart.current
-    const touch = event.touches[0]
-    if (!start || !touch || event.touches.length !== 1) return
-    const down = start.y - touch.clientY
-    if (down >= 22 && down > Math.abs(start.x - touch.clientX)) {
-      queuedPrayer.current = true
-      swipeStart.current = null
+  function walkToFloor(target: ChapelPoint) {
+    if (activeDirection() || pendingPrayer.current) return
+    const foot = standInChapel(player.current)
+    const next = planChapelWalk(foot, target)
+    if (next.length) {
+      player.current = foot
+      route.current = next
+      goal.current = target
     }
   }
 
-  function keyboardDown(event: KeyboardEvent<HTMLDivElement>) {
-    const move = keyboardMoves[event.code]
-    if (!move || event.metaKey || event.ctrlKey || event.altKey || inChapel) return
-    if (move === 'jump' && (event.target as HTMLElement).tagName === 'BUTTON') return
-    event.preventDefault()
-    beginMove(`key:${event.code}`, move)
-  }
-
-  function keyboardUp(event: KeyboardEvent<HTMLDivElement>) {
-    keys.current.delete(`key:${event.code}`)
-  }
-
-  function buttonControls(move: PrayerMove) {
-    function end(event: PointerEvent<HTMLButtonElement>) {
-      keys.current.delete(`pointer:${event.pointerId}`)
+  function selectSeat(id: number) {
+    if (player.current.seatId === id) {
+      seatCommand.current = 'toggle'
+      return
     }
-    return {
-      draggable: false,
-      onDragStart(event: DragEvent<HTMLButtonElement>) { event.preventDefault() },
-      onContextMenu(event: MouseEvent<HTMLButtonElement>) { event.preventDefault() },
-      onPointerDown(event: PointerEvent<HTMLButtonElement>) {
-        if (event.pointerType === 'mouse' && event.button !== 0) return
-        if (event.pointerType !== 'mouse') event.preventDefault()
-        event.currentTarget.setPointerCapture(event.pointerId)
-        beginMove(`pointer:${event.pointerId}`, move)
-      },
-      onPointerUp: end,
-      onPointerCancel: end,
-      onLostPointerCapture: end,
-      onClick(event: { detail: number }) {
-        if (event.detail !== 0) return
-        const id = `button:${move}`
-        beginMove(id, move)
-        const timer = window.setTimeout(() => {
-          timers.current.delete(timer)
-          keys.current.delete(id)
-        }, 175)
-        timers.current.add(timer)
-      },
+    const seat = chapelSeat(id)
+    if (!seat || occupied.current.has(id) || activeDirection()) return
+    const foot = standInChapel(player.current)
+    const seated = sitInChapel(foot, id, occupied.current)
+    if (seated !== foot) {
+      route.current = []
+      goal.current = null
+      player.current = seated
+    } else {
+      walkToFloor(seat.approach)
     }
   }
 
-  function resetAscent() {
-    player.current = startPrayerAscent()
-    keys.current.clear()
-    queuedJump.current = false
-    queuedPrayer.current = false
-    best.current = 0
-    setBestLevel(0)
-  }
-
-  const initialPlayer = startPrayerAscent()
-
+  const seatVisible = interaction.seatId !== null || interaction.nearby !== null
+  const seatTitle = interaction.seatId !== null ? '일어서기' : '앉기'
+  const prayerTitle = interaction.praying ? '기도 마치기' : '기도하기'
   return (
-    <div className={styles.experience}>
-      <section className={styles.container} aria-label="골고다 언덕과 예배당">
-        <div
-          className={styles.game}
-          onKeyDown={keyboardDown}
-          onKeyUp={keyboardUp}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              // iOS may not give a tapped button focus. Release only keyboard
-              // input here; captured touches release on pointerup/cancel.
-              for (const id of keys.current.keys()) if (id.startsWith('key:')) keys.current.delete(id)
-            }
-          }}
-        >
-          <div
-            ref={viewportRef}
-            className={styles.viewport}
-            role="group"
-            aria-label="골고다 언덕 오르기"
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Space"
-            tabIndex={inChapel ? -1 : 0}
-            data-level={bestLevel}
-            onWheel={(event) => { if (!inChapel && !event.ctrlKey && event.deltaY > 1) queuedPrayer.current = true }}
-            onTouchStart={stageTouchStart}
-            onTouchMove={stageTouchMove}
-            onTouchEnd={() => { swipeStart.current = null }}
-            onTouchCancel={() => { swipeStart.current = null }}
-          >
-            <div className={styles.world} style={{ width: prayerWorldWidth, height: prayerWorldHeight }} inert={inChapel}>
-              <div className={styles.landscape} aria-hidden="true">
-                <div className={styles.summitScenery} />
-                <div className={styles.ridgeScenery} />
-                <div className={styles.baseScenery} />
-              </div>
-              <div className={styles.summitChapel} style={{ left: 257, top: prayerPlatforms[prayerSummitLevel].y - 60 }} aria-hidden="true">
-                <div className={styles.chapelRoof} />
-                <div className={styles.chapelCross} />
-                <div className={styles.chapelDoor} />
-              </div>
-              {prayerPlatforms.map(({ x, y, width }, level) => (
-                <div key={level} className={styles.terrainPiece} aria-hidden="true" style={{ left: x, top: y, width }}>
-                  {level > 0 && <div className={styles.pew} data-rest-level={level} />}
-                  <div
-                    className={styles.ledge}
-                    data-ground={level === 0 || undefined}
-                    data-summit={level === prayerSummitLevel || undefined}
-                    data-checkpoint={level > 0 && level % 5 === 0 || undefined}
-                  />
-                </div>
-              ))}
-              {!inChapel && live.peers.map((peer) => (
-                <div
-                  key={peer.id}
-                  className={`${styles.player} ${styles.peer}`}
-                  style={{ left: peer.x, top: peer.y }}
-                  data-facing={peer.facing}
-                  data-praying={peer.isPraying === true}
-                  data-bubble-edge={bubbleEdge(peer.x)}
-                >
-                  <PrayerRoomAvatar avatar={avatars.get(peer.avatarId) ?? suggestedBibleAvatar(peer.nickname)} name={peer.nickname} size={60} message={bubbles.get(peer.nickname)?.text} />
-                </div>
-              ))}
-              {ready && (
-                <div ref={spriteRef} className={styles.player} style={{ left: initialPlayer.x, top: initialPlayer.y }}>
-                  <PrayerRoomAvatar avatar={avatar} name={characterName} size={67} message={bubbles.get(characterName)?.text} preloadPose />
-                </div>
-              )}
-            </div>
-            {inChapel ? (
-              <div className={styles.chapelView}>
-                <Image
-                  src="/prayer/prayer-room-reference-v2.png"
-                  alt=""
-                  fill
-                  sizes="(max-width: 480px) calc(100vw - 32px), 430px"
-                  unoptimized
-                  className={styles.chapelBackground}
-                />
-                <span className={styles.hudTitle}>기도하는 예배당</span>
-                <button type="button" ref={chapelClose} className={styles.backToHill} onClick={() => { setInChapel(false); setChapelPraying(false); viewportRef.current?.focus({ preventScroll: true }) }}>
-                  언덕으로 돌아가기
-                </button>
-                <div className={styles.chapelAvatar} data-praying={chapelPraying}>
-                  <PrayerRoomAvatar avatar={avatar} name={characterName} size={96} message={bubbles.get(characterName)?.text} preloadPose />
-                </div>
-                <button type="button" className={styles.chapelAction} aria-pressed={chapelPraying} onClick={() => setChapelPraying((value) => !value)}>
-                  <span aria-hidden="true">🙏 </span>{chapelPraying ? '묵상 마치기' : '조용히 기도하기'}
-                </button>
-              </div>
-            ) : (
-              <div className={styles.hud}>
-                <span className={styles.hudTitle}>골고다 언덕</span>
-                <span className={styles.steps} aria-label={`제일 높이 도달한 단계 ${bestLevel} / ${prayerSummitLevel}`}>
-                  {bestLevel} / {prayerSummitLevel}
-                  <span className={styles.progress} aria-hidden="true"><span style={{ inlineSize: `${bestLevel / prayerSummitLevel * 100}%` }} /></span>
-                </span>
-                {bestLevel === prayerSummitLevel && (
-                  <button type="button" className={styles.summitButton} onClick={() => setInChapel(true)}>예배당 입장</button>
-                )}
-              </div>
-            )}
-          </div>
-          {!inChapel && (
-            <div className={styles.controls}>
-              <div className={styles.pad} role="group" aria-label="캐릭터 이동">
-                {arrows.map(({ move, glyph, label }) => (
-                  <button type="button" key={move} data-move={move} aria-label={label} {...buttonControls(move)}>{glyph}</button>
-                ))}
-                <span className={styles.padCenter} aria-hidden="true" />
-              </div>
-              <div className={styles.controlActions}>
-                <button type="button" className={styles.iconButton} aria-label="언덕 시작점으로" onClick={resetAscent}>↺</button>
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  data-solo={!live.joined || undefined}
-                  aria-label={live.joined ? '혼자 하기' : '함께 입장'}
-                  title={live.joined ? '혼자 하기' : '함께 입장'}
-                  onClick={live.joined ? live.leave : live.enter}
-                >
-                  <SystemIcon name={live.joined ? 'person' : 'people'} size={19} />
-                </button>
-                <button type="button" className={styles.jump} aria-label="점프" {...buttonControls('jump')}>
-                  <JumpPictogram />
-                </button>
-              </div>
-            </div>
-          )}
+    <main className={`${styles.experience} ${worldStyles.chatViewport}`} data-prayer-room-viewport aria-labelledby="chapel-title"
+      onFocusCapture={(event) => {
+        if (activeEditor(event.target)) {
+          keys.current.clear()
+          stick.current = { x: 0, z: 0 }
+          route.current = []
+          goal.current = null
+        }
+      }}>
+      <div ref={viewport} id="chapel-stage" className={styles.viewport} role="group" aria-label="기도하는 예배당 탐색"
+        aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight Shift Space E" tabIndex={0}>
+        <PrayerChapelStage art={art} player={player} speed={movementSpeed} camera={camera} goal={goal} onRendererChange={onRendererChange} onViewChange={updateCamera}
+          onFloorTarget={walkToFloor} onSeatTarget={selectSeat}
+          actors={[
+            ...peers.map((peer) => ({ id: peer.id, avatar: peer.avatar, position: peer.position,
+              contents: <PrayerRoomLabel name={peer.nickname} message={bubbles.get(peer.nickname)?.text} />,
+            })),
+            { id: 'self', avatar, contents: <PrayerRoomLabel name={characterName} message={bubbles.get(characterName)?.text} /> },
+          ]} />
+      </div>
+      <header className={worldStyles.hud}>
+        <div className={worldStyles.titleBlock}>
+          {!localReview && <Link className={worldStyles.control} href={bibleWorldCharacterHref(avatar, 'return')} replace scroll={false} prefetch={false} aria-label="마을로 나가기"><ChapelIcon name="back" /></Link>}
+          <div className={worldStyles.title}><h1 id="chapel-title">교회</h1><span>{localReview ? (art === 'review' ? '도트 원본 기반 3D · 검토본' : '기존 3D · 로컬 채팅') : BIBLE_WORLD_NAME}</span></div>
         </div>
-      </section>
-      {live.joined && <PrayerRoomChat live={live} />}
-    </div>
+        {localReview && <Link className={styles.artCompare} href={art === 'review' ? '/pray/chapel/review?style=baseline' : '/pray/chapel/review'} prefetch={false} replace>{art === 'review' ? '기존 3D 보기' : '새 3D 보기'}</Link>}
+      </header>
+      <div className={worldStyles.bottom}>
+        {rendererMode === '3d' && <div className={`${styles.controls} ${worldStyles.controls}`} role="group" aria-label="예배당 조작">
+          <WorldJoystick controlsId="chapel-stage" onChange={(input) => { stick.current = input }} />
+          <span className={styles.desktopHelp}>클릭 이동 · 드래그 시점 · 휠 확대/축소</span>
+          <div className={styles.controlActions}>
+            {seatVisible && <button type="button" className={styles.seatButton} aria-keyshortcuts="E" onClick={() => {
+              seatCommand.current = 'toggle'
+              viewport.current?.focus({ preventScroll: true })
+            }}><SeatPictogram /><span>{seatTitle}</span></button>}
+            <button className={worldStyles.control} type="button" aria-label="시점 초기화" title="시점 초기화" onClick={() => updateCamera(defaultChapelView)}><ChapelIcon name="camera" /></button>
+            <button className={worldStyles.control} type="button" aria-label="달리기" title="달리기" aria-pressed={running}
+              onClick={() => { sprint.current = !sprint.current; setRunning(sprint.current) }}><ChapelIcon name="run" /></button>
+            <button type="button" className={styles.prayerButton} aria-label={prayerTitle} title={prayerTitle}
+              aria-keyshortcuts="Space" aria-pressed={interaction.praying} onClick={() => { pendingPrayer.current = true }}>
+              <PrayerPictogram /><span>{interaction.praying ? '기도 중' : '기도하기'}</span>
+            </button>
+          </div>
+        </div>}
+        <div className={worldStyles.chatDock}><PrayerRoomChat live={live} /></div>
+      </div>
+      <p className="sr-only" role="status">{interaction.seatId !== null ? '장의자에 앉았어요.' : interaction.nearby !== null ? '가까운 장의자에 앉을 수 있어요.' : ''}</p>
+    </main>
   )
 }

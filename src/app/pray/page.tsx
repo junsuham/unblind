@@ -1,21 +1,24 @@
 import type { Metadata } from 'next'
-import { AppShell, BottomTabBar } from '@/app/components/ui/AppShell'
 import { requireBetaUser } from '@/lib/betaAuth'
-import { PrayerRoomScene } from './PrayerRoomScene'
+import { BIBLE_WORLD_NAME, parseBibleWorldCharacter } from '@/lib/bibleWorld'
 import { generateBiblicalNickname } from '@/lib/profile'
+import { worldViewer } from '@/lib/worldViewer'
+import { BibleWorldCharacterPicker } from './BibleWorldCharacterPicker'
+import { UnblindWorld } from './UnblindWorld'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: '기도의 방 | 언블라인드',
-  description: '도트 캐릭터로 골고다 언덕을 오르고, 함께 들어온 사람들과 이야기하고 묵상합니다.',
+  title: `${BIBLE_WORLD_NAME} | 언블라인드`,
+  description: '바이블 월드에서 3D 마을을 걷고, 교회와 골고다를 만나보세요.',
 }
 
-export default async function PrayTogetherPage() {
+export default async function UnblindWorldPage({ searchParams }: { searchParams: Promise<{ from?: string | string[]; character?: string | string[] }> }) {
   const { user, profile } = await requireBetaUser()
-  return (
-    <AppShell topTitle="🍁 기도의 방" contentMode="contained" bottomBar={<BottomTabBar active="prayer" />}>
-      <PrayerRoomScene storageScope={user.id} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
-    </AppShell>
-  )
+  const { from, character } = await searchParams
+  const selected = parseBibleWorldCharacter(character)
+  if (!selected) return <BibleWorldCharacterPicker />
+  const arrival = from === 'chapel' ? 'chapel' : from === 'tomb' ? 'tomb' : 'village'
+  const viewer = worldViewer(user.id)
+  return <UnblindWorld key={`${viewer}:${selected}:${arrival}`} viewer={viewer} arrival={arrival} character={selected} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
 }

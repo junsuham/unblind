@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { bibleAvatarPresets } from '../src/lib/pixelAvatar'
 
 const pack = new URL('../public/avatars/bible-prayer-v1/', import.meta.url)
-const sceneCss = readFileSync(new URL('../src/app/pray/PrayerRoomScene.module.css', import.meta.url), 'utf8')
+// The 3D chapel now uses animated models; verify the legacy sprite pack independently.
 
 async function visibleBounds(data: Buffer) {
   const { data: rgba, info } = await sharp(data).raw().toBuffer({ resolveWithObject: true })
@@ -29,7 +29,7 @@ describe('kneeling Bible sprites', () => {
     expect(readdirSync(pack).sort()).toEqual(bibleAvatarPresets.map(({ id }) => `${id}.webp`).sort())
   })
 
-  it.each(bibleAvatarPresets)('matches the rendered standing height and ground anchor for $name', async ({ id, src }) => {
+  it.each(bibleAvatarPresets)('keeps the kneeling sprite inside the standing canvas for $name', async ({ id, src }) => {
     const data = readFileSync(new URL(`${id}.webp`, pack))
     const [pose, standing] = await Promise.all([
       visibleBounds(data),
@@ -44,13 +44,8 @@ describe('kneeling Bible sprites', () => {
     expect(maxY).toBeGreaterThanOrEqual(211)
     expect(maxY).toBeLessThan(216)
 
-    const rule = sceneCss.match(/\[data-praying='true'\] > \.avatarArt\[data-has-pose\] \.kneelingSprite\s*\{([^}]+)\}/)?.[1]
-    const scale = Number(rule?.match(/scale\(([\d.]+)\)/)?.[1])
-    const floor = info.height * Number(rule?.match(/transform-origin: center ([\d.]+)%/)?.[1]) / 100
-    const renderedHeight = (maxY - minY + 1) * scale
-    const renderedFloor = floor + (maxY + 1 - floor) * scale
-    expect(Math.abs(renderedHeight - (standing.maxY - standing.minY + 1))).toBeLessThan(1)
-    expect(Math.abs(renderedFloor - (standing.maxY + 1))).toBeLessThan(1)
-    expect(Math.max(info.width / 2 - minX, maxX + 1 - info.width / 2) * scale).toBeLessThan(info.width / 2)
+    expect(info.width).toBe(standing.info.width)
+    expect(info.height).toBe(standing.info.height)
+    expect(maxY).toBeLessThan(info.height)
   })
 })

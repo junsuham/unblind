@@ -1,0 +1,37 @@
+.joystick {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: 1px solid var(--world-rim, #ead8b45c);
+  border-radius: 50%;
+  background: #322619a6;
+  color: var(--world-ink, #fbefd6);
+  box-shadow: 0 4px 14px #35251155, inset 0 1px #fff6de30;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.joystick > * { pointer-events: none; }
+.joystick:focus-visible { outline: 2px solid #fff0b8; }
+.directions { position: absolute; width: 91%; height: 91%; color: #fff3d8a0; }
+.knob {
+  display: block;
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffe8bc;
+  border: 2px solid #fff5de;
+  box-shadow: 0 4px 10px #251a14a0, inset 0 -5px #b9854f69;
+}
+@media (max-height: 450px) {
+  .joystick { width: 74px; height: 74px; }
+  .knob { width: 32px; height: 32px; }
+}

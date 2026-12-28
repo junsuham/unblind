@@ -351,7 +351,7 @@ export function PwaLifecycle() {
   }
 
   // Installation and update prompts must not cover the room chat or controls.
-  if (pathname === '/login' || pathname === '/pray') return null
+  if (pathname === '/login' || pathname === '/pray' || pathname.startsWith('/pray/')) return null
 
   if (waitingWorker) {
     return (

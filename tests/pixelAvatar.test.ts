@@ -17,16 +17,23 @@ describe('shared Bible pixel avatars', () => {
     expect(file.byteLength).toBeLessThan(150_000)
   })
 
-  it('uses the same local appearance on home and in the prayer room', () => {
+  it('keeps the home avatar independent of the authored Bible World characters', () => {
     expect(read('../src/app/components/FaithAvatarSprite.tsx')).toContain('src={avatar.src}')
     const avatar = read('../src/app/components/FaithAvatar.tsx')
     const room = read('../src/app/pray/PrayerRoomScene.tsx')
-    for (const consumer of [avatar, room]) {
-      expect(consumer).toContain('useFaithAvatar(storageScope, characterName)')
-      expect(consumer).toContain('<FaithAvatarSprite avatar={avatar}')
-      expect(consumer).not.toContain('PixelAvatarCanvas')
+    expect(avatar).toContain('useFaithAvatar(storageScope, characterName)')
+    expect(avatar).not.toContain('PixelAvatarCanvas')
+    expect(avatar).toContain('<FaithAvatarSprite avatar={avatar}')
+    for (const scene of [room, read('../src/app/pray/UnblindWorld.tsx'), read('../src/app/pray/golgotha/GolgothaJourney.tsx')]) {
+      expect(scene).not.toMatch(/useFaithAvatar|FaithAvatarSprite|PixelAvatarCanvas|bible-prayer-v1|prayerRoomPoseSrc|fallbackAvatar/)
     }
-    expect(room).toContain('/prayer/prayer-room-reference-v2.png')
+    const chapel = read('../src/app/pray/prayerChapelRenderer.ts')
+    expect(chapel).not.toContain('createWorldAvatar')
+    expect(chapel).toContain('bibleWorldRenderSize')
+    expect(chapel).not.toContain('/prayer/prayer-room-reference-v2.png')
+    const chapelStyles = read('../src/app/pray/PrayerRoomScene.module.css')
+    expect(chapelStyles).not.toMatch(/prayer-room-reference|pew-pixel|fallbackPews|pixelated/)
+    expect(read('../src/app/pray/PrayerChapelStage.tsx')).toMatch(/if \(!painted && didDraw && avatarStatus === 'ready'\)[\s\S]+setMode\('3d'\)/)
   })
 
   it('keeps the check-in choices without the removed copy or accessories', () => {

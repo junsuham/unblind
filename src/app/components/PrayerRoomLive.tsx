@@ -3,25 +3,40 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
+import type { WorldChatSafety } from '@/lib/worldChatSafety'
 import {
-  parsePrayerRoomMessage, prayerRoomLiveVersion, prayerRoomMessageLimit, type PrayerRoomPosition, type PrayerRoomSnapshot,
+  parsePrayerRoomMessage, prayerRoomLiveVersion, prayerRoomMessageHint, prayerRoomMessageLimit, type PrayerRoomPosition, type PrayerRoomSnapshot,
 } from '@/lib/prayerRoomLive'
+import { PrayerRoomSafety } from './PrayerRoomSafety'
 import styles from './PrayerRoomLive.module.css'
 
 const emptyRoom: PrayerRoomSnapshot = { peers: [], messages: [], chatSent: false }
 const exchangeUrl = '/api/prayer-room/live'
 const pollInterval = 3200
 type ExchangeResult = { response: Response; data: PrayerRoomSnapshot & { error?: string } }
+type LiveRoom = Pick<PrayerRoomSnapshot, 'peers' | 'messages'> & {
+  status: 'connecting' | 'ready' | 'retry' | 'unavailable'
+  updatePosition: (value: PrayerRoomPosition) => void
+  send: (chat?: string) => Promise<boolean>
+  // The standalone local art review deliberately has no account actions.
+  safety?: WorldChatSafety
+}
 
-export function usePrayerRoomLive() {
-  const [joined, setJoined] = useState(true)
+export function usePrayerRoomLive(viewer: string): LiveRoom {
   const [snapshot, setSnapshot] = useState(emptyRoom)
-  const [status, setStatus] = useState<'connecting' | 'ready' | 'retry' | 'unavailable'>('connecting')
+  const [status, setStatus] = useState<LiveRoom['status']>('connecting')
   const position = useRef<PrayerRoomPosition | null>(null)
   const active = useRef(false)
   const visit = useRef<string | null>(null)
   const busy = useRef<{ visitId: string; pending: Promise<ExchangeResult> } | null>(null)
   const retryAt = useRef(0)
+  const visibilityRevision = useRef(0)
+
+  const expire = useCallback(() => {
+    setSnapshot(emptyRoom)
+    setStatus('unavailable')
+    retryAt.current = Infinity
+  }, [])
 
   const exchange = useCallback(async (chat?: string) => {
     if (!active.current || !position.current || document.visibilityState !== 'visible' || Date.now() < retryAt.current) return false
@@ -32,31 +47,33 @@ export function usePrayerRoomLive() {
       await busy.current.pending.catch(() => undefined)
     }
     if (!active.current || visit.current !== visitId || busy.current?.visitId === visitId || Date.now() < retryAt.current) return false
+    const revision = visibilityRevision.current
     const current = fetch(exchangeUrl, {
       method: 'POST',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-World-Viewer': viewer },
       body: JSON.stringify({ roomVersion: prayerRoomLiveVersion, visitId, position: position.current, ...(chat ? { chat } : {}) }),
       signal: AbortSignal.timeout(7000),
     }).then(async (response): Promise<ExchangeResult> => ({
       response,
-      data: await response.json(),
+      // A proxy or an expired session may return HTML or an empty body.
+      data: response.status === 401 || response.status === 403 ? emptyRoom : await response.json(),
     }))
     busy.current = { visitId, pending: current }
     try {
       const { response, data } = await current
-      if (!active.current || visit.current !== visitId) return false
+      if (!active.current || visit.current !== visitId || retryAt.current === Infinity) return false
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
-          setStatus('unavailable')
-          retryAt.current = Infinity
+          expire()
         } else {
           const retryAfter = Number(response.headers.get('Retry-After'))
           if (retryAfter > 0) retryAt.current = Date.now() + retryAfter * 1000
         }
-        throw new Error(data.error ?? '기도의 방 연결을 다시 시도하고 있어요.')
+        throw new Error(data.error ?? '연결을 다시 시도하고 있어요.')
       }
-      setSnapshot(data)
+      // A poll started before a block must not put the actor or the chat back.
+      if (revision === visibilityRevision.current) setSnapshot(data)
       setStatus('ready')
       if (chat && !data.chatSent) throw new Error('채팅은 4초에 한 번 보낼 수 있어요.')
       return Boolean(chat)
@@ -67,7 +84,41 @@ export function usePrayerRoomLive() {
     } finally {
       if (busy.current?.pending === current) busy.current = null
     }
-  }, [])
+  }, [viewer, expire])
+
+  const safety = useCallback<WorldChatSafety>(async (request) => {
+    const visitId = visit.current
+    const message = request.action === 'block' || request.action === 'report'
+      ? snapshot.messages.find(item => item.id === request.messageId && item.mine === false) : undefined
+    if ('messageId' in request && !message) throw new Error('지금은 선택할 수 없는 메시지예요.')
+    const response = await fetch('/api/prayer-room/safety', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-World-Viewer': viewer },
+      body: JSON.stringify(request),
+      signal: AbortSignal.timeout(8000),
+    })
+    const result = await response.json().catch(() => null)
+    if (!active.current || visitId !== visit.current || retryAt.current === Infinity) {
+      throw new Error('채팅 연결이 바뀌었어요. 다시 시도해 주세요.')
+    }
+    if (response.status === 401 || response.status === 403) expire()
+    if (!response.ok || result?.ok !== true || (request.action === 'list' && !Array.isArray(result.blocks))) {
+      throw new Error(result?.error || '처리 결과를 확인하지 못했어요. 다시 시도해 주세요.')
+    }
+    if (request.action === 'block' || request.action === 'unblock') {
+      visibilityRevision.current++
+      // Nicknames are unique in the snapshot. The server alone resolves the
+      // message to an account, and filters subsequent messages and presence.
+      if (message) setSnapshot(previous => ({
+        ...previous,
+        messages: previous.messages.filter(item => item.nickname !== message.nickname),
+        peers: previous.peers.filter(item => item.nickname !== message.nickname),
+      }))
+      void exchange()
+    }
+    return result
+  }, [exchange, expire, snapshot.messages, viewer])
 
   const updatePosition = useCallback((value: PrayerRoomPosition) => {
     position.current = value
@@ -83,29 +134,16 @@ export function usePrayerRoomLive() {
       void fetch(exchangeUrl, {
         method: 'POST',
         keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-World-Viewer': viewer },
         body: JSON.stringify({ roomVersion: prayerRoomLiveVersion, visitId, leave: true }),
       }).catch(() => undefined)
     }
     const pending = busy.current
     if (pending?.visitId === visitId) void pending.pending.then(sendLeave, sendLeave)
     else sendLeave()
-  }, [])
-
-  const enter = useCallback(() => {
-    retryAt.current = 0
-    setStatus('connecting')
-    setJoined(true)
-  }, [])
-
-  const leave = useCallback(() => {
-    clearPresence()
-    setJoined(false)
-    setSnapshot(emptyRoom)
-  }, [clearPresence])
+  }, [viewer])
 
   useEffect(() => {
-    if (!joined) return
     active.current = true
     const poll = () => {
       if (document.visibilityState === 'visible') void exchange()
@@ -126,15 +164,34 @@ export function usePrayerRoomLive() {
       window.removeEventListener('pagehide', clearPresence)
       clearPresence()
     }
-  }, [joined, exchange, clearPresence])
+  }, [exchange, clearPresence])
 
-  return { joined, status, peers: snapshot.peers, messages: snapshot.messages, updatePosition, enter, leave, send: exchange }
+  return { status, peers: snapshot.peers, messages: snapshot.messages, updatePosition, send: exchange, safety }
 }
 
-export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoomLive> }) {
+type ChatProps = {
+  live: ReturnType<typeof usePrayerRoomLive>
+  space?: '마을' | '교회'
+}
+
+export function PrayerRoomChat({ live, space = '교회' }: ChatProps) {
+  // Unmount the entire composer, including its private draft and notices.
+  if (live.status === 'unavailable') {
+    return (
+      <section className={styles.chat} aria-label={`${space} 채팅`} data-world-chat-expired="">
+        <p role="status" className={styles.audience}>채팅 연결이 종료됐어요. 다시 로그인해 주세요.</p>
+      </section>
+    )
+  }
+  return <PrayerRoomComposer live={live} space={space} />
+}
+
+function PrayerRoomComposer({ live, space }: ChatProps) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState('')
+  const [menu, setMenu] = useState<{ messageId?: string } | null>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const thread = useRef<HTMLUListElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const pinned = useRef(true)
@@ -147,7 +204,7 @@ export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoom
 
   useEffect(() => {
     const input = inputRef.current
-    const frame = input?.closest<HTMLElement>('.ub-app-frame')
+    const frame = input?.closest<HTMLElement>('[data-prayer-room-viewport]')
     const viewport = window.visualViewport
     if (!input || !frame || !viewport) return
     let normalHeight = viewport.height
@@ -190,15 +247,13 @@ export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoom
       viewport.removeEventListener('scroll', sync)
       reset()
     }
-  }, [live.joined])
-
-  if (!live.joined) return null
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (sending) return
     const text = parsePrayerRoomMessage(draft)
-    if (!text) { setNotice('160자 이내로 입력하고 연락처와 링크는 빼주세요.'); return }
+    if (!text) { setNotice(prayerRoomMessageHint); return }
     setSending(true)
     setNotice('')
     try {
@@ -218,7 +273,11 @@ export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoom
       : live.status === 'retry' ? '다시 연결하는 중…' : '방에 연결하는 중…'
 
   return (
-    <section aria-label="기도의 방 채팅" className={styles.chat}>
+    <section aria-label={`${space} 채팅`} className={styles.chat}>
+      <div className={styles.audience} aria-hidden="true">
+        <span>마을 · 교회 공용</span>
+        <span>최근 15분 · 개인정보 입력 금지</span>
+      </div>
       <ul
         ref={thread}
         hidden={!live.messages.length}
@@ -229,8 +288,15 @@ export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoom
           pinned.current = e.scrollHeight - e.scrollTop - e.clientHeight < 28
         }}
       >
-        {live.messages.map(({ id, nickname, text }) => (
-          <li key={id}><b>{nickname}</b><span>{text}</span></li>
+        {live.messages.map(({ id, nickname, text, mine }) => (
+          <li key={id}>
+            {live.safety && mine === false
+              ? <button type="button" className={styles.messageAction} aria-haspopup="dialog" onClick={() => setMenu({ messageId: id })}>
+                  <b>{nickname}</b><span>{text}</span><span className="sr-only">신고·차단</span>
+                  <span aria-hidden="true" className={styles.more}>•••</span>
+                </button>
+              : <><b>{nickname}</b><span>{text}</span></>}
+          </li>
         ))}
       </ul>
       <form onSubmit={submit} className={styles.compose}>
@@ -259,12 +325,22 @@ export function PrayerRoomChat({ live }: { live: ReturnType<typeof usePrayerRoom
             <path d="M21.3 3.1a1 1 0 0 1 1 1.2l-3.7 15.3a1 1 0 0 1-1.5.6l-5.4-3.5-2.5 2.6a.7.7 0 0 1-1.1-.5v-4.3l9-8.2-10.2 6.8-4.1-1.6a1 1 0 0 1 0-1.9l18-6.4Z" />
           </svg>
         </button>
-        <Link href="/support" aria-label="신고·문의" title="신고·문의" className={styles.report}>
-          <SystemIcon name="flag" size={17} />
-        </Link>
+        {live.safety
+          ? <button type="button" aria-label="신고·문의" title="최근 대화 · 신고 · 차단 관리" ref={menuButton}
+              aria-haspopup="dialog" className={styles.report} onClick={() => setMenu({})}>
+              <SystemIcon name="flag" size={17} />
+            </button>
+          : <Link href="/support" aria-label="신고·문의" title="신고·문의" className={styles.report}>
+              <SystemIcon name="flag" size={17} />
+            </Link>}
       </form>
+      {menu && live.safety && <PrayerRoomSafety initialId={menu.messageId} messages={live.messages} safety={live.safety}
+        dismiss={() => {
+          setMenu(null)
+          if (document.activeElement === document.body) menuButton.current?.focus({ preventScroll: true })
+        }} />}
       <span role="status" className="sr-only">{connection}</span>
-      <p id={hint} className="sr-only">함께 있는 회원에게 닉네임과 캐릭터가 보여요. 최근 15분 대화만 보입니다. 개인 정보는 쓰지 마세요.</p>
+      <p id={hint} className="sr-only">마을과 교회에서 최근 15분 대화를 함께 봅니다. 같은 공간의 회원에게 닉네임과 캐릭터가 보여요. {space === '교회' && '기도 자세도 보여요. '}개인 정보는 쓰지 마세요.</p>
       {notice && <p role="status" className={styles.notice}>{notice}</p>}
     </section>
   )

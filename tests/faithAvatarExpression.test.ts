@@ -22,8 +22,9 @@ describe('private home avatar expression', () => {
     const home = read('../src/app/components/FaithAvatar.tsx')
     expect(home).toMatch(/<FaithAvatarSprite[^>]+mood=\{mood\}/)
     const prayer = read('../src/app/pray/PrayerRoomScene.tsx')
-    expect(prayer).toContain('<FaithAvatarSprite')
-    expect(prayer).not.toMatch(/<FaithAvatarSprite[^>]+mood=/)
+    expect(prayer).toContain('avatar={character}')
+    expect(prayer).toContain('<PrayerChapelStage')
+    expect(prayer).not.toMatch(/\bmood\b|faithMood|bibleExpression|useFaithAvatar|storageScope/)
   })
 
   it('keeps Korean accessible names on emoji-only home choices and actions', () => {

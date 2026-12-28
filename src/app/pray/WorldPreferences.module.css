@@ -1,0 +1,21 @@
+.options {
+  color-scheme: dark;
+  accent-color: var(--world-accent, #ecc482);
+  padding-bottom: 4px;
+}
+
+.row, .sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.row { cursor: pointer; }
+.row input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; }
+.row span, .sound span { color: var(--world-accent, #ecc482); font-size: 13px; margin-left: auto; }
+.sound { margin-top: 10px; }
+.sound label { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; }
+.sound input { width: 100%; height: 44px; margin: 0; cursor: pointer; touch-action: pan-y; }
+.sound button { min-width: 84px; }
+.options input:focus-visible { outline: 3px solid #ffe9ab; outline-offset: 2px; }

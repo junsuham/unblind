@@ -7,6 +7,8 @@ export async function proxy(request: NextRequest) {
   if (path === '/kit') return NextResponse.next()
   // QR guests use an independent, short-lived racing session, not a Supabase account.
   if (path === '/bible-racing' || path === '/bible-racing/join') return NextResponse.next()
+  if (/^\/bible-world\/art-v1\/(chapel|mary-pixel-v2|paul-v1|village-church-v2)\.glb$/.test(path)) return NextResponse.next()
+  if (process.env.NODE_ENV === 'development' && path === '/pray/chapel/review') return NextResponse.next()
   return await updateSession(request)
 }
 
