@@ -17,7 +17,8 @@ node scripts/bible-world-art/pack-glb.mjs village-church-v2 chapel mary-pixel-v2
 - 편집 파일은 `output/bible-world-art/`, 앱의 자체 완결형 GLB는 `public/bible-world/art-v1/`에 저장한다. 압축기는 디코딩 후 바이트를 대조한다.
 - 외관은 실제 아치·석재·종·문·창을 네 묶음으로 그린다. 정적 그림자는 모델이 준비된 시점에 한 번 더 갱신한다. 교회 파일만 실패할 경우 입장 가능한 간소화된 3D 교회를 유지한다.
 - 예배당은 창을 통과하는 햇빛과 실내 반사광, 촛불을 3328px 조명 텍스처로 굽는다. 고정 메시와 움직이는 캐릭터의 조명은 분리한다. 손잡이, 의자나 문을 옮길 때는 게임의 충돌 영역과 앉는 지점도 맞춰야 한다.
-- 머리와 의상을 수정한 경우 선택 화면용 384×480 투명 WebP도 새 Blender 파일에서 함께 뽑는다(`render_picker_preview.py`). 같은 경로의 파일을 바꿀 때는 `src/lib/bibleWorld.ts`의 `BIBLE_WORLD_SCENE_REVISION`을 올려 탭·선택 화면·실시간 모델의 버전을 맞춘다.
+- 머리와 의상을 수정한 경우 선택 화면용 768×960(2×) 투명 WebP도 새 GLB와 런타임 룩으로 함께 뽑는다. 같은 경로의 파일을 바꿀 때는 `src/lib/bibleWorld.ts`의 `BIBLE_WORLD_SCENE_REVISION`을 올려 탭·선택 화면·실시간 모델의 버전을 맞춘다.
+- 바울·마리아 GLB는 로드될 때 [`src/app/pray/bibleWorldAvatarLook.ts`](../src/app/pray/bibleWorldAvatarLook.ts)가 실제 재질 이름(바울 19개·마리아 17개 슬롯)으로 부위를 분류해, Canvas로 만드는 절차적 256/128 px 직조 노멀·거칠기(외부 다운로드 0), 머리카락·수염 새틴 결, 눈 홍채·각막·캐치라이트의 유리 광택, 가죽·양피지·샌들 질감, 의상 sheen과 Fresnel 따뜻한 림라이트를 입힌다. 씬 광원은 늘리지 않고, 맵은 참조 카운트로 공유·해제한다.
 - 이동 영역은 XZ 평면 위의 사각형과 원으로 캡슐의 바닥 단면을 근사한다. 시작점과 끝점 사이를 검사하고 남은 속도는 벽의 접선 방향으로 투영한다. 마을은 1/60초씩 시뮬레이션하며 복귀 시 입력과 누적 시간을 비운다. 골고다는 자유 이동 대신 정해진 길에서 좌우 이동한다.
 
 ## 로컬 재현

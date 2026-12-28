@@ -13,4 +13,4 @@
 
 이전 청록 복식의 `mary.glb`와 `mary.blend`는 로컬 비교용으로 남긴다. 운영 기도실은 기존 아바타 선택을 유지하고 마리아에게만 새 리그를 쓴다. 모바일 부하를 제한하기 위해 한 화면에 새 마리아를 두 명까지 표시하고, 참가자 본인이 마리아를 쓰면 우선 적용한다. 새 파일을 못 읽으면 기존 3D 화면과 조작을 유지한다. 생성에 사용한 문장과 파일 해시는 [제작 기록](../output/bible-world-art/mary-pixel-v2-image-prompt.md)에 남겼다.
 
-편집용 [Blender 파일](../output/bible-world-art/mary-pixel-v2.blend), [정면 렌더](../output/bible-world-art/mary-pixel-v2-front.png), [기도 렌더](../output/bible-world-art/mary-pixel-v2-prayer.png)를 함께 제공한다. 게임용 [GLB](../public/bible-world/art-v1/mary-pixel-v2.glb)는 약 1 MB로 압축했으며, 하나의 스킨과 대기·걷기·달리기·착석·기도 애니메이션을 담고 있다.
+편집용 [Blender 파일](../output/bible-world-art/mary-pixel-v2.blend), [정면 렌더](../output/bible-world-art/mary-pixel-v2-front.png), [기도 렌더](../output/bible-world-art/mary-pixel-v2-prayer.png)를 함께 제공한다. 게임용 [GLB](../public/bible-world/art-v1/mary-pixel-v2.glb)는 약 1 MB로 압축했으며, 하나의 스킨과 대기·걷기·달리기·착석·기도 애니메이션을 담고 있다. 선택 화면 미리보기([mary-preview.webp](../public/bible-world/art-v1/mary-preview.webp))는 768×960(2×) 투명 WebP로, 바울과 같은 런타임 룩(`src/app/pray/bibleWorldAvatarLook.ts`)과 Three.js 스튜디오 조명으로 렌더한다.

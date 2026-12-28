@@ -4,7 +4,7 @@
 
 세 공간에서 바울은 `paul-v1.glb`, 마리아는 `mary-pixel-v2.glb`를 사용한다. 홈의 캐릭터 CSS·로컬 저장값·도트 스프라이트는 읽지 않는다. 기도의 방에서 이전 버전으로 접속한 상대의 기타 캐릭터 ID는 외형을 옮기지 않고 기본 3D 바울로 표시한다. WebGL이나 모델을 불러올 수 없는 경우 예전 캐릭터를 대신 그리지 않는다.
 
-선택 화면의 그림은 각 3D 모델을 렌더링한 WebP다. 바울의 얼굴, 수염, 주름진 자주색 겉옷과 샌들은 기존 도트와 [3면 제작 기준](../output/bible-world-art/paul-v1-turnaround.png)을 참조해 Blender에서 새로 제작한다. [이미지 생성 기록](../output/bible-world-art/paul-v1-image-prompt.md)과 작업 소스는 실제 게임 에셋과 구분해서 보관한다.
+선택 화면의 그림은 각 3D 모델을 렌더링한 768×960(2×) 투명 WebP다. 세 공간의 GLB와 같은 런타임 룩(`src/app/pray/bibleWorldAvatarLook.ts`)과 스튜디오 조명으로 렌더한다. 바울의 얼굴, 수염, 주름진 자주색 겉옷과 샌들은 기존 도트와 [3면 제작 기준](../output/bible-world-art/paul-v1-turnaround.png)을 참조해 Blender에서 새로 제작한다. [이미지 생성 기록](../output/bible-world-art/paul-v1-image-prompt.md)과 작업 소스는 실제 게임 에셋과 구분해서 보관한다.
 
 로컬 검증: `node scripts/bible-world-art/qa.mjs --character-selection --engine=webkit`. 로컬 가상 계정으로만 접속하고 홈의 캐릭터를 바꾼 뒤 월드에서 다른 인물을 선택한다. 3D 에셋, 공간 이동과 재방문, 잘못된 URL에서의 선택 화면, 남아 있는 홈 스프라이트 요청을 확인한다.
 

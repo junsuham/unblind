@@ -22,7 +22,7 @@ export function BibleWorldCharacterPicker() {
             data-character={id} href={bibleWorldCharacterHref(id)} aria-label={`${name}로 시작하기`} prefetch={false}>
             <div className={styles.portrait}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={portrait} width="384" height="480" alt="" decoding="async" />
+              <img src={portrait} width="768" height="960" alt="" decoding="async" />
             </div>
             <span className={styles.cardFooter}><strong>{name}</strong><span className={styles.arrow}><Arrow /></span></span>
           </Link>)}

@@ -5,6 +5,7 @@ import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js'
 import { BIBLE_WORLD_SCENE_REVISION, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import type { WorldAvatarFrame } from './unblindWorldAvatar'
 import { createCarryRig, type TimberContact } from './bibleWorldCarryRig'
+import { applyBibleWorldAvatarLook } from './bibleWorldAvatarLook'
 
 export type ChapelArtMode = 'baseline' | 'review' | 'live'
 export type ChapelArtStatus = 'default' | 'loading' | 'ready' | 'fallback'
@@ -86,6 +87,8 @@ function disposeAsset(root: Object3D) {
       materials.add(material)
       for (const value of Object.values(material)) {
         if (!(value instanceof Texture)) continue
+        // The shared procedural avatar look maps are owned by their own ref-counted cache.
+        if (value.userData?.bibleWorldAvatarLook === true) continue
         textures.add(value)
         if (typeof ImageBitmap !== 'undefined' && value.source.data instanceof ImageBitmap) pixels.add(value.source.data)
       }
@@ -233,16 +236,22 @@ export type AuthoredBibleWorldAvatar = ReturnType<typeof makeAvatar>
 /** All stages share the exact avatar file and clips without needing another stage's scenery. */
 export async function loadBibleWorldAvatarSource(character: BibleWorldCharacter, signal: AbortSignal) {
   const gltf = await loadAsset(bibleWorldAvatarFiles[character].file, signal)
+  let look: ReturnType<typeof applyBibleWorldAvatarLook> | undefined
   try {
     signal.throwIfAborted()
     validateActions(character, gltf.animations)
+    // One shared material pass per authored rig: crisp weave, satin hair,
+    // hydrated eyes and a warm Fresnel rim across chapel, village and Golgotha.
+    look = applyBibleWorldAvatarLook(gltf.scene, character)
     return {
       create: (motion?: BibleWorldMotion) => makeAvatar(character, cloneSkinnedScene(gltf.scene), gltf.animations, motion),
       dispose() {
+        look?.dispose()
         disposeAsset(gltf.scene)
       },
     }
   } catch (error) {
+    look?.dispose()
     disposeAsset(gltf.scene)
     throw error
   }
