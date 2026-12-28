@@ -17,26 +17,30 @@ function QualityProbe() {
   return null
 }
 
-export function RaceFrame({children, controller, connection, rtt}: {children: ReactNode; controller?: boolean; connection: string; rtt: number | null}) {
-  return <main className={styles.frame} data-controller={controller || undefined}>
+export function RaceFrame({children, controller, connection, rtt, immersive = false}: {children: ReactNode; controller?: boolean; connection: string; rtt: number | null; immersive?: boolean}) {
+  return <main className={styles.frame} data-controller={controller || undefined} data-immersive={immersive || undefined}>
     <QualityProbe />
-    <header className={styles.header}>
+    {!immersive && <header className={styles.header}>
       <Link href="/" className={styles.back}>언블라인드</Link>
       <span className={styles.connection} data-online={connection === 'online'}>
         <i aria-hidden="true" /> {connectionLabels[connection]} {rtt !== null && <small>{rtt} ms</small>}
       </span>
-    </header>
+    </header>}
     {children}
   </main>
 }
 
-export function RaceNotice({connection, error, retry}: {connection:string;error:string;retry:()=>void}) {
-  return <>
+export function RaceNotice({connection, error, retry, immersive = false}: {connection:string;error:string;retry:()=>void; immersive?: boolean}) {
+  const alert = error || connection === 'unconfigured' || connection === 'offline'
+  const content = <>
     {error && <p className={styles.alert} role="alert">{error}</p>}
     {connection === 'unconfigured' && <p className={styles.alert} role="alert">이 주소에는 경기 서버가 연결되어 있지 않아요. 진행자가 안내한 테스트 주소로 접속해 주세요.</p>}
-    {connection === 'connecting' && startsOnDemand && <p className={styles.subtle} role="status">경기 서버에 연결 중이에요. 잠들어 있던 서버는 시작하는 데 약 1분 걸릴 수 있어요.</p>}
+    {connection === 'connecting' && startsOnDemand && !immersive && <p className={styles.subtle} role="status">경기 서버에 연결 중이에요. 잠들어 있던 서버는 시작하는 데 약 1분 걸릴 수 있어요.</p>}
     {connection === 'offline' && <p className={styles.alert} role="status">경기 서버에 다시 연결 중이에요. <button type="button" className={styles.textButton} onClick={retry}>지금 재시도</button></p>}
   </>
+  if (!immersive) return content
+  // During play only problems surface, floating over the scene instead of shrinking the full-screen race layout.
+  return alert ? <div className={styles.noticeOverlay}>{content}</div> : null
 }
 
 function rankIcons(player: Racer, racing: boolean) {

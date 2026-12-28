@@ -208,6 +208,50 @@
 .myProgressRail { position: relative; flex: 1 1 auto; height: 8px; border-radius: 999px; background: var(--race-tile); border: 1px solid var(--race-tile-border); }
 .myProgressRail i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -7px; border-radius: 50%; background: var(--race-brand); border: 2px solid #fffaf6; box-shadow: 0 2px 6px rgba(120, 30, 10, .4); transition: left .18s linear; }
 
+/* Immersive playing mode (host countdown/racing): only the 3D scene and standings fill the screen. */
+.frame[data-immersive] {
+  position: relative;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.frame[data-immersive] > * { width: 100%; max-width: none; }
+.frame[data-immersive] > .noticeOverlay {
+  position: absolute; z-index: 20; top: max(12px, env(safe-area-inset-top));
+  inset-inline: max(12px, env(safe-area-inset-left)); width: auto;
+}
+.frame[data-immersive] .noticeOverlay .alert { margin-block: 6px; box-shadow: var(--race-shadow); }
+.frame[data-immersive] .raceLayout {
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem);
+  align-items: stretch;
+  gap: 12px;
+}
+.frame[data-immersive] .sceneColumn { height: 100%; min-height: 0; }
+.frame[data-immersive] .scene {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.frame[data-immersive] .scene > * { min-height: 0; }
+.frame[data-immersive] .standingsCard { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.frame[data-immersive] .rosterDense { flex: 1 1 0; max-height: none; min-height: 0; overflow-y: auto; gap: 4px; }
+.frame[data-immersive] .rosterDense li { padding-block: 3px; }
+@media (max-width: 760px) {
+  .frame[data-immersive] { height: auto; max-height: none; overflow-y: auto; }
+  .frame[data-immersive] .raceLayout { flex: 1 1 auto; height: auto; grid-template-columns: 1fr; }
+  .frame[data-immersive] .sceneColumn { height: auto; }
+  .frame[data-immersive] .scene { flex: 0 0 auto; height: auto; aspect-ratio: 16 / 9; min-height: clamp(13rem, 52vw, 20rem); }
+  .frame[data-immersive] .standingsCard { height: auto; }
+  .frame[data-immersive] .rosterDense { flex: 0 0 auto; overflow-y: visible; }
+}
 @media (max-width: 720px) {
   .raceLayout, .lobby { grid-template-columns: 1fr; }
   .mapChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); }

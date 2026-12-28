@@ -64,6 +64,7 @@ export default function RaceHost() {
   const lengthTitle = LENGTH_OPTIONS.find(mode => mode.id === room?.multiplier)?.title ?? LENGTH_OPTIONS[0].title
   const courseLabel = `${courseTitle} · ${lengthTitle} · ${distanceText(courseLength)}`
   const round = room?.round ?? 0
+  const isPlaying = room?.phase === 'countdown' || room?.phase === 'racing'
   // Every new round opens on the automatic broadcast camera, and a pinned racer
   // who leaves releases the camera back to auto — both derived, not effects.
   const chosen = cameraChoice.round === round ? cameraChoice.mode : 'auto'
@@ -80,13 +81,13 @@ export default function RaceHost() {
     }
   }
 
-  return <RaceFrame connection={connection} rtt={rtt}>
-    <section className={styles.hero}>
+  return <RaceFrame connection={connection} rtt={rtt} immersive={isPlaying}>
+    {!isPlaying && <section className={styles.hero}>
       <p className={styles.kicker}>UNBLIND · GAME 08</p>
       <h1>바이블레이싱</h1>
       <p>큰 화면에 모여, 휴대폰을 핸들 삼아 달리는 3D 썰매 레이스.</p>
-    </section>
-    <RaceNotice connection={connection} error={error} retry={retry} />
+    </section>}
+    <RaceNotice connection={connection} error={error} retry={retry} immersive={isPlaying} />
     {!room && <section className={`${styles.card} ${styles.setup}`}>
       <h2>{session ? '내 방 다시 연결하는 중' : '레이스 설정'}</h2>
       <p>PC나 프로젝터에서 방을 만들고, 각자 휴대폰으로 참가해요. 한 방에 최대 24명까지 함께 달릴 수 있어요.</p>
@@ -159,24 +160,18 @@ export default function RaceHost() {
         <button type="button" className={styles.primary} disabled={!canStart} onClick={() => run('start')}>레이스 시작</button>
       </section>
     </div>}
-    {(room?.phase === 'countdown' || room?.phase === 'racing') && <div className={styles.raceLayout}>
+    {isPlaying && <div className={styles.raceLayout}>
       <div className={styles.sceneColumn}>
-        <div className={styles.cameraBar} role="group" aria-label="카메라 시점">
-          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'auto'} onClick={() => setCameraMode('auto')}>🎬 자동 중계</button>
-          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'leader'} onClick={() => setCameraMode('leader')}>👑 선두</button>
-          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'pack'} onClick={() => setCameraMode('pack')}>🔥 접전</button>
-          {pinned && <button type="button" className={styles.cameraChip} aria-pressed onClick={() => setCameraMode('auto')}>🎯 {pinned.name} 추적 ×</button>}
-          <span className={styles.cameraHint}>순위표에서 이름을 누르면 그 선수를 따라가요</span>
-        </div>
         <section className={styles.scene} aria-label="바이블레이싱 3D 경기 화면">
           <Scene room={room} cameraMode={cameraMode} />
           {room.phase === 'countdown' && <div className={styles.countdown} aria-label="출발 카운트다운">{countdown || '출발'}</div>}
         </section>
       </div>
-      <section className={styles.card}>
+      <section className={`${styles.card} ${styles.standingsCard}`}>
         <h2>현재 순위</h2>
         <p className={styles.courseTag}>{courseLabel}</p>
-        <RankList players={room.players} length={courseLength} dense selectedId={pinned?.id ?? null} onSelectPlayer={id => setCameraMode(id)} />
+        <RankList players={room.players} length={courseLength} dense selectedId={pinned?.id ?? null}
+          onSelectPlayer={id => setCameraMode(pinned?.id === id ? 'auto' : id)} />
         {room.phase === 'racing' && room.endsAt !== null && <p className={styles.subtle}>종료까지 {Math.max(0,Math.ceil((room.endsAt-room.serverMs)/1000))}초</p>}
       </section>
     </div>}
@@ -187,7 +182,7 @@ export default function RaceHost() {
       <RankList players={room.players} length={courseLength} final />
       <button type="button" className={styles.primary} disabled={connection !== 'online'} onClick={() => run('rematch')}>같은 방에서 재경기</button>
     </section>}
-    {room && <footer className={styles.footer}>
+    {room && !isPlaying && <footer className={styles.footer}>
       {confirmClose ? <><span>모든 참가자의 연결이 종료돼요.</span><button type="button" className={styles.button} onClick={() => setConfirmClose(false)}>취소</button><button type="button" className={styles.button} disabled={connection !== 'online'} onClick={() => { setConfirmClose(false); run('close') }}>종료 확인</button></>
       : <button type="button" className={styles.textButton} onClick={() => setConfirmClose(true)}>방 종료</button>}
     </footer>}
