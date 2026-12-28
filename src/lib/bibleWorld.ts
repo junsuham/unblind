@@ -1,5 +1,5 @@
 export const BIBLE_WORLD_NAME = '바이블 월드'
-export const BIBLE_WORLD_SCENE_REVISION = 'jerusalem-1-03-sprite'
+export const BIBLE_WORLD_SCENE_REVISION = 'jerusalem-1-04-avatar-look'
 export const BIBLE_WORLD_ENTRY_MIN_MS = 950
 export const BIBLE_WORLD_LOAD_LIMIT_MS = 10_000
 

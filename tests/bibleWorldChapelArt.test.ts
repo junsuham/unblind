@@ -144,12 +144,17 @@ it("chooses a separate carry cycle for Paul and animates the actual Mary mesh wi
   expect(bibleWorldAvatarFiles.mary.file).not.toBe(bibleWorldAvatarFiles.paul.file)
 })
 
-it('pairs the two authored characters with compact transparent previews', async () => {
+it('pairs the two authored characters with compact 2x transparent previews', async () => {
   for (const character of ['paul', 'mary']) {
-    const portrait = await sharp(readFileSync(new URL(`../public/bible-world/art-v1/${character}-preview.webp`, import.meta.url))).metadata()
+    const bytes = readFileSync(new URL(`../public/bible-world/art-v1/${character}-preview.webp`, import.meta.url))
+    expect(bytes.length).toBeLessThan(160_000)
+    const portrait = await sharp(bytes).metadata()
     expect(portrait.format).toBe('webp')
     expect(portrait.hasAlpha).toBe(true)
-    expect(portrait.width).toBe(384)
-    expect(portrait.height).toBe(480)
+    expect(portrait.width).toBe(768)
+    expect(portrait.height).toBe(960)
+    const stats = await sharp(bytes).stats()
+    expect(stats.channels[3]?.min).toBe(0)
+    expect(stats.channels[3]?.max).toBe(255)
   }
 })
