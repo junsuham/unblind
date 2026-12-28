@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { requireBetaUser } from '@/lib/betaAuth'
 import { BIBLE_WORLD_NAME, parseBibleWorldCharacter } from '@/lib/bibleWorld'
+import { BIBLE_WORLD_PRAY_PATH } from '@/lib/missionRoomReturn'
 import { generateBiblicalNickname } from '@/lib/profile'
 import { worldViewer } from '@/lib/worldViewer'
 import { BibleWorldCharacterPicker } from './BibleWorldCharacterPicker'
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
 }
 
 export default async function UnblindWorldPage({ searchParams }: { searchParams: Promise<{ from?: string | string[]; character?: string | string[] }> }) {
-  const { user, profile } = await requireBetaUser()
+  // Guests who came from /bible-world return straight here after signing in.
+  const { user, profile } = await requireBetaUser(BIBLE_WORLD_PRAY_PATH)
   const { from, character } = await searchParams
   const selected = parseBibleWorldCharacter(character)
   if (!selected) return <BibleWorldCharacterPicker />

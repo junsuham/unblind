@@ -1,0 +1,262 @@
+import { readFileSync, statSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { requireBetaUser } from '../src/lib/betaAuth'
+import {
+  BIBLE_WORLD_OG_IMAGE_PATH,
+  BIBLE_WORLD_OG_IMAGE_URL,
+  BIBLE_WORLD_SHARE_DESCRIPTION,
+  BIBLE_WORLD_SHARE_TITLE,
+  BIBLE_WORLD_SHARE_URL,
+  getBibleWorldSharePayload,
+  getBibleWorldShareUrl,
+} from '../src/lib/bibleWorldShare'
+import {
+  BIBLE_WORLD_PRAY_PATH,
+  MISSION_ROOM_CREATION_PATH,
+  getMissionRoomGatePath,
+  getSafeWebAuthReturn,
+} from '../src/lib/missionRoomReturn'
+import BibleWorldSharePage, { metadata } from '../src/app/bible-world/page'
+import { BibleWorldCharacterPicker } from '../src/app/pray/BibleWorldCharacterPicker'
+
+const { getUser, from } = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn() }))
+
+vi.mock('@/lib/supabaseServer', () => ({
+  createServerSupabase: async () => ({ auth: { getUser }, from }),
+}))
+vi.mock('next/navigation', () => ({
+  redirect: (location: string) => { throw new Error(location) },
+}))
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+const verifiedUser = {
+  id: 'guest',
+  email: 'guest@example.com',
+  app_metadata: { provider: 'google' },
+}
+const completedProfile = { completed_at: '2026-12-01', reference_age: 29, nickname: '청년' }
+const approvedUser = { status: 'active', agreed_at: '2026-12-02' }
+
+function setSession(profile: unknown, allowed: unknown) {
+  getUser.mockResolvedValue({ data: { user: verifiedUser }, error: null })
+  from.mockImplementation((table: string) => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      ilike: () => query,
+      maybeSingle: async () => ({ data: table === 'user_profiles' ? profile : allowed }),
+    }
+    return query
+  })
+}
+
+function jpegDimensions(path: string) {
+  const buffer = readFileSync(path)
+  expect(buffer[0]).toBe(0xff)
+  expect(buffer[1]).toBe(0xd8)
+  let offset = 2
+  while (offset + 9 < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    const marker = buffer[offset + 1]
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return {
+        height: buffer.readUInt16BE(offset + 5),
+        width: buffer.readUInt16BE(offset + 7),
+      }
+    }
+    offset += 2 + buffer.readUInt16BE(offset + 2)
+  }
+  return null
+}
+
+describe('바이블 월드 public share URL helpers', () => {
+  it('builds a clean canonical URL from any origin and strips transient parts', () => {
+    expect(BIBLE_WORLD_SHARE_URL).toBe('https://unbd.vercel.app/bible-world')
+    expect(getBibleWorldShareUrl()).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl(null)).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('https://unbd.vercel.app')).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('https://unbd.vercel.app/bible-world?utm_source=ig#story'))
+      .toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('https://unblind-preview-abc123.vercel.app/pray?x=1'))
+      .toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('http://localhost:3000/bible-world?utm=1'))
+      .toBe('http://localhost:3000/bible-world')
+    expect(getBibleWorldShareUrl('https://example.com/some/path?ref=yt'))
+      .toBe('https://example.com/bible-world')
+    expect(getBibleWorldShareUrl('http://unbd.vercel.app')).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('http://example.com')).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('javascript:alert(1)')).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('not a url')).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(getBibleWorldShareUrl('')).toBe(BIBLE_WORLD_SHARE_URL)
+  })
+
+  it('builds a native share payload with the canonical URL', () => {
+    expect(getBibleWorldSharePayload('https://unbd.vercel.app')).toEqual({
+      title: BIBLE_WORLD_SHARE_TITLE,
+      text: expect.stringContaining('바이블 월드'),
+      url: BIBLE_WORLD_SHARE_URL,
+    })
+    expect(BIBLE_WORLD_SHARE_TITLE).toContain('UNBLIND')
+  })
+
+  it('ships clean, lightweight share artwork (no text baked into the scenes)', () => {
+    const files: Array<[string, number, number]> = [
+      ['../public/bible-world/share/synagogue-hero.jpg', 1200, 675],
+      ['../public/bible-world/share/synagogue-lamps.jpg', 960, 540],
+      ['../public/bible-world/share/og-bible-world.jpg', 1200, 630],
+    ]
+    for (const [file, width, height] of files) {
+      const path = new URL(file, import.meta.url)
+      const size = statSync(path).size
+      expect(size, file).toBeGreaterThan(20_000)
+      expect(size, file).toBeLessThanOrEqual(220_000)
+      expect(jpegDimensions(path.pathname), file).toEqual({ width, height })
+    }
+    expect(BIBLE_WORLD_OG_IMAGE_PATH).toBe('/bible-world/share/og-bible-world.jpg')
+  })
+})
+
+describe('next=/pray sign-in return allowlist', () => {
+  beforeEach(() => {
+    getUser.mockReset()
+    from.mockReset()
+  })
+
+  it('accepts /pray exactly and rejects look-alikes and open redirects', () => {
+    expect(getSafeWebAuthReturn('/pray')).toBe('/pray')
+    expect(getSafeWebAuthReturn(BIBLE_WORLD_PRAY_PATH)).toBe('/pray')
+    expect(getSafeWebAuthReturn(MISSION_ROOM_CREATION_PATH)).toBe(MISSION_ROOM_CREATION_PATH)
+    expect(getSafeWebAuthReturn('/admin')).toBe('/admin')
+
+    for (const value of [
+      '//evil.com',
+      'https://evil.com/pray',
+      '/pray/../admin',
+      '/pray?x=1',
+      '/pray/',
+      '/pray/chapel',
+      '/pray#top',
+      '/Pray',
+      ' /pray',
+      ['/pray'],
+    ]) {
+      expect(getSafeWebAuthReturn(value), String(value)).toBe('/')
+    }
+  })
+
+  it('keeps next=/pray in recoverable gate URLs', () => {
+    expect(getMissionRoomGatePath('/login', '/pray')).toBe('/login?next=%2Fpray')
+    const url = new URL(
+      getMissionRoomGatePath('/onboarding', '/pray', '잠시 후 다시 시도해주세요.'),
+      'https://unbd.vercel.app',
+    )
+    expect(url.pathname).toBe('/onboarding')
+    expect(url.searchParams.get('next')).toBe('/pray')
+    expect(url.searchParams.get('error')).toBe('잠시 후 다시 시도해주세요.')
+  })
+
+  it('sends a guest from /pray to login with next=/pray', async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null })
+    await expect(requireBetaUser('/pray')).rejects.toThrow('/login?next=%2Fpray')
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it('preserves next=/pray across profile, approval and onboarding gates', async () => {
+    setSession(null, approvedUser)
+    await expect(requireBetaUser('/pray')).rejects.toThrow('/profile/setup?next=%2Fpray')
+    setSession(completedProfile, { ...approvedUser, status: 'blocked' })
+    await expect(requireBetaUser('/pray')).rejects.toThrow('/pending?next=%2Fpray')
+    setSession(completedProfile, { ...approvedUser, agreed_at: null })
+    await expect(requireBetaUser('/pray')).rejects.toThrow('/onboarding?next=%2Fpray')
+    setSession(completedProfile, approvedUser)
+    await expect(requireBetaUser('/pray')).resolves.toMatchObject({ user: verifiedUser })
+  })
+})
+
+describe('/bible-world public share page', () => {
+  it('exposes absolute OpenGraph, Twitter and canonical metadata', () => {
+    const openGraph = metadata.openGraph as {
+      url?: string
+      title?: string
+      description?: string
+      images?: Array<{ url?: string; width?: number; height?: number }>
+    }
+    const twitter = metadata.twitter as {
+      card?: string
+      title?: string
+      description?: string
+      images?: string[]
+    }
+    expect(metadata.alternates?.canonical).toBe(BIBLE_WORLD_SHARE_URL)
+    expect(openGraph.url).toBe('https://unbd.vercel.app/bible-world')
+    expect(openGraph.description).toBe(BIBLE_WORLD_SHARE_DESCRIPTION)
+    expect(openGraph.images?.[0]).toMatchObject({
+      url: BIBLE_WORLD_OG_IMAGE_URL,
+      width: 1200,
+      height: 630,
+    })
+    expect(openGraph.images?.[0].url).toBe('https://unbd.vercel.app/bible-world/share/og-bible-world.jpg')
+    expect(twitter.card).toBe('summary_large_image')
+    expect(twitter.images?.[0]).toBe(BIBLE_WORLD_OG_IMAGE_URL)
+    expect(twitter.title).toBe(openGraph.title)
+    // The repo keeps the app noindex by convention: /bible-world must not override global robots.
+    expect('robots' in metadata).toBe(false)
+  })
+
+  it('renders honest landing copy and the /pray CTA without fake counts', () => {
+    const html = renderToStaticMarkup(createElement(BibleWorldSharePage))
+    expect(html).toContain('UNBLIND · 바이블 월드')
+    expect(html).toContain('말 없이 앉아 쉬어 가는')
+    expect(html).toContain('1세기 회당')
+    expect(html).toContain('채팅을 켜지 않아도, 설명하지 않아도 괜찮아요.')
+    expect(html).toContain('예루살렘 광장 · 기도하는 예배당')
+    expect(html).toContain('조용한 동석')
+    expect(html).toContain('1세기 회당 리뉴얼 예정')
+    expect(html).toContain('시안 미리보기')
+    expect(html).toContain('href="/pray"')
+    expect(html).toContain('바이블 월드 들어가기')
+    expect(html).toContain('Google 로그인 후 바로 입장 · 승인된 공동체 멤버 전용')
+    expect(html).toContain('/bible-world/share/synagogue-hero.jpg')
+    expect(html).toContain('/bible-world/share/synagogue-lamps.jpg')
+    expect(html).toContain('링크 복사')
+    expect(html).toContain('공유하기')
+    expect(html).toContain('QR 코드 보기')
+    expect(html).not.toMatch(/\d+\s*명\s*(접속|함께)/)
+  })
+
+  it('bypasses the Supabase session in proxy.ts before updateSession', () => {
+    const proxy = read('../src/proxy.ts')
+    const bypass = proxy.indexOf("if (path === '/bible-world') return NextResponse.next()")
+    expect(bypass).toBeGreaterThan(-1)
+    expect(bypass).toBeLessThan(proxy.indexOf('return await updateSession(request)'))
+    expect(read('../src/app/layout.tsx')).toContain('index: false')
+  })
+
+  it('wires the QR card with qrcode-generator and the install shortcut', () => {
+    const actions = read('../src/app/bible-world/BibleWorldShareActions.tsx')
+    expect(actions).toContain("import { InstallQrCode } from '@/app/install/InstallQrCode'")
+    expect(actions).toContain('href="/install"')
+    expect(actions).toContain('홈 화면 앱으로 설치하기')
+    expect(actions).toContain('aria-expanded={qrOpen}')
+    expect(actions).toContain('링크를 복사했어요')
+  })
+
+  it('adds a compact share pill to the /pray picker without touching the presence pill', () => {
+    const picker = read('../src/app/pray/BibleWorldCharacterPicker.tsx')
+    expect(picker).toContain("import { BibleWorldPresencePill } from './BibleWorldPresencePill'")
+    expect(picker).toContain('<BibleWorldPresencePill />')
+    expect(picker).toContain('<BibleWorldSharePill />')
+
+    const html = renderToStaticMarkup(createElement(BibleWorldCharacterPicker))
+    expect(html).toContain('data-bible-world-share-pill')
+    expect(html).toContain('href="/bible-world"')
+    expect(html).toContain('링크 복사')
+    expect(html).not.toContain('함께 있어요')
+  })
+})

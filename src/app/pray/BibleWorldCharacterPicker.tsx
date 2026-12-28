@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BIBLE_WORLD_CHARACTERS, BIBLE_WORLD_NAME, bibleWorldCharacterHref } from '@/lib/bibleWorld'
 import { BibleWorldPresencePill } from './BibleWorldPresencePill'
+import { BibleWorldSharePill } from './BibleWorldSharePill'
 import styles from './BibleWorldCharacterPicker.module.css'
 
 function Arrow({ back = false }: { back?: boolean }) {
@@ -18,6 +19,7 @@ export function BibleWorldCharacterPicker() {
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
           <BibleWorldPresencePill />
+          <BibleWorldSharePill />
         </header>
         <nav className={styles.cards} aria-label="바이블 월드 캐릭터">
           {BIBLE_WORLD_CHARACTERS.map(({ id, name, portrait }) => <Link key={id} className={styles.card}

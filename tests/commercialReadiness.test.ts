@@ -78,7 +78,7 @@ describe('commercial readiness regression guard', () => {
     expect(prayerJourneyApi).toContain('Prayer journey notification failed')
     expect(prayerJourneyApi).toContain("stage === 'answered' || stage === 'grateful'")
     expect(worldPage).toContain('<UnblindWorld')
-    expect(worldPage).toContain('await requireBetaUser()')
+    expect(worldPage).toContain('await requireBetaUser(BIBLE_WORLD_PRAY_PATH)')
     expect(worldPage).toContain("from === 'chapel'")
     expect(worldPage).toContain('<BibleWorldCharacterPicker')
     expect(worldPage).not.toContain('<PrayerRoomScene')
