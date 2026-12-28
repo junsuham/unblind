@@ -3,7 +3,7 @@ export type BibleVerse = {
   text: string
 }
 
-const bibleVerses: BibleVerse[] = [
+export const bibleVerses: readonly BibleVerse[] = [
   {
     reference: '창세기 1:1',
     text: '태초에 하나님이 천지를 창조하시니라',

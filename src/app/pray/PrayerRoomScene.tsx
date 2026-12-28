@@ -10,6 +10,7 @@ import {
 } from '@/lib/prayerChapel'
 import { latestPrayerRoomBubbles, type PrayerRoomMessage } from '@/lib/prayerRoomLive'
 import { defaultChapelView, PrayerChapelStage, type ChapelRenderMode } from './PrayerChapelStage'
+import { BibleWorldScrollSheet } from './BibleWorldScrollSheet'
 import type { ChapelCameraView } from './prayerChapelRenderer'
 import type { ChapelArtMode } from './chapelArtAssets'
 import { WorldJoystick } from './WorldJoystick'
@@ -20,11 +21,12 @@ const keysForMovement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'Arr
 const activeEditor = (target: EventTarget | null) => target instanceof HTMLElement && Boolean(target.closest('input,textarea,select,[contenteditable],dialog[open]'))
 type LiveRoom = ReturnType<typeof usePrayerRoomLive>
 
-function ChapelIcon({ name }: { name: 'back' | 'camera' | 'run' }) {
+function ChapelIcon({ name }: { name: 'back' | 'camera' | 'run' | 'scroll' }) {
   const path = {
     back: 'M19 12H5m7 7-7-7 7-7',
     camera: 'M20 7a9 9 0 1 0 1 8M20 3v5h-5m-3 1v6m-3-3h6',
     run: 'M13 4a1.25 1.25 0 1 0 2.5 0A1.25 1.25 0 0 0 13 4ZM3 13l5-1 3-4 4 2 1 3 5 1M3 19l6-1 3-4m0-5-2 6 5 2 1 4',
+    scroll: 'M7 5.6c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v12.8c0 1-.8 1.8-1.8 1.8H8.8c-1 0-1.8-.8-1.8-1.8zM7 7c0-.8-.6-1.4-1.4-1.4S4.2 6.2 4.2 7v1.2c0 .8.6 1.4 1.4 1.4H7m10 5.8c0 .8.6 1.4 1.4 1.4s1.4-.6 1.4-1.4V13c0-.8-.6-1.4-1.4-1.4H17M9.9 8.6h4.2M9.9 12h4.2M9.9 15.4h2.6',
   }[name]
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
 }
@@ -95,6 +97,8 @@ function PrayerRoomSurface({ avatar, characterName, live, art, localReview = fal
     setRendererMode(mode)
   }, [])
   const [running, setRunning] = useState(false)
+  const [scrollOpen, setScrollOpen] = useState(false)
+  const scrollButton = useRef<HTMLButtonElement>(null)
   const [messageTime, setMessageTime] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
   const player = useRef(startChapel())
@@ -295,6 +299,8 @@ function PrayerRoomSurface({ avatar, characterName, live, art, localReview = fal
           <div className={worldStyles.title}><h1 id="chapel-title">교회</h1><span>{localReview ? (art === 'review' ? '도트 원본 기반 3D · 검토본' : '기존 3D · 로컬 채팅') : BIBLE_WORLD_NAME}</span></div>
         </div>
         {localReview && <Link className={styles.artCompare} href={art === 'review' ? '/pray/chapel/review?style=baseline' : '/pray/chapel/review'} prefetch={false} replace>{art === 'review' ? '기존 3D 보기' : '새 3D 보기'}</Link>}
+        {!localReview && <button ref={scrollButton} type="button" className={worldStyles.control} aria-label="오늘의 말씀 두루마리" title="오늘의 말씀 두루마리" aria-haspopup="dialog" aria-expanded={scrollOpen}
+          onClick={() => { keys.current.clear(); stick.current = { x: 0, z: 0 }; setScrollOpen(true) }}><ChapelIcon name="scroll" /></button>}
       </header>
       <div className={worldStyles.bottom}>
         {rendererMode === '3d' && <div className={`${styles.controls} ${worldStyles.controls}`} role="group" aria-label="예배당 조작">
@@ -314,9 +320,13 @@ function PrayerRoomSurface({ avatar, characterName, live, art, localReview = fal
             </button>
           </div>
         </div>}
-        <div className={worldStyles.chatDock}><PrayerRoomChat live={live} /></div>
+        <div className={worldStyles.chatDock}><PrayerRoomChat live={live} defaultCollapsed={!localReview} /></div>
       </div>
-      <p className="sr-only" role="status">{interaction.seatId !== null ? '장의자에 앉았어요.' : interaction.nearby !== null ? '가까운 장의자에 앉을 수 있어요.' : ''}</p>
+      <p className="sr-only" role="status">{interaction.seatId !== null ? '장의자에 앉었어요.' : interaction.nearby !== null ? '가까운 장의자에 앉을 수 있어요.' : ''}</p>
+      <BibleWorldScrollSheet open={scrollOpen} space="chapel" onClose={() => {
+        setScrollOpen(false)
+        scrollButton.current?.focus({ preventScroll: true })
+      }} />
     </main>
   )
 }
