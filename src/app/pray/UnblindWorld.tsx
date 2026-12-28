@@ -489,10 +489,10 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
         {destination && <button type="button" className={styles.journey} onClick={stopJourney} aria-label="길 안내 중지">{destination.name} 가는 중<Icon name="close" /></button>}
         {site && !destination && !nearCourt && !reading && !opening && mode !== 'loading' &&
           <button className={styles.portal} data-site-action={site.id} type="button" onClick={()=>reflect(site)}>{site.action}</button>}
-        <span className="sr-only" role="status">{nearCourt && mode !== 'loading' ? '교회에 들어가거나 골고다로 이동할 수 있어요.' : ''}</span>
+        <span className="sr-only" role="status">{nearCourt && mode !== 'loading' ? '회당에 들어가거나 골고다로 이동할 수 있어요.' : ''}</span>
         {nearCourt && !destination && mode !== 'loading' && <nav className={styles.portalChoices} aria-label="성전 앞 광장에서 갈 수 있는 곳">
           <Link className={styles.portal} ref={churchEntry} href={bibleWorldCharacterHref(character, 'chapel')} prefetch={false} scroll={false} aria-keyshortcuts="E">
-            <Icon name="church" /><span>교회</span>
+            <Icon name="church" /><span>회당</span>
           </Link>
           <Link className={`${styles.portal} ${styles.trailPortal}`} href={bibleWorldCharacterHref(character, 'golgotha')} prefetch={false} scroll={false}>
             <Icon name="cross" /><span>골고다</span>
@@ -505,7 +505,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
         <small>{reading.ref}{'conjecture' in reading ? ' · 추정 위치' : ''}</small>
         <p>{reading.story}</p>
         {reading.id === 'house' || reading.id === 'golgotha'
-          ? <Link className={styles.portal} href={bibleWorldCharacterHref(character, reading.id === 'house' ? 'chapel' : 'golgotha')} prefetch={false} scroll={false}>{reading.id === 'house' ? '교회에서 기도하기' : '십자가를 지고 걷기'}</Link>
+          ? <Link className={styles.portal} href={bibleWorldCharacterHref(character, reading.id === 'house' ? 'chapel' : 'golgotha')} prefetch={false} scroll={false}>{reading.id === 'house' ? '회당에서 기도하기' : '십자가를 지고 걷기'}</Link>
           : <button type="button" className={styles.portal} onClick={stopJourney}>둘러보기</button>}
       </section>}
       <div className={styles.bottom} inert={showMap || !!reading || inspecting} hidden={!!reading || showMap || inspecting}>
