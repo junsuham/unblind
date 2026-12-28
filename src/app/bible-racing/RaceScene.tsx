@@ -1,19 +1,25 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
 import { getCourse } from '@/lib/bibleRacing/course.mjs'
-import type { RaceRoom } from '@/lib/bibleRacing/protocol'
+import { selectCameraDirector, type CameraEvent, type CameraMode, type CameraState, type HighlightKind } from '@/lib/bibleRacing/cameraDirector'
+import { RACER_COLORS, type RaceRoom } from '@/lib/bibleRacing/protocol'
+import { isSoftwareWebGL } from '@/lib/bibleRacing/quality'
 import { disposeVisual, getRaceTheme, makeArtBank, makeSled, makeTrack, sceneColors, type RaceCourse, type VisualSled } from './raceSceneAssets'
 import styles from './RaceScene.module.css'
 
 type Racer = RaceRoom['players'][number]
 type Snapshot = {room: RaceRoom; arrived: number}
+type FocusInfo = {label: string; reason: CameraState['reason']; focusId: string | null}
 const INTERPOLATION_BUFFER_MS = 115
+const HIGHLIGHT_EVENTS: Record<string, HighlightKind> = {
+  boost: 'boost', wind: 'wind', golden: 'golden', jump: 'jump', collision: 'collision', fall: 'collision',
+}
 
 function interpolated(queue: Snapshot[], frameMs: number) {
   const last = queue[queue.length - 1]
-  if (!last) return []
+  if (!last) return [] as Racer[]
   const stamp = last.room.serverMs + (frameMs - last.arrived) - INTERPOLATION_BUFFER_MS
   const after = queue.findIndex((sample) => sample.room.serverMs >= stamp)
   if (after < 0) return last.room.players // no extrapolation when packets are stale
@@ -37,51 +43,93 @@ function interpolated(queue: Snapshot[], frameMs: number) {
   })
 }
 
-function markSled(sled: VisualSled, racer: Racer, course: RaceCourse, now: number, delta: number) {
+function markSled(sled: VisualSled, racer: Racer, course: RaceCourse, now: number, delta: number, leader: boolean) {
   const {centerAt, groundAt} = course
-  sled.root.position.set(centerAt(racer.s)+racer.x,groundAt(racer.s),-racer.s)
+  const s = T.MathUtils.clamp(racer.s,0,course.length)
+  sled.root.position.set(centerAt(s)+racer.x,groundAt(s),-s)
   sled.motion.position.y = racer.height
-  const angle = -Math.atan2(centerAt(racer.s+2)-centerAt(racer.s-2),4) - racer.steer*.33
+  const angle = -Math.atan2(centerAt(s+2)-centerAt(s-2),4) - racer.steer*.33
   sled.motion.rotation.y = angle
-  sled.motion.rotation.x = Math.atan2(groundAt(racer.s+1)-groundAt(racer.s-1),2)
+  sled.motion.rotation.x = Math.atan2(groundAt(s+1)-groundAt(s-1),2)
   if (sled.eventId !== racer.eventId) {
     if (sled.eventId >= 0) sled.eventAt = now
     sled.eventId = racer.eventId
   }
   const elapsed = now-sled.eventAt
   const collision = elapsed < 450 && (racer.event === 'collision' || racer.event === 'fall')
-  const boosted = elapsed < 830 && (racer.event === 'boost' || racer.event === 'finish' || racer.event === 'checkpoint')
+  const boosted = elapsed < 830 && (racer.event === 'boost' || racer.event === 'finish' || racer.event === 'checkpoint' || racer.event === 'golden' || racer.event === 'wind')
   const landing = elapsed < 420 && (racer.event === 'land' || racer.event === 'jump')
-  const fraction = collision ? 1-elapsed/450 : landing ? 1-elapsed/420 : boosted ? 1-elapsed/830 : 0
+  const pickup = elapsed < 700 && (racer.event === 'item' || racer.event === 'shield' || racer.event === 'block')
+  const fraction = collision ? 1-elapsed/450 : landing ? 1-elapsed/420 : pickup ? 1-elapsed/700 : boosted ? 1-elapsed/830 : 0
   const wobble = collision ? Math.sin(elapsed*.088)*fraction*.32 : 0
   sled.roll = T.MathUtils.lerp(sled.roll,-racer.steer*.19+wobble,1-Math.exp(-11*delta))
   sled.motion.rotation.z = sled.roll
   sled.avatar.material.rotation = sled.roll*.45
   sled.avatar.material.color.setRGB(1,1-fraction*(collision ? .34 : .08),1-fraction*(collision ? .37 : .15))
   sled.gunwale.emissiveIntensity = collision ? fraction*.8 : boosted ? fraction*.42 : 0
-  sled.effect.material.color.set(collision ? 0xfe6745 : landing ? 0xe5fbff : 0x44e1ce)
+  sled.effect.material.color.set(collision ? 0xfe6745 : landing ? 0xe5fbff : pickup ? 0xffd76a : 0x44e1ce)
   sled.effect.material.opacity = fraction*.74
   sled.effect.scale.setScalar(1+(1-fraction)*.9)
+
+  // Leader crown, shield bubble, slipstream rings and dash flame.
+  sled.crown.visible = leader && racer.status !== 'waiting'
+  if (sled.crown.visible) {
+    sled.crown.position.y = racer.height + 4.95 + Math.sin(now*.004)*.12
+    sled.crown.rotation.y = now*.0022
+  }
+  sled.shield.visible = Boolean(racer.shield)
+  if (sled.shield.visible) {
+    const pulse = 1 + Math.sin(now*.006)*.04
+    sled.shield.scale.setScalar(pulse)
+    sled.shield.material.opacity = .18 + Math.sin(now*.005)*.05
+  }
+  const dashing = racer.status === 'racing' && (racer.effect === 'golden' || racer.effect === 'wind' || (racer.boostTime ?? 0) > 0)
+  sled.flame.visible = dashing
+  if (dashing) {
+    const flicker = .86 + Math.sin(now*.031)*.14 + Math.sin(now*.057)*.08
+    const length = racer.effect === 'golden' ? 1.5 : racer.effect === 'wind' ? 1.15 : 1.0
+    sled.flame.scale.set(1, .9 + flicker*.2, length * flicker)
+    sled.flameOuter.color.set(racer.effect === 'golden' ? 0xffb02e : racer.effect === 'wind' ? 0x8fe9ff : 0x2fe0cb)
+    sled.flameInner.opacity = .8 + Math.sin(now*.041)*.15
+  }
+  sled.nozzleGlow.color.set(dashing ? (racer.effect === 'golden' ? 0xffd15a : 0x8ff6e6) : 0x4a6b7c)
+  const drafting = Boolean(racer.drafting) && racer.status === 'racing' && !dashing
+  sled.draft.visible = drafting
+  if (drafting) {
+    sled.draft.rotation.z += delta * 2.6
+    const scale = 1 + Math.sin(now*.008)*.06
+    sled.draft.scale.set(scale, scale, 1)
+    for (const ring of sled.draftRings) ring.material.opacity = .38 + .25 * (0.5 + 0.5 * Math.sin(now * .01 + ring.position.z))
+  }
+  const sparking = elapsed < 460 && racer.event === 'collision'
+  sled.sparks.visible = sparking
+  if (sparking) {
+    const f = elapsed / 460
+    const spread = 1.1 * (1 - Math.pow(1 - f, 2))
+    const position = sled.sparks.geometry.attributes.position as T.BufferAttribute
+    for (let i = 0; i < position.count; i++) {
+      position.setXYZ(i, sled.sparkDirections[i*3]*spread, 1.1 + sled.sparkDirections[i*3+1]*spread*1.1 - f*f*1.4, sled.sparkDirections[i*3+2]*spread)
+    }
+    position.needsUpdate = true
+    sled.sparks.material.opacity = 1 - f
+  }
 }
 
-function chooseFocus(players: Racer[], roundPhase: RaceRoom['phase']) {
-  const stillRacing = players.filter((p) => p.status === 'racing')
-  const sorted = (stillRacing.length && roundPhase === 'racing' ? stillRacing : players).slice().sort((a,b) => a.rank - b.rank || b.s - a.s)
-  const lead = sorted[0]
-  const cluster = lead ? sorted.filter((p) => Math.abs(p.s-lead.s)<27) : []
-  if (!lead) return {s:0,x:0,gap:0,speed:0}
-  const tail = Math.min(...cluster.map((p) => p.s))
-  const x = cluster.reduce((sum, p) => sum + p.x,0)/cluster.length
-  return {s:lead.s-(lead.s-tail)*.28,x,gap:lead.s-tail,speed:lead.speed}
-}
-
-export default function RaceScene({ room }: {room: RaceRoom}) {
+export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom; cameraMode?: CameraMode}) {
   const mount = useRef<HTMLDivElement>(null)
   const fallback = useRef<HTMLParagraphElement>(null)
   const tags = useRef(new Map<string, HTMLSpanElement>())
   const queue = useRef<Snapshot[]>([])
+  const speedOverlay = useRef<HTMLDivElement>(null)
+  const cameraModeRef = useRef<CameraMode>(cameraMode)
+  const [focus, setFocus] = useState<FocusInfo>({label: '', reason: 'none', focusId: null})
+  const [toast, setToast] = useState('')
   const {code, round, mapId, multiplier} = room
   const backdrop = getRaceTheme(mapId)
+
+  useEffect(() => {
+    cameraModeRef.current = cameraMode
+  }, [cameraMode])
 
   useEffect(() => {
     const previous = queue.current.at(-1)?.room
@@ -99,31 +147,42 @@ export default function RaceScene({ room }: {room: RaceRoom}) {
     const course = getCourse(multiplier ?? 1)
     const {centerAt, groundAt} = course
     const theme = getRaceTheme(mapId)
+    const lowPower = isSoftwareWebGL()
     let renderer: T.WebGLRenderer
     try {
-      renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'})
+      renderer = new T.WebGLRenderer({antialias:!lowPower, alpha:true, powerPreference:'high-performance'})
     } catch {
       node.dataset.webgl = 'unavailable'
       placeholder.hidden = false
       return
     }
     const scene = new T.Scene()
-    scene.fog = new T.FogExp2(theme.foregroundFog,.0063)
-    const camera = new T.PerspectiveCamera(49,1,.35,700)
-    renderer.setPixelRatio(Math.min(1.65, window.devicePixelRatio || 1))
+    scene.fog = new T.FogExp2(theme.foregroundFog,.0058)
+    const camera = new T.PerspectiveCamera(49,1,.35,760)
+    renderer.setPixelRatio(lowPower ? Math.min(1, window.devicePixelRatio || 1) : Math.min(1.65, window.devicePixelRatio || 1))
     renderer.outputColorSpace = T.SRGBColorSpace
+    renderer.toneMapping = T.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.12
     renderer.domElement.setAttribute('aria-hidden','true')
     node.append(renderer.domElement)
     node.dataset.webgl = 'active'
     placeholder.hidden = true
 
     const art = makeArtBank()
-    makeTrack(scene,course,theme,art)
+    const world = makeTrack(scene,course,theme,art,{ lowPower })
     const players = new Map<string,VisualSled>()
     const projected = new T.Vector3()
     const look = new T.Vector3()
     const wantLook = new T.Vector3()
     const wantPosition = new T.Vector3()
+    const events: CameraEvent[] = []
+    const seenEvents = new Map<string, number>()
+    let director: CameraState | null = null
+    let lastLeaderId: string | null = null
+    let lastToastAt = -Infinity
+    let toastTimer: ReturnType<typeof setTimeout> | undefined
+    let lastFocusKey = ''
+    let lastSpeed = -1
     let width = 1
     let height = 1
     let frame = 0
@@ -158,8 +217,50 @@ export default function RaceScene({ room }: {room: RaceRoom}) {
       if (!current || current.code !== code || current.round !== round) return
       const delta = T.MathUtils.clamp((now-last)/1000,0,.075)
       last = now
+      world.update(now)
       const racers = interpolated(queue.current,now)
       const active = racers.filter((p) => p.status !== 'left' && p.status !== 'dnf')
+
+      // Camera highlight events: lead changes, dashes, jumps and collisions.
+      for (const racer of active) {
+        const previousId = seenEvents.get(racer.id)
+        if (previousId === undefined) { seenEvents.set(racer.id, racer.eventId); continue }
+        if (racer.eventId === previousId) continue
+        seenEvents.set(racer.id, racer.eventId)
+        const kind = racer.event ? HIGHLIGHT_EVENTS[racer.event] : undefined
+        if (kind) events.push({id: racer.id, kind, at: now})
+      }
+      if (current.phase === 'racing') {
+        let leader: Racer | null = null
+        for (const racer of active) {
+          if (racer.status !== 'racing') continue
+          if (!leader || racer.rank < leader.rank || (racer.rank === leader.rank && racer.s > leader.s)) leader = racer
+        }
+        if (leader) {
+          if (lastLeaderId && leader.id !== lastLeaderId) {
+            events.push({id: leader.id, kind: 'lead', at: now})
+            if (now - lastToastAt >= 2200) {
+              lastToastAt = now
+              setToast(`🔥 ${leader.name}님이 1위로 올라섰어요!`)
+              clearTimeout(toastTimer)
+              toastTimer = setTimeout(() => setToast(''), 2800)
+            }
+          }
+          lastLeaderId = leader.id
+        }
+      }
+      while (events.length && now - events[0].at > 4000) events.shift()
+
+      const state = selectCameraDirector({
+        racers: active, phase: current.phase, now, mode: cameraModeRef.current, events, previous: director,
+      })
+      director = state
+
+      const focusKey = `${state.label}|${state.reason}|${state.focusId ?? ''}`
+      if (focusKey !== lastFocusKey) {
+        lastFocusKey = focusKey
+        setFocus({label: state.label, reason: state.reason, focusId: state.focusId})
+      }
 
       for (const [id,sled] of players) {
         if (active.some((p) => p.id === id)) continue
@@ -178,18 +279,24 @@ export default function RaceScene({ room }: {room: RaceRoom}) {
           sled.eventId = -1
           sled.eventAt = -Infinity
         }
-        markSled(sled,racer,course,now,delta)
+        const leader = current.phase === 'racing' && racer.status === 'racing' && racer.rank === 1
+        markSled(sled,racer,course,now,delta,leader)
       }
 
-      const focus = chooseFocus(active,current.phase)
-      const s = T.MathUtils.clamp(focus.s,0,course.length)
+      const focusRacer = active.find((p) => p.id === state.focusId) ?? active[0]
+      const group = state.groupIds.map((id) => active.find((p) => p.id === id)).filter((p): p is Racer => Boolean(p))
+      const span = focusRacer && group.length ? Math.max(0, focusRacer.s - Math.min(...group.map((p) => p.s))) : 0
+      const meanX = group.length ? group.reduce((sum, p) => sum + p.x,0) / group.length : (focusRacer?.x ?? 0)
+      const s = T.MathUtils.clamp(focusRacer?.s ?? 0,0,course.length)
       const lookS = s+Math.min(21,course.length+7-s)
-      const eyeS = s-17-focus.gap*.23
+      const eyeS = s-17-span*.23
       const narrow = camera.aspect < 1.1
-      wantPosition.set(centerAt(s)+focus.x*.5,groundAt(s)+15+focus.gap*.14+(narrow ? 5 : 0),-eyeS)
-      wantLook.set(centerAt(lookS)+focus.x*.23,groundAt(lookS)+1.2,-lookS)
-      const smooth = lastRound !== current.round ? 1 : 1-Math.exp(-5.5*delta)
-      const fov = (narrow ? 53 : 47) + (reducedMotion.matches ? 0 : Math.min(7,focus.speed*.2))
+      const speed = focusRacer?.speed ?? 0
+      const dashing = Boolean(focusRacer && (focusRacer.effect === 'golden' || focusRacer.effect === 'wind' || (focusRacer.boostTime ?? 0) > 0))
+      wantPosition.set(centerAt(s)+meanX*.5,groundAt(s)+15+span*.14+(narrow ? 5 : 0),-eyeS)
+      wantLook.set(centerAt(lookS)+meanX*.23,groundAt(lookS)+1.2,-lookS)
+      const smooth = lastRound !== current.round ? 1 : 1-Math.exp(-(reducedMotion.matches ? 3.8 : 5.2)*delta)
+      const fov = (narrow ? 53 : 47) + (reducedMotion.matches ? 0 : Math.min(8,speed*.2+(dashing ? 3 : 0)))
       if (Math.abs(camera.fov-fov) > .03) {
         camera.fov = T.MathUtils.lerp(camera.fov,fov,smooth)
         camera.updateProjectionMatrix()
@@ -200,37 +307,61 @@ export default function RaceScene({ room }: {room: RaceRoom}) {
       camera.updateMatrixWorld()
       lastRound = current.round
 
+      // Subtle speed lines while boosting or sprinting in a tight pack.
+      const intensity = reducedMotion.matches ? 0 : T.MathUtils.clamp((speed-19)/12 + (dashing ? .4 : 0) + (state.reason === 'pack' ? .12 : 0),0,1)
+      if (Math.abs(intensity-lastSpeed) > .04) {
+        lastSpeed = intensity
+        speedOverlay.current?.style.setProperty('--race-speed',intensity.toFixed(2))
+      }
+
+      // Name tags: focus racer and leaders always first, at most 6/8 on screen.
+      const labelCap = narrow ? 6 : 8
+      const ordered = active.slice().sort((a,b) => {
+        const af = a.id === state.focusId ? -1 : 0
+        const bf = b.id === state.focusId ? -1 : 0
+        return af-bf || (a.rank || 99)-(b.rank || 99) || b.s-a.s
+      })
       const placed: {left:number; right:number; top:number; bottom:number}[] = []
-      for (const [id,tag] of tags.current) {
-        const sled = players.get(id)
-        if (!sled) { tag.hidden = true; continue }
+      let shown = 0
+      for (const racer of ordered) {
+        const tag = tags.current.get(racer.id)
+        if (!tag) continue
+        const sled = players.get(racer.id)
+        if (!sled || shown >= labelCap) { tag.hidden = true; continue }
         projected.copy(sled.root.position)
         projected.y += sled.motion.position.y+4.42
         projected.project(camera)
-        tag.hidden = projected.z <= -1 || projected.z >= 1 || Math.abs(projected.x) >= .97 || Math.abs(projected.y) >= .96
-        if (!tag.hidden) {
-          const tagWidth = tag.offsetWidth
-          const tagHeight = tag.offsetHeight
-          const x = T.MathUtils.clamp(((projected.x+1)*.5)*width,tagWidth/2+4,width-tagWidth/2-4)
-          let y = ((1-projected.y)*.5)*height
-          const left = x-tagWidth/2
-          const right = x+tagWidth/2
-          // Nearby sleds may project almost on top of each other. Stagger only the names.
-          while (y >= tagHeight && placed.some((p) => left < p.right+3 && right > p.left-3 && y > p.top-3 && y-tagHeight < p.bottom+3)) y -= tagHeight+4
-          if (y < tagHeight) { tag.hidden = true; continue }
-          placed.push({left,right,top:y-tagHeight,bottom:y})
-          tag.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`
-        }
+        if (projected.z <= -1 || projected.z >= 1 || Math.abs(projected.x) >= .97 || Math.abs(projected.y) >= .96) { tag.hidden = true; continue }
+        const tagWidth = tag.offsetWidth
+        const tagHeight = tag.offsetHeight
+        const x = T.MathUtils.clamp(((projected.x+1)*.5)*width,tagWidth/2+4,width-tagWidth/2-4)
+        let y = ((1-projected.y)*.5)*height
+        const left = x-tagWidth/2
+        const right = x+tagWidth/2
+        // Nearby sleds may project almost on top of each other. Stagger only the names.
+        while (y >= tagHeight && placed.some((p) => left < p.right+3 && right > p.left-3 && y > p.top-3 && y-tagHeight < p.bottom+3)) y -= tagHeight+4
+        if (y < tagHeight) { tag.hidden = true; continue }
+        placed.push({left,right,top:y-tagHeight,bottom:y})
+        tag.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`
+        tag.hidden = false
+        tag.dataset.leader = racer.status === 'racing' && racer.rank === 1 ? 'true' : 'false'
+        tag.dataset.focus = racer.id === state.focusId ? 'true' : 'false'
+        shown++
       }
+      const activeIds = new Set(active.map((p) => p.id))
+      for (const [id,tag] of tags.current) if (!activeIds.has(id)) tag.hidden = true
+
       renderer.render(scene,camera)
     }
     frame = requestAnimationFrame(animate)
 
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(toastTimer)
       observer.disconnect()
       renderer.domElement.removeEventListener('webglcontextlost',contextChange)
       renderer.domElement.removeEventListener('webglcontextrestored',contextChange)
+      world.dispose()
       disposeVisual(scene)
       art.dispose()
       renderer.dispose()
@@ -239,11 +370,31 @@ export default function RaceScene({ room }: {room: RaceRoom}) {
     }
   },[code,mapId,multiplier,round])
 
+  const activePlayers = room.players.filter((p) => p.status !== 'left')
+  const courseLength = Math.max(1, room.courseLength)
+
   return (
     <div className={styles.stage} data-race-theme={backdrop.id}>
       <div className={styles.backdrop} aria-hidden style={{backgroundColor:`#${backdrop.sky.toString(16).padStart(6,'0')}`,backgroundImage:`url(${backdrop.image})`}} />
       <div ref={mount} className={styles.surface} data-race-canvas="true" role="img" aria-label={`바이블레이싱 ${backdrop.label} 3D 코스. 화면 바깥의 다른 선수는 순위표에서 확인할 수 있습니다.`} />
       <p ref={fallback} className={styles.fallback} role="status" hidden>이 브라우저에서는 3D 경기를 표시할 수 없어요. 순위와 진행 거리는 계속 확인할 수 있습니다.</p>
+      <div ref={speedOverlay} className={styles.speedLines} aria-hidden="true" />
+      <div className={styles.hudTop}>
+        <span className={styles.focusBadge} data-reason={focus.reason} data-testid="race-camera-focus" role="status">{focus.label || '🏁 레이스 준비'}</span>
+        {toast && <span className={styles.leadToast} data-testid="race-lead-toast" role="status">{toast}</span>}
+      </div>
+      <div className={styles.miniTrack} aria-hidden="true">
+        <span className={styles.miniLabel}>출발</span>
+        <div className={styles.miniRail}>
+          {activePlayers.map((p) => (
+            <i key={p.id} className={styles.miniDot}
+              data-leader={p.status === 'racing' && p.rank === 1 ? 'true' : undefined}
+              data-focus={p.id === focus.focusId ? 'true' : undefined}
+              style={{left:`${Math.min(100,Math.max(0,(p.s / courseLength) * 100))}%`, background:RACER_COLORS[p.slot % RACER_COLORS.length]}} />
+          ))}
+        </div>
+        <span className={styles.miniFlag}>🏁</span>
+      </div>
       <div className={styles.labels} aria-hidden="true">
         {room.players.map((racer) => (
           <span key={racer.id} className={styles.label} hidden

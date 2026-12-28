@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { COURSE, RACE_MAPS } from '@/lib/bibleRacing/course.mjs'
+import type { CameraMode } from '@/lib/bibleRacing/cameraDirector'
 import { RACER_COLORS, type RaceMapId, type RaceMultiplier } from '@/lib/bibleRacing/protocol'
 import { RaceFrame, RaceNotice, RankList } from './RaceUI'
 import { useRaceSocket } from './useRaceSocket'
@@ -51,8 +52,10 @@ export default function RaceHost() {
   const [confirmClose, setConfirmClose] = useState(false)
   const [multiplier, setMultiplier] = useState<RaceMultiplier>(1)
   const [mapId, setMapId] = useState<RaceMapId>('ararat')
+  const [cameraChoice, setCameraChoice] = useState<{round: number; mode: CameraMode}>({round: 0, mode: 'auto'})
   const active = room?.players.filter(p => p.status !== 'left') ?? []
   const notReady = active.filter(p => !p.ready || !p.connected)
+  const readyCount = active.length - notReady.length
   const canStart = room?.phase === 'lobby' && active.length >= room.minimum && notReady.length === 0 && connection === 'online'
   const url = room && typeof window !== 'undefined' ? joinUrl(room.code) : ''
   const countdown = room?.startsAt ? Math.max(0,Math.ceil((room.startsAt-room.serverMs)/1000)) : 0
@@ -60,6 +63,15 @@ export default function RaceHost() {
   const courseTitle = RACE_MAPS.find(map => map.id === room?.mapId)?.title ?? RACE_MAPS[0].title
   const lengthTitle = LENGTH_OPTIONS.find(mode => mode.id === room?.multiplier)?.title ?? LENGTH_OPTIONS[0].title
   const courseLabel = `${courseTitle} · ${lengthTitle} · ${distanceText(courseLength)}`
+  const round = room?.round ?? 0
+  // Every new round opens on the automatic broadcast camera, and a pinned racer
+  // who leaves releases the camera back to auto — both derived, not effects.
+  const chosen = cameraChoice.round === round ? cameraChoice.mode : 'auto'
+  const pinned = chosen !== 'auto' && chosen !== 'leader' && chosen !== 'pack'
+    ? active.find(p => p.id === chosen)
+    : undefined
+  const cameraMode: CameraMode = chosen !== 'auto' && chosen !== 'leader' && chosen !== 'pack' && !pinned ? 'auto' : chosen
+  const setCameraMode = (mode: CameraMode) => setCameraChoice({round, mode})
 
   function run(action: 'create'|'start'|'rematch'|'close') {
     setError('')
@@ -77,7 +89,7 @@ export default function RaceHost() {
     <RaceNotice connection={connection} error={error} retry={retry} />
     {!room && <section className={`${styles.card} ${styles.setup}`}>
       <h2>{session ? '내 방 다시 연결하는 중' : '레이스 설정'}</h2>
-      <p>PC나 프로젝터에서 방을 만들고, 각자 휴대폰으로 참가해요.</p>
+      <p>PC나 프로젝터에서 방을 만들고, 각자 휴대폰으로 참가해요. 한 방에 최대 24명까지 함께 달릴 수 있어요.</p>
       {!session && <div className={styles.setupOptions}>
         <fieldset className={styles.picker}>
           <legend>코스 길이</legend>
@@ -130,25 +142,41 @@ export default function RaceHost() {
       <section className={styles.card}>
         <h2>참가자 <small>{active.length}/{room.capacity}</small></h2>
         {active.length === 0 && <p>휴대폰 참가자를 기다리는 중이에요.</p>}
-        <ul className={styles.roster}>
+        <ul className={`${styles.roster} ${styles.lobbyRoster}`}>
           {active.map(p => <li key={p.id}>
             <i className={styles.dot} style={{background:RACER_COLORS[p.slot % RACER_COLORS.length]}} aria-hidden="true" />
             <strong>{p.name}</strong><span className={styles.playerStatus}>{!p.connected ? '다시 연결 중' : p.ready ? '준비 완료' : '준비 중'}</span>
           </li>)}
         </ul>
-        <p className={styles.subtle}>{active.length < room.minimum ? `최소 ${room.minimum}명이 필요해요.` : notReady.length ? '모든 참가자가 준비해야 출발할 수 있어요.' : '모두 준비됐어요. 진행자가 출발을 눌러 주세요.'}</p>
+        <p className={styles.readyMeter} data-testid="race-ready-meter">
+          <strong>준비 완료 {readyCount} / {active.length}명</strong>
+          {active.length < room.minimum
+            ? ` · 최소 ${room.minimum}명이 필요해요.`
+            : notReady.length
+              ? ` · 아직 준비 중: ${notReady.map(p => `${p.name}(${!p.connected ? '연결 중' : '준비 중'})`).join(', ')}`
+              : ' · 모두 준비됐어요. 진행자가 출발을 눌러 주세요.'}
+        </p>
         <button type="button" className={styles.primary} disabled={!canStart} onClick={() => run('start')}>레이스 시작</button>
       </section>
     </div>}
     {(room?.phase === 'countdown' || room?.phase === 'racing') && <div className={styles.raceLayout}>
-      <section className={styles.scene} aria-label="바이블레이싱 3D 경기 화면">
-        <Scene room={room} />
-        {room.phase === 'countdown' && <div className={styles.countdown} aria-label="출발 카운트다운">{countdown || '출발'}</div>}
-      </section>
+      <div className={styles.sceneColumn}>
+        <div className={styles.cameraBar} role="group" aria-label="카메라 시점">
+          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'auto'} onClick={() => setCameraMode('auto')}>🎬 자동 중계</button>
+          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'leader'} onClick={() => setCameraMode('leader')}>👑 선두</button>
+          <button type="button" className={styles.cameraChip} aria-pressed={cameraMode === 'pack'} onClick={() => setCameraMode('pack')}>🔥 접전</button>
+          {pinned && <button type="button" className={styles.cameraChip} aria-pressed onClick={() => setCameraMode('auto')}>🎯 {pinned.name} 추적 ×</button>}
+          <span className={styles.cameraHint}>순위표에서 이름을 누르면 그 선수를 따라가요</span>
+        </div>
+        <section className={styles.scene} aria-label="바이블레이싱 3D 경기 화면">
+          <Scene room={room} cameraMode={cameraMode} />
+          {room.phase === 'countdown' && <div className={styles.countdown} aria-label="출발 카운트다운">{countdown || '출발'}</div>}
+        </section>
+      </div>
       <section className={styles.card}>
         <h2>현재 순위</h2>
         <p className={styles.courseTag}>{courseLabel}</p>
-        <RankList players={room.players} length={courseLength} />
+        <RankList players={room.players} length={courseLength} dense selectedId={pinned?.id ?? null} onSelectPlayer={id => setCameraMode(id)} />
         {room.phase === 'racing' && room.endsAt !== null && <p className={styles.subtle}>종료까지 {Math.max(0,Math.ceil((room.endsAt-room.serverMs)/1000))}초</p>}
       </section>
     </div>}

@@ -11,7 +11,13 @@ type Mode = 'pending' | 'touch' | 'tilt'
 type SensorStatus = 'idle' | 'waiting' | 'live' | 'unavailable'
 type Action = 'left' | 'right' | 'boost' | 'brake'
 const neutral = (): Record<Action, boolean> => ({left:false,right:false,boost:false,brake:false})
-const eventLabels: Record<string,string> = {collision:'장애물에 부딪혔어요',fall:'코스 이탈 — 복귀 중',respawn:'체크포인트로 복귀',jump:'점프!',land:'착지',checkpoint:'체크포인트 통과',boost:'부스트!',finish:'결승 통과!'}
+const eventLabels: Record<string,string> = {collision:'장애물에 부딪혔어요',fall:'코스 이탈 — 복귀 중',respawn:'체크포인트로 복귀',jump:'점프!',land:'착지',checkpoint:'체크포인트 통과',boost:'부스트!',finish:'결승 통과!',lead:'1위로 올라섰어요! 🔥',item:'축복 오브 획득!',wind:'순풍 가속!',golden:'황금 대시!',shield:'보호막 발동!',block:'보호막이 장애물을 막았어요!'}
+const itemLabels: Record<string,string> = {shield:'보호막 오브',wind:'순풍 오브',golden:'황금 대시 오브'}
+const hapticPatterns: Record<string, number | number[]> = {
+  collision: 70, fall: 90, respawn: [30, 40, 30], jump: 25, land: 30,
+  boost: [40, 30, 60], wind: [35, 25, 55], golden: [50, 30, 80], item: 25, shield: 35, block: [30, 25, 30],
+  checkpoint: 20, finish: [90, 50, 120], lead: [120, 60, 120],
+}
 const controlPreference = 'bible-racing:touch-preference'
 
 function initialMode(): Mode {
@@ -51,6 +57,21 @@ export default function RaceController({initialCode}: {initialCode:string}) {
   const me = room?.players.find(p => p.id === session?.playerId)
   const controlFin = me?.status === 'finished' || me?.status === 'dnf' || me?.status === 'left'
   const needsUnready = Boolean(me?.ready && (room?.phase === 'lobby' || room?.phase === 'countdown'))
+  const totalRacers = room ? room.players.filter(p => p.status !== 'left').length : 0
+  const leadS = room ? room.players.reduce((top, p) => p.status === 'racing' ? Math.max(top, p.s) : top, 0) : 0
+  const myPct = me && room ? Math.min(100, Math.max(0, (me.s / Math.max(1, room.courseLength)) * 100)) : 0
+  const previousEvent = useRef<{eventId: number; event: string | null} | null>(null)
+
+  useEffect(() => {
+    if (!me) { previousEvent.current = null; return }
+    const previous = previousEvent.current
+    previousEvent.current = {eventId: me.eventId, event: me.event}
+    if (!previous || previous.eventId === me.eventId || !me.event) return
+    const pattern = hapticPatterns[me.event]
+    if (pattern && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern) } catch { /* haptics are optional */ }
+    }
+  }, [me])
 
   const emit = useCallback((value:number, active:boolean) => {
     send({type:'input', seq:++seq.current, steer:value, boost:active && actions.current.boost,
@@ -261,7 +282,23 @@ export default function RaceController({initialCode}: {initialCode:string}) {
         <p>{me.status === 'finished' && me.finishMs !== null ? `${me.rank}위 · ${raceDuration(me.finishMs)}` : '이번 라운드는 미완주로 기록됐어요.'}</p>
         <p className={styles.subtle}>진행자가 재경기를 시작하면 이 화면에서 다음 라운드를 준비할 수 있어요.</p>
       </section> : <section className={styles.card}>
-        <h2>{showLobby ? '조작 테스트' : room.phase === 'countdown' ? `출발까지 ${Math.max(1,Math.ceil(((room.startsAt ?? room.serverMs)-room.serverMs)/1000))}` : `경기 중 · ${me.rank}위`}</h2>
+        <h2>{showLobby ? '조작 테스트' : room.phase === 'countdown' ? `출발까지 ${Math.max(1,Math.ceil(((room.startsAt ?? room.serverMs)-room.serverMs)/1000))}` : '경기 중'}</h2>
+        {raceActive && <div className={styles.myRankBox} data-testid="race-my-rank">
+          <p className={styles.myRank}><strong>{me.rank || '–'}</strong><span>/ {totalRacers}위</span></p>
+          <div className={styles.effectBadges}>
+            {me.shield && <span className={styles.effectBadge} data-kind="shield">🛡️ 보호 중</span>}
+            {me.effect === 'golden' && <span className={styles.effectBadge} data-kind="golden">⚡ 황금 대시!</span>}
+            {me.effect === 'wind' && <span className={styles.effectBadge} data-kind="wind">🌬️ 순풍 가속!</span>}
+            {me.drafting && <span className={styles.effectBadge} data-kind="draft">💨 바람 타는 중!(슬립스트림)</span>}
+            {me.item && <span className={styles.effectBadge} data-kind="item">🎁 {itemLabels[me.item]}</span>}
+          </div>
+          <div className={styles.myProgress} aria-label={`코스 진행 ${Math.round(myPct)}%`}>
+            <span className={styles.myProgressLabel}>나</span>
+            <div className={styles.myProgressRail}><i style={{left:`${myPct}%`}} /></div>
+            <span className={styles.miniFlag}>🏁</span>
+          </div>
+          {leadS > me.s && <p className={styles.subtle}>선두와 {Math.max(0, Math.round(leadS - me.s))}m 차이</p>}
+        </div>}
         {!room.hostConnected && <p className={styles.alert}>큰 화면의 연결이 끊겼어요. 진행자를 기다리는 중입니다.</p>}
         <div className={styles.actions}>
           <button type="button" className={mode === 'pending' ? styles.primary : styles.button} aria-pressed={mode === 'tilt'} onClick={enableTilt} disabled={sensor === 'waiting' || mode === 'tilt'}>기울기 켜기</button>
@@ -277,7 +314,8 @@ export default function RaceController({initialCode}: {initialCode:string}) {
         {raceActive && <>
           <div className={styles.controls}>{control('brake','브레이크')}{control('boost','부스트')}</div>
           <progress className={styles.progress} max={1} value={Math.min(1,Math.max(0,me.boost))} aria-label="부스트 잔량" />
-          {me.event && eventLabels[me.event] && <p className={styles.subtle}>{eventLabels[me.event]}</p>}
+          {me.item && <p className={styles.subtle}>🎁 {itemLabels[me.item]} — 부스트 버튼을 누르거나 0.6초 뒤 자동으로 발동해요.</p>}
+          {me.event && eventLabels[me.event] && <p className={styles.subtle} role="status">{eventLabels[me.event]}</p>}
         </>}
         {mode === 'tilt' && <details className={styles.settings}>
           <summary>조향 설정</summary>

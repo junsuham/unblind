@@ -9,7 +9,7 @@
   min-height: clamp(16rem, 42vw, 30rem);
 }
 
-.backdrop, .surface, .labels {
+.backdrop, .surface, .labels, .speedLines {
   position: absolute;
   inset: 0;
 }
@@ -29,23 +29,41 @@
 
 .labels {
   pointer-events: none;
+  z-index: 1;
 }
 
 .label {
-  background: rgb(16 27 40 / 91%);
+  background: rgb(12 22 34 / 88%);
   border: 1.5px solid #ff673c;
-  border-radius: .45rem;
+  border-radius: .5rem;
+  box-shadow: 0 3px 10px rgb(4 10 18 / 35%);
   color: #fff;
-  font-size: clamp(.75rem, 1.5vw, .94rem);
+  font-size: clamp(.7rem, 1.4vw, .9rem);
   font-weight: 750;
   left: 0;
   max-width: 9.5rem;
   overflow: hidden;
-  padding: .17rem .46rem;
+  padding: .16rem .46rem;
   position: absolute;
   text-overflow: ellipsis;
   top: 0;
   white-space: nowrap;
+  will-change: transform;
+}
+
+.label[data-focus='true'] {
+  background: rgb(24 34 48 / 95%);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 85%), 0 4px 14px rgb(0 0 0 / 45%);
+  z-index: 2;
+}
+
+.label[data-leader='true'] {
+  border-color: #ffd44d;
+  box-shadow: 0 0 0 1.5px rgb(255 212 77 / 55%), 0 3px 12px rgb(0 0 0 / 40%);
+}
+
+.label[data-leader='true']::before {
+  content: '👑 ';
 }
 
 .fallback {
@@ -61,4 +79,167 @@
   text-align: center;
   transform: translate(-50%, -50%);
   width: 25rem;
+  z-index: 4;
+}
+
+.speedLines {
+  background: repeating-conic-gradient(from 0deg at 50% 52%, transparent 0deg 4.4deg, rgb(255 255 255 / 17%) 4.4deg 5deg);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 54%, transparent 0 36%, #000 86%);
+  mask-image: radial-gradient(ellipse at 50% 54%, transparent 0 36%, #000 86%);
+  opacity: var(--race-speed, 0);
+  pointer-events: none;
+  transition: opacity .22s linear;
+  z-index: 2;
+}
+
+.hudTop {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.focusBadge, .leadToast {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: .34rem .68rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: rgb(10 20 32 / 62%);
+  -webkit-backdrop-filter: var(--race-overlay-blur, blur(16px) saturate(170%));
+  backdrop-filter: var(--race-overlay-blur, blur(16px) saturate(170%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), 0 8px 20px rgb(0 0 0 / 26%);
+  color: #f8fbff;
+  font-size: clamp(.7rem, 1.35vw, .84rem);
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focusBadge[data-reason='overtake'] {
+  border-color: rgb(255 214 120 / 78%);
+  background: linear-gradient(180deg, rgb(58 34 10 / 78%), rgb(24 18 10 / 70%));
+  color: #ffe9b8;
+}
+
+.focusBadge[data-reason='pack'] {
+  border-color: rgb(255 150 112 / 80%);
+  background: linear-gradient(180deg, rgb(72 26 16 / 78%), rgb(26 15 12 / 70%));
+  color: #ffd8c6;
+}
+
+.focusBadge[data-reason='leader'] {
+  border-color: rgb(255 214 94 / 72%);
+  color: #ffeebc;
+}
+
+.leadToast {
+  flex: 0 1 auto;
+  border-color: rgb(255 224 168 / 72%);
+  background: linear-gradient(135deg, rgb(228 83 48 / 92%), rgb(182 48 20 / 92%));
+  color: #fffaf4;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 10px 26px rgb(80 14 4 / 40%);
+  animation: toastPop .32s cubic-bezier(.2, .9, .3, 1.25);
+}
+
+@keyframes toastPop {
+  from { opacity: 0; transform: translateY(-6px) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.miniTrack {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 999px;
+  background: rgb(9 18 29 / 60%);
+  -webkit-backdrop-filter: var(--race-overlay-blur, blur(16px) saturate(170%));
+  backdrop-filter: var(--race-overlay-blur, blur(16px) saturate(170%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 8px 20px rgb(0 0 0 / 24%);
+  color: #f2f8ff;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.miniLabel, .miniFlag {
+  flex: 0 0 auto;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: rgb(244 250 255 / 86%);
+  white-space: nowrap;
+}
+
+.miniRail {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 58%));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 35%);
+  margin-inline: 4px;
+}
+
+.miniDot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(8 16 26 / 88%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+  transition: left .12s linear;
+}
+
+.miniDot[data-leader='true'] {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  box-shadow: 0 0 0 2px #ffd45e, 0 0 8px rgb(255 212 94 / 80%);
+  z-index: 2;
+}
+
+.miniDot[data-focus='true'] {
+  z-index: 3;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 10px rgb(255 255 255 / 90%);
+}
+
+@media (max-width: 520px) {
+  .hudTop { top: 6px; left: 6px; right: 6px; gap: 4px; }
+  .focusBadge, .leadToast { padding: .26rem .5rem; font-size: .66rem; }
+  .miniTrack { left: 6px; right: 6px; bottom: 6px; padding: 5px 9px; }
+  .miniLabel { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speedLines { display: none; }
+  .leadToast { animation: none; }
+  .miniDot { transition: none; }
+}
+
+/* Software WebGL (CI/headless or low-end devices): blur and mask layers over the
+   live canvas are skipped to keep the compositor stable. */
+:global(html[data-race-quality='light']) .stage {
+  --race-overlay-blur: none;
+}
+:global(html[data-race-quality='light']) .speedLines {
+  display: none;
 }
