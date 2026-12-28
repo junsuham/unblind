@@ -103,7 +103,7 @@ function ScrollSheetDialog({ space, onClose }: Omit<Props, 'open'>) {
   }
 
   function receiveToday() {
-    if (!todayKey) return
+    if (!todayKey || stamped) return
     const saved = saveRitualState(markRitualStamp(ritual, todayKey))
     setRitual(saved)
     setStamped(hasStampedToday(saved, todayKey))
@@ -158,7 +158,7 @@ function ScrollSheetDialog({ space, onClose }: Omit<Props, 'open'>) {
     const shareData = {
       files: [card.file],
       title: '오늘의 말씀 · 바이블 월드',
-      text: '말 없이 쉬어 가는 1세기 회당, 바이블 월드에서 오늘의 말씀을 받았어요.',
+      text: '눈으로 직접 경험하는 3D 성경 월드, 바이블 월드에서 오늘의 말씀을 받았어요.',
     }
     try {
       const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean }
@@ -206,9 +206,21 @@ function ScrollSheetDialog({ space, onClose }: Omit<Props, 'open'>) {
             <p className={styles.scrollKicker}>오늘의 말씀</p>
             <p className={styles.verse}>{verse.text}</p>
             <p className={styles.reference}>{verse.reference}</p>
-            <button type="button" className={styles.receive} aria-pressed={stamped} onClick={receiveToday}>
+            <button
+              type="button"
+              className={styles.receive}
+              aria-pressed={stamped}
+              data-stamped={stamped ? '' : undefined}
+              onClick={receiveToday}
+            >
               <OliveLampIcon lit={stamped} className={styles.receiveLamp} />
-              오늘 말씀 받기
+              {stamped
+                ? (
+                  <>
+                    오늘 말씀 받음 <span aria-hidden="true">✓</span>
+                  </>
+                )
+                : '오늘 말씀 받기'}
             </button>
             {stamped && <p className={styles.stampedNote} role="status">오늘의 올리브유 등잔에 불이 켜졌어요.</p>}
             {stampPulse > 0 && (

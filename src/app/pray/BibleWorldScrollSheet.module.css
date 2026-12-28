@@ -8,6 +8,7 @@
   --scroll-gold-soft: rgba(169, 122, 44, 0.3);
   --scroll-button-bg: #1e2942;
   --scroll-button-ink: #fbf0d9;
+  --scroll-button-flame: #ffd98a;
   --scroll-flame: #e0932f;
 
   position: fixed;
@@ -47,6 +48,7 @@
     --scroll-gold-soft: rgba(217, 180, 106, 0.28);
     --scroll-button-bg: #e8c98f;
     --scroll-button-ink: #1c2338;
+    --scroll-button-flame: #8f3608;
     --scroll-flame: #ffd98a;
   }
 }
@@ -211,16 +213,17 @@
   font-weight: 650;
 }
 
+/* 버튼 위 등잔 아이콘은 버튼 글자와 같은 진한 잉크색(대비 ≥ 7:1)을 쓴다. */
 .receiveLamp {
   display: block;
   flex: none;
   width: 22px;
   height: 20px;
-  color: var(--scroll-gold);
-  --lamp-flame: var(--scroll-flame);
+  color: var(--scroll-button-ink);
+  --lamp-flame: var(--scroll-button-flame);
 }
 
-.receive[aria-pressed='true'] .receiveLamp { color: var(--scroll-flame); }
+.receive[aria-pressed='true'] .receiveLamp { color: var(--scroll-button-ink); }
 
 .stampSeal {
   position: absolute;

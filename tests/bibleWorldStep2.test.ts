@@ -49,6 +49,7 @@ import {
   storeChatExpanded,
 } from '../src/app/components/PrayerRoomLive'
 import { PrayerRoomScene } from '../src/app/pray/PrayerRoomScene'
+import { BibleWorldScrollSheet } from '../src/app/pray/BibleWorldScrollSheet'
 import { BIBLE_WORLD_NAME } from '../src/lib/bibleWorld'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -425,5 +426,82 @@ describe('조용한 동석 — 접힌 채팅 바와 펼침 상태', () => {
         expect(text, `${file} has ${banned}`).not.toContain(banned)
       }
     }
+  })
+})
+
+describe('말씀 두루마리 — 완료 버튼 문구와 등잔 아이콘 대비', () => {
+  type GlobalWithWindow = { window?: { localStorage: ReturnType<typeof memoryStorage> } }
+
+  it('shows 오늘 말씀 받기 before stamping and 오늘 말씀 받음 ✓ once today is stamped', () => {
+    const globals = globalThis as GlobalWithWindow
+    const prevWindow = globals.window
+    try {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-12-28T03:00:00Z'))
+      globals.window = { localStorage: memoryStorage() }
+      const unstamped = renderToStaticMarkup(
+        createElement(BibleWorldScrollSheet, { open: true, space: 'chapel', onClose: () => {} }),
+      )
+      expect(unstamped).toContain('오늘 말씀 받기')
+      expect(unstamped).not.toContain('오늘 말씀 받음')
+      expect(unstamped).toContain('aria-pressed="false"')
+
+      globals.window = {
+        localStorage: memoryStorage({
+          [RITUAL_STORAGE_KEY]: JSON.stringify({ dates: ['2026-12-27', '2026-12-28'] }),
+        }),
+      }
+      const stamped = renderToStaticMarkup(
+        createElement(BibleWorldScrollSheet, { open: true, space: 'chapel', onClose: () => {} }),
+      )
+      expect(stamped).toContain('오늘 말씀 받음')
+      expect(stamped).toContain('✓')
+      expect(stamped).toContain('aria-pressed="true"')
+      expect(stamped).toContain('data-stamped')
+      expect(stamped).not.toContain('오늘 말씀 받기')
+      expect(stamped).toContain('오늘의 올리브유 등잔에 불이 켜졌어요.')
+    } finally {
+      vi.useRealTimers()
+      if (prevWindow === undefined) delete globals.window
+      else globals.window = prevWindow
+    }
+  })
+
+  it('ignores repeat clicks after today is stamped and keeps the ✓ out of the spoken label', () => {
+    const source = read('../src/app/pray/BibleWorldScrollSheet.tsx')
+    expect(source).toContain('if (!todayKey || stamped) return')
+    expect(source).toMatch(/오늘 말씀 받음 <span aria-hidden="true">✓<\/span>/)
+  })
+
+  it('paints the lamp icon with the button ink so light and dark both stay ≥ 7:1', () => {
+    const css = read('../src/app/pray/BibleWorldScrollSheet.module.css')
+    const light = css.match(/\.sheet \{\n([\s\S]*?)\n\}/)?.[1] ?? ''
+    const dark = css.match(/@media \(prefers-color-scheme: dark\) \{\n  \.sheet \{\n([\s\S]*?)\n  \}/)?.[1] ?? ''
+    const token = (block: string, name: string) =>
+      block.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? ''
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255)
+        .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (hi + 0.05) / (lo + 0.05)
+    }
+
+    for (const [scheme, block] of [['light', light], ['dark', dark]] as const) {
+      const bg = token(block, '--scroll-button-bg')
+      const ink = token(block, '--scroll-button-ink')
+      const flame = token(block, '--scroll-button-flame')
+      expect(bg, scheme).not.toBe('')
+      expect(ink, scheme).not.toBe('')
+      expect(flame, scheme).not.toBe('')
+      expect(contrast(ink, bg), `${scheme} lamp contrast`).toBeGreaterThanOrEqual(7)
+      expect(contrast(flame, bg), `${scheme} flame contrast`).toBeGreaterThanOrEqual(3)
+    }
+    expect(css).toMatch(/\.receiveLamp \{[^}]*color:\s*var\(--scroll-button-ink\)/)
+    expect(css).toMatch(/\.receiveLamp \{[^}]*--lamp-flame:\s*var\(--scroll-button-flame\)/)
+    expect(css).toMatch(/\.receive\[aria-pressed='true'\] \.receiveLamp \{ color: var\(--scroll-button-ink\); \}/)
   })
 })
