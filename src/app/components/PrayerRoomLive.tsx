@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import type { WorldChatSafety } from '@/lib/worldChatSafety'
 import {
-  parsePrayerRoomMessage, prayerRoomLiveVersion, prayerRoomMessageHint, prayerRoomMessageLimit, type PrayerRoomPosition, type PrayerRoomSnapshot,
+  parsePrayerRoomMessage, prayerRoomLiveVersion, prayerRoomMessageHint, prayerRoomMessageLimit, type PrayerRoomMessage, type PrayerRoomPosition, type PrayerRoomSnapshot,
 } from '@/lib/prayerRoomLive'
 import { PrayerRoomSafety } from './PrayerRoomSafety'
 import styles from './PrayerRoomLive.module.css'
@@ -13,6 +13,59 @@ import styles from './PrayerRoomLive.module.css'
 const emptyRoom: PrayerRoomSnapshot = { peers: [], messages: [], chatSent: false }
 const exchangeUrl = '/api/prayer-room/live'
 const pollInterval = 3200
+/** 조용한 동석: 펼침/접힘 선택을 기억하는 localStorage 키. */
+export const PRAYER_CHAT_EXPANDED_KEY = 'bw:chat-expanded:v1'
+
+export function getPrayerChatBarLabel(live: Pick<LiveRoom, 'status' | 'peers'>): string {
+  if (live.status === 'ready') return live.peers.length === 0 ? '조용히 머무는 중' : `함께 기도 중 ${live.peers.length + 1}명`
+  if (live.status === 'unavailable') return '현재 입장할 수 없어요'
+  return live.status === 'retry' ? '다시 연결하는 중…' : '방에 연결하는 중…'
+}
+
+/** 접힌 동안 새로 도착한 메시지를 센다(내가 보낸 메시지는 제외). */
+export function countNewUnreadMessages(
+  seen: ReadonlySet<string>,
+  messages: readonly PrayerRoomMessage[],
+): { count: number; seen: Set<string> } {
+  const next = new Set(seen)
+  let count = 0
+  for (const message of messages) {
+    if (next.has(message.id)) continue
+    next.add(message.id)
+    if (message.mine === true) continue
+    count += 1
+  }
+  return { count, seen: next }
+}
+
+export function readStoredChatExpanded(storage: Pick<Storage, 'getItem'> | null | undefined): boolean | null {
+  if (!storage) return null
+  try {
+    const value = storage.getItem(PRAYER_CHAT_EXPANDED_KEY)
+    if (value === '1') return true
+    if (value === '0') return false
+    return null
+  } catch {
+    return null
+  }
+}
+
+export function storeChatExpanded(expanded: boolean, storage: Pick<Storage, 'setItem'> | null | undefined) {
+  if (!storage) return
+  try {
+    storage.setItem(PRAYER_CHAT_EXPANDED_KEY, expanded ? '1' : '0')
+  } catch {
+    // Private mode or a full storage quota must not break chatting.
+  }
+}
+
+function chatStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage
+  } catch {
+    return null
+  }
+}
 type ExchangeResult = { response: Response; data: PrayerRoomSnapshot & { error?: string } }
 type LiveRoom = Pick<PrayerRoomSnapshot, 'peers' | 'messages'> & {
   status: 'connecting' | 'ready' | 'retry' | 'unavailable'
@@ -172,9 +225,11 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
 type ChatProps = {
   live: ReturnType<typeof usePrayerRoomLive>
   space?: '마을' | '교회'
+  /** 조용한 동석: 마을·예배당에서 기본 접힌 한 줄 바로 시작한다. */
+  defaultCollapsed?: boolean
 }
 
-export function PrayerRoomChat({ live, space = '교회' }: ChatProps) {
+export function PrayerRoomChat({ live, space = '교회', defaultCollapsed = false }: ChatProps) {
   // Unmount the entire composer, including its private draft and notices.
   if (live.status === 'unavailable') {
     return (
@@ -183,20 +238,44 @@ export function PrayerRoomChat({ live, space = '교회' }: ChatProps) {
       </section>
     )
   }
-  return <PrayerRoomComposer live={live} space={space} />
+  return <PrayerRoomComposer live={live} space={space} defaultCollapsed={defaultCollapsed} />
 }
 
-function PrayerRoomComposer({ live, space }: ChatProps) {
+function PrayerRoomComposer({ live, space, defaultCollapsed = false }: ChatProps) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState('')
   const [menu, setMenu] = useState<{ messageId?: string } | null>(null)
+  const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const [unread, setUnread] = useState(0)
+  const seenMessages = useRef<Set<string> | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const thread = useRef<HTMLUListElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const pinned = useRef(true)
   const hint = useId()
   const lastMessage = live.messages.at(-1)?.id
+
+  useEffect(() => {
+    if (!defaultCollapsed) return
+    const stored = readStoredChatExpanded(chatStorage())
+    if (stored === null) return
+    // Defer one tick so the stored choice applies after hydration without a mismatch.
+    const timer = window.setTimeout(() => setCollapsed(!stored), 0)
+    return () => window.clearTimeout(timer)
+  }, [defaultCollapsed])
+
+  useEffect(() => {
+    const seen = seenMessages.current
+    if (seen === null) {
+      // Already on screen before collapsing: never badge old messages.
+      seenMessages.current = new Set(live.messages.map((message) => message.id))
+      return
+    }
+    const result = countNewUnreadMessages(seen, live.messages)
+    seenMessages.current = result.seen
+    if (collapsed && result.count > 0) setUnread((count) => count + result.count)
+  }, [live.messages, collapsed])
 
   useEffect(() => {
     if (pinned.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight
@@ -272,11 +351,45 @@ function PrayerRoomComposer({ live, space }: ChatProps) {
     : live.status === 'unavailable' ? '현재 입장할 수 없어요'
       : live.status === 'retry' ? '다시 연결하는 중…' : '방에 연결하는 중…'
 
+  function expandChat() {
+    setCollapsed(false)
+    setUnread(0)
+    storeChatExpanded(true, chatStorage())
+  }
+
+  function collapseChat() {
+    setCollapsed(true)
+    storeChatExpanded(false, chatStorage())
+  }
+
+  if (collapsed) {
+    return (
+      <section aria-label={`${space} 채팅`} className={`${styles.chat} ${styles.chatCollapsed}`} data-chat-collapsed="">
+        <div className={styles.collapsedBar}>
+          <span className={styles.collapsedDot} data-state={live.status} aria-hidden="true" />
+          <span className={styles.collapsedLabel}>{getPrayerChatBarLabel(live)}</span>
+          {unread > 0 && (
+            <span className={styles.unreadBadge} aria-label={`새 메시지 ${unread}개`} data-unread-count={unread}>+{unread}</span>
+          )}
+          <button type="button" className={styles.openChat} aria-expanded={false} onClick={expandChat}>
+            채팅 열기
+          </button>
+        </div>
+        <span role="status" className="sr-only">{connection}</span>
+      </section>
+    )
+  }
+
   return (
     <section aria-label={`${space} 채팅`} className={styles.chat}>
-      <div className={styles.audience} aria-hidden="true">
-        <span>마을 · 교회 공용</span>
-        <span>최근 15분 · 개인정보 입력 금지</span>
+      <div className={styles.chatHeader}>
+        <div className={styles.audience} aria-hidden="true">
+          <span>마을 · 교회 공용</span>
+          <span>최근 15분 · 개인정보 입력 금지</span>
+        </div>
+        <button type="button" className={styles.collapseChat} aria-expanded={true} onClick={collapseChat}>
+          접기
+        </button>
       </div>
       <ul
         ref={thread}

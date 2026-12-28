@@ -8,6 +8,7 @@ import { atTempleCourt, createWorldPlayer, isWorldWalkable, planWorldWalk, stepW
 import { TOMB_VIEW, closestJerusalemSite, type JerusalemSite } from '@/lib/jerusalem'
 import { IDLE_WORLD_JOYSTICK } from '@/lib/worldJoystick'
 import { BibleWorldEntry } from './BibleWorldEntry'
+import { BibleWorldScrollSheet } from './BibleWorldScrollSheet'
 import { EpisodeJournal } from './EpisodeJournal'
 import { INITIAL_WORLD_PREFERENCES, type WorldPreferencesValue } from './WorldPreferences'
 import type { FieldView } from '@/lib/bibleFieldNotes'
@@ -17,7 +18,7 @@ import type { WorldView, createUnblindWorldRenderer } from './unblindWorldRender
 import styles from './UnblindWorld.module.css'
 
 type Contact = { x: number; y: number; startX: number; startY: number; moved: boolean }
-type IconName = 'back' | 'map' | 'camera' | 'run' | 'church' | 'close' | 'cross'
+type IconName = 'back' | 'map' | 'camera' | 'run' | 'church' | 'close' | 'cross' | 'scroll'
 const icons: Record<IconName, string> = {
   back: 'M19 12H5m7 7-7-7 7-7',
   map: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15',
@@ -26,6 +27,7 @@ const icons: Record<IconName, string> = {
   church: 'M12 2v6M9 4h6M6 13V9l6-4 6 4v4l3 2v6H3v-6zm4 8v-4a2 2 0 0 1 4 0v4',
   close: 'm6 6 12 12M18 6 6 18',
   cross: 'M12 3v18M6 9h12',
+  scroll: 'M7 5.6c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8v12.8c0 1-.8 1.8-1.8 1.8H8.8c-1 0-1.8-.8-1.8-1.8zM7 7c0-.8-.6-1.4-1.4-1.4S4.2 6.2 4.2 7v1.2c0 .8.6 1.4 1.4 1.4H7m10 5.8c0 .8.6 1.4 1.4 1.4s1.4-.6 1.4-1.4V13c0-.8-.6-1.4-1.4-1.4H17M9.9 8.6h4.2M9.9 12h4.2M9.9 15.4h2.6',
 }
 const worldWidth = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX
 const worldDepth = WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ
@@ -52,7 +54,7 @@ function VillageChat({ character, viewer }: { character: BibleWorldCharacter; vi
     // remote actors, so never broadcast the player's actual movements.
     updatePosition({ avatarId: character, x: 0, y: 0, facing: 'right' })
   }, [character, updatePosition])
-  return <PrayerRoomChat live={live} space="마을" />
+  return <PrayerRoomChat live={live} space="마을" defaultCollapsed />
 }
 
 export function UnblindWorld({ character, characterName, viewer, arrival = 'village' }: { character: BibleWorldCharacter; characterName: string; viewer: string; arrival?: WorldArrival }) {
@@ -72,11 +74,13 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
   const visiting = useRef<JerusalemSite | undefined>(undefined)
   const nearby = useRef(site)
   const [showMap, setShowMap] = useState(false)
+  const [scrollOpen, setScrollOpen] = useState(false)
   const [mapPosition, setMapPosition] = useState(() => createWorldPlayer(arrival))
   const host = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const label = useRef<HTMLSpanElement>(null)
   const churchEntry = useRef<HTMLAnchorElement>(null)
+  const scrollButton = useRef<HTMLButtonElement>(null)
   const fallbackPosition = useRef<HTMLDivElement>(null)
   const fallbackGoal = useRef<HTMLDivElement>(null)
   const contacts = useRef(new Map<number, Contact>())
@@ -454,6 +458,14 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
             preferences.current = next
             renderer.current?.setLowQuality(next.low)
           }} />
+        <button ref={scrollButton} className={styles.control} type="button" aria-label="오늘의 말씀 두루마리" title="오늘의 말씀 두루마리" aria-haspopup="dialog" aria-expanded={scrollOpen}
+          onClick={() => {
+            keys.current.clear()
+            contacts.current.clear()
+            pinch.current = null
+            stick.current = IDLE_WORLD_JOYSTICK
+            setScrollOpen(true)
+          }}><Icon name="scroll" /></button>
         <button className={styles.control} aria-label="마을 지도" aria-expanded={showMap} aria-controls={showMap ? 'village-map' : undefined} type="button" onClick={() => {
           mapOpen.current = true
           keys.current.clear()
@@ -468,6 +480,10 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
 
       {showMap && <JerusalemMap player={mapPosition} running={running} destination={destination}
         onNavigate={navigate} onClose={()=>{ mapOpen.current = false; setShowMap(false) }}/>}
+      <BibleWorldScrollSheet open={scrollOpen} space="jerusalem" onClose={() => {
+        setScrollOpen(false)
+        scrollButton.current?.focus({ preventScroll: true })
+      }} />
 
       <div className={styles.status} hidden={showMap || !!reading || inspecting}>
         {destination && <button type="button" className={styles.journey} onClick={stopJourney} aria-label="길 안내 중지">{destination.name} 가는 중<Icon name="close" /></button>}

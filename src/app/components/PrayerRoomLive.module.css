@@ -7,6 +7,99 @@
   color: var(--ub-text-primary);
 }
 
+/* 조용한 동석: 3D 화면을 가리지 않는 얇은 한 줄 플로팅 바 */
+.chatCollapsed {
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px #35251140;
+  overflow: hidden;
+}
+.collapsedBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 0 0 14px;
+  color: var(--ub-text-primary);
+}
+.collapsedDot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ub-text-secondary);
+}
+.collapsedDot[data-state='ready'] { background: #2f995b; box-shadow: 0 0 0 3px rgba(47, 153, 91, 0.2); }
+.collapsedDot[data-state='retry'] { background: #c16a1c; }
+.collapsedDot[data-state='unavailable'] { background: var(--ub-danger-text); }
+.collapsedLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.unreadBadge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f6cd8c;
+  color: #3a2411;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.openChat {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ub-surface-brand-soft);
+  color: var(--ub-color-brand);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.openChat:focus-visible { outline: 2px solid var(--ub-focus-ring); outline-offset: -3px; }
+
+.chatHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chatHeader .audience {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 2px;
+}
+.collapseChat {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ub-text-secondary);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.collapseChat:focus-visible { outline: 2px solid var(--ub-focus-ring); outline-offset: -2px; }
+
 .audience {
   display: flex;
   justify-content: space-between;

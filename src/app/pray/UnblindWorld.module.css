@@ -121,6 +121,12 @@
 @media (pointer: fine) and (min-width: 700px) {
   .desktopHelp { display: inline-block; }
 }
+@media (max-width: 400px) {
+  .actions { gap: 5px; }
+  .titleBlock { gap: 6px; }
+  .title { padding: 7px 10px; }
+  .title h1 { white-space: nowrap; }
+}
 @media (max-height: 450px) {
   .hud { padding-top: calc(env(safe-area-inset-top, 0px) + 7px); }
   .bottom { gap: 5px; }

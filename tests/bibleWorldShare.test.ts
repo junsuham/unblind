@@ -102,7 +102,8 @@ describe('바이블 월드 public share URL helpers', () => {
       text: expect.stringContaining('바이블 월드'),
       url: BIBLE_WORLD_SHARE_URL,
     })
-    expect(BIBLE_WORLD_SHARE_TITLE).toContain('UNBLIND')
+    expect(BIBLE_WORLD_SHARE_TITLE).toContain('바이블 월드')
+    expect(BIBLE_WORLD_SHARE_TITLE).toContain('눈으로 직접 경험하는 성경')
   })
 
   it('ships clean, lightweight share artwork (no text baked into the scenes)', () => {
@@ -119,6 +120,8 @@ describe('바이블 월드 public share URL helpers', () => {
       expect(jpegDimensions(path.pathname), file).toEqual({ width, height })
     }
     expect(BIBLE_WORLD_OG_IMAGE_PATH).toBe('/bible-world/share/og-bible-world.jpg')
+    const ogSize = statSync(new URL('../public/bible-world/share/og-bible-world.jpg', import.meta.url)).size
+    expect(ogSize).toBeLessThanOrEqual(160 * 1024)
   })
 })
 
@@ -193,9 +196,14 @@ describe('/bible-world public share page', () => {
       description?: string
       images?: string[]
     }
+    expect(metadata.title).toBe('바이블 월드 — 눈으로 직접 경험하는 성경 | UNBLIND')
+    expect(openGraph.title).toBe('눈으로 직접 경험하는 성경 · 바이블 월드')
     expect(metadata.alternates?.canonical).toBe(BIBLE_WORLD_SHARE_URL)
     expect(openGraph.url).toBe('https://unbd.vercel.app/bible-world')
     expect(openGraph.description).toBe(BIBLE_WORLD_SHARE_DESCRIPTION)
+    expect(openGraph.description).toBe(
+      '예루살렘 광장부터 기도하는 회당, 골고다 언덕까지. 말씀 속 공간을 직접 걸으며 보고, 잠시 머물러 기도하는 3D 성경 월드예요.',
+    )
     expect(openGraph.images?.[0]).toMatchObject({
       url: BIBLE_WORLD_OG_IMAGE_URL,
       width: 1200,
@@ -212,13 +220,19 @@ describe('/bible-world public share page', () => {
   it('renders honest landing copy and the /pray CTA without fake counts', () => {
     const html = renderToStaticMarkup(createElement(BibleWorldSharePage))
     expect(html).toContain('UNBLIND · 바이블 월드')
-    expect(html).toContain('말 없이 앉아 쉬어 가는')
-    expect(html).toContain('1세기 회당')
-    expect(html).toContain('채팅을 켜지 않아도, 설명하지 않아도 괜찮아요.')
-    expect(html).toContain('예루살렘 광장 · 기도하는 예배당')
+    expect(html).toContain('눈으로 직접')
+    expect(html).toContain('경험하는 성경')
+    expect(html).toContain('예루살렘 광장부터 기도하는 회당, 골고다 언덕까지.')
+    expect(html).toContain('3D 성경 월드예요.')
+    expect(html).toContain('예루살렘 · 회당 · 골고다')
+    expect(html).toContain('3D 성경 속 공간을 천천히 걸으며 경험해 보세요.')
     expect(html).toContain('조용한 동석')
-    expect(html).toContain('1세기 회당 리뉴얼 예정')
+    expect(html).toContain('채팅을 켜지 않고도 같은 공간에 나란히 머물며 편하게 쉬어 갈 수 있어요.')
+    expect(html).toContain('오늘의 말씀 · 1세기 회당 리뉴얼')
+    expect(html).toContain('매일 두루마리 말씀과 등잔 스탬프를 남기고, 곧 새로워질 1세기 회당을 만나 보세요.')
     expect(html).toContain('시안 미리보기')
+    expect(html).not.toContain('말 없이 앉아 쉬어 가는')
+    expect(html).not.toContain('1세기 회당 리뉴얼 예정')
     expect(html).toContain('href="/pray"')
     expect(html).toContain('바이블 월드 들어가기')
     expect(html).toContain('Google 로그인 후 바로 입장 · 승인된 공동체 멤버 전용')

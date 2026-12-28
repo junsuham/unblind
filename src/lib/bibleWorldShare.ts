@@ -15,17 +15,17 @@ export const BIBLE_WORLD_OG_IMAGE_PATH = '/bible-world/share/og-bible-world.jpg'
 export const BIBLE_WORLD_OG_IMAGE_URL = `${CANONICAL_ORIGIN}${BIBLE_WORLD_OG_IMAGE_PATH}`
 export const BIBLE_WORLD_OG_IMAGE_WIDTH = 1200
 export const BIBLE_WORLD_OG_IMAGE_HEIGHT = 630
-export const BIBLE_WORLD_OG_IMAGE_ALT = '따뜻한 햇살이 드는 1세기 회당에서 말씀 두루마리와 등잔, 조용히 앉아 있는 바울과 마리아'
+export const BIBLE_WORLD_OG_IMAGE_ALT = '따뜻한 햇살이 드는 1세기 회당에서 말씀 두루마리와 등잔, 조용히 앉아 있는 바울과 마리아 — 눈으로 직접 경험하는 성경 · 바이블 월드'
 
 export const BIBLE_WORLD_HERO_IMAGE_PATH = '/bible-world/share/synagogue-hero.jpg'
 export const BIBLE_WORLD_LAMPS_IMAGE_PATH = '/bible-world/share/synagogue-lamps.jpg'
 
-export const BIBLE_WORLD_SHARE_TITLE = '바이블 월드 · UNBLIND'
-export const BIBLE_WORLD_OG_TITLE = '말 없이 쉬어 가는 1세기 회당 · 바이블 월드'
+export const BIBLE_WORLD_SHARE_TITLE = '눈으로 직접 경험하는 성경 · 바이블 월드'
+export const BIBLE_WORLD_OG_TITLE = '눈으로 직접 경험하는 성경 · 바이블 월드'
 export const BIBLE_WORLD_SHARE_DESCRIPTION =
-  '채팅을 켜지 않아도, 설명하지 않아도 괜찮아요. 따뜻한 햇살 아래 잠시 머물다 가는 조용한 동석 공간이에요.'
+  '예루살렘 광장부터 기도하는 회당, 골고다 언덕까지. 말씀 속 공간을 직접 걸으며 보고, 잠시 머물러 기도하는 3D 성경 월드예요.'
 export const BIBLE_WORLD_SHARE_TEXT =
-  '말 없이 쉬어 가는 1세기 회당, 바이블 월드. 잠시 머물다 가는 조용한 동석 공간에 초대해요.'
+  '예루살렘 광장부터 기도하는 회당, 골고다 언덕까지. 눈으로 직접 경험하는 3D 성경 월드, 바이블 월드에 초대해요.'
 
 export type BibleWorldSharePayload = {
   title: string
