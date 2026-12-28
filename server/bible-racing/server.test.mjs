@@ -330,3 +330,57 @@ test('countdown cancels on loss; a nonreturning player is DNF; lost host invalid
   const closed = await a.of('closed')
   assert.equal(closed.reason, 'host-timeout')
 })
+
+test('party capacity defaults to 16, grows to 24, and turns the next phone away', { timeout: 15_000 }, async (t) => {
+  const origin = 'https://unblind.example'
+  const start = async (options) => {
+    const service = createRacingServer({ origins: [origin], countdownMs: 80, raceMs: 500, ...options })
+    t.after(service.close)
+    service.server.listen(0, '127.0.0.1')
+    await once(service.server, 'listening')
+    const url = `ws://127.0.0.1:${service.server.address().port}/race`
+    const open = async () => { const peer = new Peer(url, origin); await once(peer.ws, 'open'); return peer }
+    return { open }
+  }
+  // Default: 16 players fit and the 17th hears room-full.
+  {
+    const { open } = await start({})
+    const host = await open()
+    host.send('create')
+    const { code } = await host.of('session')
+    const lobby = await host.forState((r) => r.phase === 'lobby')
+    assert.equal(lobby.capacity, 16)
+    for (let i = 1; i <= 16; i++) {
+      const phone = await open()
+      phone.send('join', { code, name: `선수${String(i).padStart(2, '0')}` })
+      const session = await phone.of('session')
+      assert.ok(session.playerId)
+    }
+    const full = await host.forState((r) => r.players.length === 16)
+    assert.equal(new Set(full.players.map((p) => p.slot)).size, 16)
+    const extra = await open()
+    extra.send('join', { code, name: '열일곱번째' })
+    assert.equal((await extra.of('error')).code, 'room-full')
+    host.send('close')
+  }
+  // Options capacity is clamped to 24 and all 24 racers receive a unique slot.
+  {
+    const { open } = await start({ capacity: 99 })
+    const host = await open()
+    host.send('create')
+    const { code } = await host.of('session')
+    const lobby = await host.forState((r) => r.phase === 'lobby')
+    assert.equal(lobby.capacity, 24)
+    for (let i = 1; i <= 24; i++) {
+      const phone = await open()
+      phone.send('join', { code, name: `주자${String(i).padStart(2, '0')}` })
+      assert.ok((await phone.of('session')).playerId)
+    }
+    const full = await host.forState((r) => r.players.length === 24)
+    assert.equal(new Set(full.players.map((p) => p.slot)).size, 24)
+    const extra = await open()
+    extra.send('join', { code, name: '스물다섯번째' })
+    assert.equal((await extra.of('error')).code, 'room-full')
+    host.send('close')
+  }
+})

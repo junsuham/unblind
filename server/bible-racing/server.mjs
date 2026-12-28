@@ -83,7 +83,7 @@ function takeToken(bucket, max, perSecond, now) {
 }
 
 export function createRacingServer(options = {}) {
-  const capacity = numberOption(options.capacity ?? process.env.RACING_CAPACITY, 4, 2, 8)
+  const capacity = numberOption(options.capacity ?? process.env.RACING_CAPACITY, 16, 2, 24)
   const minimum = numberOption(options.minimum, 2, 2, capacity)
   const maxRooms = numberOption(options.maxRooms ?? process.env.RACING_MAX_ROOMS, 100, 1, 1000)
   const countdownMs = options.countdownMs ?? 3000
@@ -118,9 +118,12 @@ export function createRacingServer(options = {}) {
   server.headersTimeout = 5000
   server.requestTimeout = 8000
 
-  function send(ws, message) {
+  function send(ws, message, { dropIfBacklogged = false } = {}) {
     if (ws?.readyState !== WebSocket.OPEN) return
-    if (ws.bufferedAmount > 128 * 1024) return ws.terminate()
+    // A phone on a slow hall network must never build an unbounded queue; a
+    // skipped snapshot is replaced by the next one 200 ms later.
+    if (ws.bufferedAmount > 256 * 1024) return ws.terminate()
+    if (dropIfBacklogged && ws.bufferedAmount > 48 * 1024) return
     ws.send(typeof message === 'string' ? message : JSON.stringify(message))
   }
 
@@ -136,13 +139,22 @@ export function createRacingServer(options = {}) {
         serverMs: Math.floor(now),
         players: [...room.players.values()].map((player) => {
           const r = player.racer
-          return {
+          const snapshot = {
             id: player.id, name: player.name, slot: player.slot, ready: player.ready,
             connected: connected(player), x: rounded(r.x), s: rounded(r.s), height: rounded(r.height),
             speed: rounded(r.speed), steer: rounded(r.steer, 1000), checkpoint: r.checkpoint,
             finishMs: r.finishMs, status: r.status, rank: r.rank, event: r.event, eventId: r.eventId,
             boost: rounded(r.boost),
           }
+          // Party state is sent only when active to keep 24-player snapshots small.
+          if (r.drafting) snapshot.drafting = true
+          if (r.item) snapshot.item = r.item
+          if (r.shield) snapshot.shield = true
+          if (r.goldenTime > 0) snapshot.effect = 'golden'
+          else if (r.windTime > 0) snapshot.effect = 'wind'
+          if (r.boostTime > 0) snapshot.boostTime = rounded(r.boostTime, 100)
+          if (r.rubberband !== 1) snapshot.rubberband = rounded(r.rubberband, 1000)
+          return snapshot
         }),
       },
     })
@@ -409,10 +421,28 @@ export function createRacingServer(options = {}) {
     while (room.simClock + STEP_MS <= now) {
       room.simClock += STEP_MS
       room.simElapsed += STEP_MS
+      const active = []
+      let leadS = 0
       for (const p of room.players.values()) {
-        const was = p.racer.status
-        stepRacer(p.racer, p.input, now, room.simElapsed, room.course)
-        if (was === 'racing' && p.racer.status === 'finished') {
+        if (p.racer.status !== 'racing') continue
+        active.push(p.racer)
+        if (p.racer.s > leadS) leadS = p.racer.s
+      }
+      const count = active.length
+      for (const p of room.players.values()) {
+        const racer = p.racer
+        if (racer.status !== 'racing') continue
+        let ahead = 0
+        if (count > 1) {
+          for (const other of active) {
+            if (other === racer) continue
+            if (other.checkpoint > racer.checkpoint || (other.checkpoint === racer.checkpoint && other.s > racer.s)) ahead++
+          }
+        }
+        const context = count > 1 ? { racers: active, rankRatio: ahead / (count - 1), leadS, count } : null
+        const was = racer.status
+        stepRacer(racer, p.input, now, room.simElapsed, room.course, context)
+        if (was === 'racing' && racer.status === 'finished') {
           const grace = finisherGraceMs * (1 + (room.multiplier - 1) / 2)
           room.endsAt = Math.min(room.endsAt, Math.round(now + grace))
         }
@@ -432,11 +462,11 @@ export function createRacingServer(options = {}) {
     rankRacers(room.players.values())
     const message = view(room, now)
     if (hostDue) {
-      send(room.host.socket, message)
+      send(room.host.socket, message, { dropIfBacklogged: true })
       room.lastHostSnapshot = now
     }
     if (phonesDue) {
-      for (const p of room.players.values()) send(p.socket, message)
+      for (const p of room.players.values()) send(p.socket, message, { dropIfBacklogged: true })
       room.lastPhoneSnapshot = now
     }
   }

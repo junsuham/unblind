@@ -15,6 +15,6 @@ services:
       - key: RACING_ALLOWED_ORIGINS
         value: https://unbd.vercel.app
       - key: RACING_CAPACITY
-        value: '4'
+        value: '16'
       - key: RACING_MAX_ROOMS
         value: '20'

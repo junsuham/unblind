@@ -35,6 +35,13 @@ export const COURSE = Object.freeze({
     { s: 154, x: -5.5, width: 4.2, length: 6 },
     { s: 311, x: 5.8, width: 4, length: 7 },
   ].map((entry) => Object.freeze(entry))),
+  // Blessing orbs: three rows of four floating orbs per 540 m section. They are
+  // placed between obstacles and gates so every lane can reach at least one.
+  items: Object.freeze([
+    { s: 112, x: -4.8 }, { s: 112, x: -1.6 }, { s: 112, x: 1.6 }, { s: 112, x: 4.8 },
+    { s: 236, x: -4.8 }, { s: 236, x: -1.6 }, { s: 236, x: 1.6 }, { s: 236, x: 4.8 },
+    { s: 342, x: -4.8 }, { s: 342, x: -1.6 }, { s: 342, x: 1.6 }, { s: 342, x: 4.8 },
+  ].map((entry) => Object.freeze(entry))),
 })
 
 function center(s) {
@@ -87,6 +94,7 @@ function buildCourse(multiplier) {
     obstacles: extendFeatures(COURSE.obstacles, multiplier),
     boosts: extendFeatures(COURSE.boosts, multiplier),
     jumps: extendFeatures(COURSE.jumps, multiplier),
+    items: extendFeatures(COURSE.items, multiplier),
     centerAt: (/** @type {number} */ distance) => center(clamp(distance)),
     curveAt: (/** @type {number} */ distance) => curve(clamp(distance)),
     halfWidthAt: (/** @type {number} */ distance) => halfWidth(clamp(distance)),

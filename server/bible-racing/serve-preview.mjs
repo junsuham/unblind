@@ -45,7 +45,7 @@ const wsOrigin = publicUrl.origin.replace(/^http/, 'ws')
 const game = createRacingServer({
   origins: [publicUrl.origin],
   devOrigins: false,
-  capacity: 4,
+  capacity: 16,
   maxRooms: 12,
   serveHttp(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false
