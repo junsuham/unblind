@@ -5,6 +5,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Emoji3D } from '@/app/components/ui/Emoji3D'
+import {
+  detectInAppBrowser,
+  detectPwaPlatform,
+  type InAppBrowserKind,
+} from '@/lib/pwaInstall'
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -28,14 +33,11 @@ function isStandalone() {
 }
 
 function getPlatform(): DevicePlatform {
-  const agent = navigator.userAgent.toLowerCase()
-  const ios =
-    /iphone|ipad|ipod/.test(agent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-
-  if (ios) return 'ios'
-  if (/android/.test(agent)) return 'android'
-  return 'other'
+  const platform = detectPwaPlatform(navigator.userAgent, {
+    maxTouchPoints: navigator.maxTouchPoints,
+    platform: navigator.platform,
+  })
+  return platform === 'desktop' ? 'other' : platform
 }
 
 function wasRecentlyDismissed() {
@@ -78,6 +80,7 @@ function getWorkerVersion(worker: ServiceWorker | null) {
 export function PwaLifecycle() {
   const pathname = usePathname()
   const [platform, setPlatform] = useState<DevicePlatform>('other')
+  const [inAppBrowser, setInAppBrowser] = useState<InAppBrowserKind>('none')
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [offerVisible, setOfferVisible] = useState(false)
   const [flowOpen, setFlowOpen] = useState(false)
@@ -231,16 +234,21 @@ export function PwaLifecycle() {
   useEffect(() => {
     const currentPlatform = getPlatform()
     const installed = isStandalone()
+    // Inside KakaoTalk, Instagram and similar webviews the browser install
+    // prompt cannot complete, so the offer steps aside and /install takes over.
+    const currentInAppBrowser = detectInAppBrowser(navigator.userAgent)
+    const canOfferInstall = currentInAppBrowser === 'none'
 
     const detectionTimer = window.setTimeout(() => {
       setPlatform(currentPlatform)
+      setInAppBrowser(currentInAppBrowser)
       if (installed) setInstallState('installed')
     }, 0)
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault()
       setInstallPrompt(event as InstallPromptEvent)
-      if (!installed && !wasRecentlyDismissed()) setOfferVisible(true)
+      if (!installed && canOfferInstall && !wasRecentlyDismissed()) setOfferVisible(true)
     }
 
     const handleInstalled = () => {
@@ -260,7 +268,12 @@ export function PwaLifecycle() {
     window.addEventListener(OPEN_INSTALL_EVENT, handleOpenInstall)
 
     const offerTimer = window.setTimeout(() => {
-      if (!installed && currentPlatform === 'ios' && !wasRecentlyDismissed()) {
+      if (
+        !installed &&
+        canOfferInstall &&
+        currentPlatform === 'ios' &&
+        !wasRecentlyDismissed()
+      ) {
         setOfferVisible(true)
       }
     }, 900)
@@ -411,7 +424,18 @@ export function PwaLifecycle() {
               <p className="mx-auto mt-2 max-w-[320px] ios-secondary">주소창 없이 전체 화면으로 열고, 홈 화면에서 한 번에 접속할 수 있습니다.</p>
             </div>
 
-            {installState === 'installed' ? (
+            {inAppBrowser !== 'none' ? (
+              <div className="mt-6 rounded-[20px] bg-[var(--ub-surface-brand-soft)] p-5 text-center">
+                <p className="ios-title">
+                  {inAppBrowser === 'kakaotalk'
+                    ? '카카오톡 안에서는 설치가 막혀 있어요'
+                    : '앱 안 브라우저에서는 설치가 안 돼요'}
+                </p>
+                <p className="mt-1.5 ios-secondary">
+                  Safari 또는 Chrome으로 열면 설치 화면에서 바로 이어서 설치할 수 있어요.
+                </p>
+              </div>
+            ) : installState === 'installed' ? (
               <div className="mt-6 rounded-[20px] bg-[var(--ub-success-soft)] p-5 text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ub-success-soft)]"><Emoji3D name="check" size={34} /></div>
                 <p className="mt-3 ios-title">설치가 완료되었습니다</p>
@@ -448,7 +472,9 @@ export function PwaLifecycle() {
             )}
 
             <div className="mt-5 space-y-2">
-              {installState === 'installed' ? (
+              {inAppBrowser !== 'none' ? (
+                <Link href="/install" onClick={() => setFlowOpen(false)} className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-white"><span className="text-[17px] font-bold leading-[22px]">설치 방법 보기</span></Link>
+              ) : installState === 'installed' ? (
                 <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white">확인</button>
               ) : platform === 'ios' ? (
                 <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white">설치 방법 확인했어요</button>
@@ -460,7 +486,9 @@ export function PwaLifecycle() {
                 </button>
               )}
 
-              <Link href="/install" onClick={() => setFlowOpen(false)} className="flex min-h-11 items-center justify-center text-[14px] font-semibold text-[var(--ub-text-secondary)]">설치 도움말 보기</Link>
+              {inAppBrowser === 'none' && (
+                <Link href="/install" onClick={() => setFlowOpen(false)} className="flex min-h-11 items-center justify-center text-[14px] font-semibold text-[var(--ub-text-secondary)]">설치 도움말 보기</Link>
+              )}
             </div>
           </section>
         </div>
