@@ -267,7 +267,6 @@ export default function ManittoMakerCheck({ code }: { code: string }) {
       <section className={`${styles.card} ${styles.highlight}`} aria-label="나의 마니또">
         <span className={styles.eyebrow}><SystemIcon name="heart" size={14} /> 나의 마니또</span>
         <strong className={styles.recipientName}>{result.recipientName ?? '아직 배정된 마니또가 없어요'}</strong>
-        <p className={styles.copy}>오늘도 이 한 사람을 위해 이름을 부르며 기도해 보세요.</p>
       </section>
 
       <section className={styles.card} aria-label="나의 진짜 진짜 가짜 쓰기">

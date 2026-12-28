@@ -90,7 +90,6 @@ export default function RaceHost() {
     <RaceNotice connection={connection} error={error} retry={retry} immersive={isPlaying} />
     {!room && <section className={`${styles.card} ${styles.setup}`}>
       <h2>{session ? '내 방 다시 연결하는 중' : '레이스 설정'}</h2>
-      <p>PC나 프로젝터에서 방을 만들고, 각자 휴대폰으로 참가해요. 한 방에 최대 24명까지 함께 달릴 수 있어요.</p>
       {!session && <div className={styles.setupOptions}>
         <fieldset className={styles.picker}>
           <legend>코스 길이</legend>

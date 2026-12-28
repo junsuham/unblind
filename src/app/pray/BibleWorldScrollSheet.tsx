@@ -257,7 +257,6 @@ function ScrollSheetDialog({ space, onClose }: Omit<Props, 'open'>) {
 
         <section className={styles.story} aria-labelledby={`${label}-story`}>
           <h3 id={`${label}-story`}>9:16 인스타 스토리 기도 카드</h3>
-          <p className={styles.storyHint}>오늘의 말씀과 7일 등잔 스탬프를 담아 1080×1920 이미지로 만들어요.</p>
           <button type="button" className={styles.storyButton} onClick={() => void makeStoryCard()} disabled={!todayKey || cardBusy || !verse}>
             <StoryIcon />
             {cardBusy ? '스토리 카드를 만드는 중…' : '9:16 인스타 스토리 카드 만들기'}

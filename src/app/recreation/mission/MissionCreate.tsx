@@ -38,7 +38,6 @@ export default function MissionCreate() {
       <div className={styles.intro}>
         <span className={styles.kicker}>모임 KIT · 함께하는 게임</span>
         <h2>카드 한 장으로<br />모임을 시작해요.</h2>
-        <p>방식을 고르고 링크를 나누면 모두 각자의 화면에서 참여할 수 있어요.</p>
       </div>
 
       <section className={styles.setupCard} aria-labelledby="mission-mode-title">

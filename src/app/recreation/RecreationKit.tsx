@@ -230,7 +230,6 @@ function QuickPlanner({
         <div>
           <p className={styles.eyebrow}>QUICK MATCH</p>
           <h1 id="recreation-planner-title">지금 모임에 딱 맞게</h1>
-          <p>인원과 상황만 고르면 바로 진행할 게임을 찾아드려요.</p>
         </div>
         <span className={styles.heroDice} aria-hidden>
           <SystemIcon name="dice" size={28} />
@@ -346,7 +345,6 @@ function CountdownTimer({ initialMinutes = 5 }: { initialMinutes?: number }) {
         <span className={styles.toolIcon}><SystemIcon name="timer" size={21} /></span>
         <div>
           <h2 id="countdown-title">카운트다운</h2>
-          <p>진행 중에도 화면이 한눈에 보여요.</p>
         </div>
       </div>
       <div className={styles.timerWrap}>
@@ -929,7 +927,6 @@ export default function RecreationKit() {
             <div>
               <p>HOST CONSOLE</p>
               <h1>진행에 필요한 도구만</h1>
-              <small>팀 편성부터 점수와 시간까지 한 화면에서 관리하세요.</small>
             </div>
           </header>
           <CountdownTimer />

@@ -221,7 +221,7 @@ export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, 
             onClick={() => void sync(task === 'olives' ? 'finish' : task)}>{task === 'olives' ? '기록 완성' : '그림 잇기'}</button>
         </div>
       </> : progress ? <>
-        <p>{final ? '감람산에서 예루살렘을 내려다보며 세 기록을 이어 보세요.' : '어디부터 살펴볼까요? 가까이 가면 이 책에서 그림을 복원할 수 있어요.'}</p>
+        <p>{final ? '감람산에서 예루살렘을 내려다보며 세 기록을 이어 보세요.' : '가까이 가면 이 책에서 그림을 복원할 수 있어요.'}</p>
         {destinations.map(id => here?.id === id ?
           <button className={css.gold} type="button" key={id} disabled={busy} data-investigate={id} onClick={() => begin(id)}>{place(id).name} 조사하기</button> :
           <button className={css.route} key={id} type="button" data-episode-go={id} onClick={() => travel(place(id))}>

@@ -144,7 +144,6 @@ export function FaithAvatar({
         <section id={panelId} aria-labelledby={`${panelId}-title`} className={styles.picker}>
           <div className={styles.pickerIntro}>
             <h3 id={`${panelId}-title`}>성경 인물 캐릭터</h3>
-            <p>아이디는 그대로 두고, 좋아하는 인물을 골라요.</p>
           </div>
           <div className={styles.groups} role="group" aria-label="성경 인물 분류">
             {avatarGroups.map((group) => (

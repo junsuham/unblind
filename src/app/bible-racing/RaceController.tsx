@@ -280,7 +280,6 @@ export default function RaceController({initialCode}: {initialCode:string}) {
       {showResult ? <section className={styles.card}>
         <h2>{me.status === 'finished' ? '완주!' : '레이스 종료'}</h2>
         <p>{me.status === 'finished' && me.finishMs !== null ? `${me.rank}위 · ${raceDuration(me.finishMs)}` : '이번 라운드는 미완주로 기록됐어요.'}</p>
-        <p className={styles.subtle}>진행자가 재경기를 시작하면 이 화면에서 다음 라운드를 준비할 수 있어요.</p>
       </section> : <section className={styles.card}>
         <h2>{showLobby ? '조작 테스트' : room.phase === 'countdown' ? `출발까지 ${Math.max(1,Math.ceil(((room.startsAt ?? room.serverMs)-room.serverMs)/1000))}` : '경기 중'}</h2>
         {raceActive && <div className={styles.myRankBox} data-testid="race-my-rank">
@@ -306,7 +305,6 @@ export default function RaceController({initialCode}: {initialCode:string}) {
         </div>
         {mode === 'tilt' && <button type="button" className={styles.button} onClick={calibrate} disabled={sensor !== 'live'}>중앙 맞추기</button>}
         {info && <p className={styles.subtle} role="status">{info}</p>}
-        {mode === 'pending' && <p className={styles.subtle}>기울기로 조향하거나, 센서를 사용할 수 없으면 터치 조향을 선택하세요.</p>}
         <div className={styles.steer} aria-label={`조향 ${turn}`}>
           <span className={styles.needle} style={{ transform:`translateX(${steer * 112}px)` }} /><strong>{turn}</strong>
         </div>

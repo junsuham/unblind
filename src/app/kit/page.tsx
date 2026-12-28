@@ -22,7 +22,6 @@ export default function PublicKitPage() {
         <header className={styles.hero}>
           <p className={styles.wordmark}>UNBLIND</p>
           <h1>모임 KIT</h1>
-          <p className={styles.intro}>미션 하나 뽑고, 모임을 시작해요.</p>
           <nav className={styles.shortcuts} aria-label="모임 도구 바로가기">
             <a href="#mission">미션 뽑기</a>
             <a href="#teams">팀 편성</a>

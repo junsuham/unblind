@@ -134,9 +134,6 @@ export function BibleWorldShareActions() {
           </div>
           <div className={styles.qrCopy}>
             <h2 className={styles.qrTitle}>QR 코드로 바로 열기</h2>
-            <p className={styles.qrDescription}>
-              휴대폰 카메라로 QR 코드를 비추면 바이블 월드 공유 페이지가 열려요.
-            </p>
             <p className={styles.qrUrl}>{qrUrl}</p>
             <Link href="/install" className={styles.installLink} prefetch={false}>
               <InstallIcon />

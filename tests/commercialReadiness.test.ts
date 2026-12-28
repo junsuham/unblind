@@ -73,7 +73,7 @@ describe('commercial readiness regression guard', () => {
     expect(board).toContain('aria-label="기도여정 필터"')
     expect(board).toContain("postsQuery.eq('prayer_stage', prayerFilter)")
     expect(board).toContain("postsQuery.contains('tags', [URGENT_PRAYER_TAG])")
-    expect(journey).toContain('최근 90일의 체크인, 감사, 기도를 한곳에서')
+    expect(journey).toContain('작은 기록이 쌓여')
     expect(journey).toContain('신앙 기록은 본인에게만 보이며')
     expect(prayerJourneyApi).toContain('Prayer journey notification failed')
     expect(prayerJourneyApi).toContain("stage === 'answered' || stage === 'grateful'")

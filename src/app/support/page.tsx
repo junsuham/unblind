@@ -16,7 +16,6 @@ export default function SupportPage() {
       <PageHeader
         title="언블라인드 고객지원"
         titleSize="compact"
-        description="앱 이용 중 필요한 도움을 확인할 수 있습니다."
       />
 
       <div className="space-y-3">
@@ -49,11 +48,7 @@ export default function SupportPage() {
         </GlassCard>
 
         <GlassCard>
-          <h2 className="text-[17px] font-bold">운영팀에 문의</h2>
-          <p className="mb-4 mt-2 text-[14px] leading-[22px] text-[var(--ub-text-secondary)]">
-            계정, 개인정보, 신고 처리, 기술 문제를 앱 안에서 안전하게 접수할 수
-            있습니다.
-          </p>
+          <h2 className="mb-4 text-[17px] font-bold">운영팀에 문의</h2>
           <SupportRequestForm />
         </GlassCard>
       </div>
