@@ -368,7 +368,7 @@ export function PwaLifecycle() {
 
   if (waitingWorker) {
     return (
-      <aside className="pointer-events-auto fixed inset-x-3 bottom-[calc(62px+env(safe-area-inset-bottom))] z-[1000] mx-auto flex max-w-[430px] items-center gap-3 rounded-[18px] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-card-strong)] p-3 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-glass)]" role="status" aria-live="polite">
+      <aside className="pwa-update-notice pointer-events-auto fixed inset-x-3 z-[1000] mx-auto flex max-w-[430px] items-center gap-3 rounded-[18px] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-card-strong)] p-3 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-glass)]" role="status" aria-live="polite">
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold">새 버전이 준비되었습니다</p>
           {updateState === 'failed' && <p className="mt-0.5 text-[12px] text-[var(--ub-danger-text)]">전환이 지연되어 다시 불러와야 합니다.</p>}
@@ -391,7 +391,7 @@ export function PwaLifecycle() {
   return (
     <>
       {pathname === '/' && offerVisible && !flowOpen && (
-        <aside className="pwa-install-offer fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-[100] mx-auto max-w-[430px] overflow-hidden rounded-[24px] border border-white/60 bg-[var(--ub-surface-card-strong)] p-4 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-glass)]" aria-label="언블라인드 앱 설치">
+        <aside className="pwa-install-offer fixed inset-x-3 z-[100] mx-auto max-w-[430px] overflow-hidden rounded-[24px] border border-white/60 bg-[var(--ub-surface-card-strong)] p-4 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-glass)]" aria-label="언블라인드 앱 설치">
           <div className="flex items-center gap-3">
             <Image src="/icons/icon-192-v6.png" alt="" width={56} height={56} className="h-14 w-14 rounded-[14px] shadow-sm" />
             <div className="min-w-0 flex-1">

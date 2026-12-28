@@ -101,11 +101,13 @@
 .artCompare:focus-visible { outline: 2px solid #ffe9b1; outline-offset: 3px; }
 
 .chapelActors { z-index: 1; }
-.actorAnchor { position: absolute; top: 0; left: 0; }
+.actorAnchor { position: absolute; top: 0; left: 0; --chapel-name-gap: 8px; --chapel-name-height: 20px; }
 .actorAnchor:not([style]), .actorAnchor[data-outside-room] { visibility: hidden; }
 .nameTag {
   position: absolute;
-  inset: 2px auto auto 0;
+  /* The anchor sits at the avatar's feet; --chapel-avatar-size is the projected
+     feet-to-head height for the current pose, so the tag clears the head like Jerusalem. */
+  inset: auto auto calc(var(--chapel-avatar-size, 62px) + var(--chapel-name-gap)) 0;
   max-width: 104px;
   transform: translateX(-50%);
   padding: 2px 4px;
@@ -122,12 +124,11 @@
   font-weight: 770;
 }
 .actorAnchor:not([data-local-avatar]) .nameTag { border-color: #886e5a; }
-.chapelStage[data-chapel-pose='pray'] .actorAnchor[data-local-avatar] .nameTag { opacity: 0; }
 
 .speechBubble {
   position: absolute;
   z-index: 1;
-  bottom: calc(var(--chapel-avatar-size, 62px) + 8px);
+  bottom: calc(var(--chapel-avatar-size, 62px) + var(--chapel-name-gap) + var(--chapel-name-height) + 6px);
   left: 0;
   width: max-content;
   max-width: 132px;

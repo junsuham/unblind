@@ -478,7 +478,12 @@ export function buildUnblindWorldScenery(scene: Scene, onAssetReady?: () => void
   const oldBackground = scene.background
   const oldFog = scene.fog
   const sky = new Color('#85aad8')
-  const fog = new Fog('#d6d6d3', 23, 96)
+  // Aerial haze matches the dome near the horizon (#c5d7ed in the render).
+  // The old near-white fog at far=96 peaked right at the skyline, so the far
+  // ridge and its alpha-tested cypress turned into chalk-white cut-out outlines
+  // against the blue sky. Keeping the far ridge inside the fog range and tinting
+  // the haze to the sky leaves soft blue-green distant trees instead.
+  const fog = new Fog('#c5d6ea', 23, 140)
   scene.background = sky
   scene.fog = fog
   const ambient = new HemisphereLight('#e4efff', '#e0b28e', 1.89)
