@@ -7,6 +7,7 @@ import type { Provider } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { UnblindWordmark } from '@/app/components/ui/UnblindWordmark'
 import { getSafeWebAuthReturn } from '@/lib/missionRoomReturn'
+import { isStandaloneEnvironment } from '@/lib/pwaInstall'
 
 type SocialProvider = Extract<Provider, 'google'>
 
@@ -44,6 +45,7 @@ export default function LoginPage() {
     useState<SocialProvider | null>(null)
   const [passkeyPending, setPasskeyPending] = useState(false)
   const [passkeySupported, setPasskeySupported] = useState(false)
+  const [installedApp, setInstalledApp] = useState(false)
   const [errorMessage, setErrorMessage] = useState(
     searchParams.get('error') ?? ''
   )
@@ -52,6 +54,12 @@ export default function LoginPage() {
     document.documentElement.classList.add('ub-login-active')
     const timer = window.setTimeout(() => {
       setPasskeySupported(Boolean(window.PublicKeyCredential && window.isSecureContext))
+      setInstalledApp(
+        isStandaloneEnvironment(
+          window.matchMedia('(display-mode: standalone)').matches,
+          (navigator as Navigator & { standalone?: boolean }).standalone,
+        ),
+      )
     }, 0)
     return () => {
       window.clearTimeout(timer)
@@ -169,6 +177,29 @@ export default function LoginPage() {
           <div role="alert" className="ub-on-brand-glass mt-3 rounded-[16px] p-4 text-[14px] leading-[20px] text-[var(--ub-text-on-brand-secondary)]">
             {errorMessage}
           </div>
+        )}
+
+        {!installedApp && (
+          <Link
+            href="/install"
+            className="ub-on-brand-glass mx-auto mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 self-center rounded-full px-4 text-[var(--ub-text-on-brand-primary)] active:scale-[0.98]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="6.5" y="2.5" width="11" height="19" rx="2.8" />
+              <path d="M10.5 18h3" />
+              <path d="M12 7.5v5M9.8 10.3 12 12.5l2.2-2.2" />
+            </svg>
+            <span className="text-[12.5px] font-semibold leading-[16px]">홈 화면 앱으로 설치하기</span>
+          </Link>
         )}
       </div>
     </main>
