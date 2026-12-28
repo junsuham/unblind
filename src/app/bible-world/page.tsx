@@ -18,7 +18,7 @@ import styles from './bible-world.module.css'
 const shareUrl = BIBLE_WORLD_SHARE_URL
 
 export const metadata: Metadata = {
-  title: '바이블 월드 — 말 없이 쉬어 가는 1세기 회당 | UNBLIND',
+  title: '바이블 월드 — 눈으로 직접 경험하는 성경 | UNBLIND',
   description: BIBLE_WORLD_SHARE_DESCRIPTION,
   alternates: { canonical: shareUrl },
   openGraph: {
@@ -49,18 +49,18 @@ export const metadata: Metadata = {
 const PREVIEW_ITEMS = [
   {
     id: '01',
-    title: '예루살렘 광장 · 기도하는 예배당',
-    text: '바울과 마리아 캐릭터로 3D 성경 공간을 천천히 걸어 보세요.',
+    title: '예루살렘 · 회당 · 골고다',
+    text: '바울과 마리아 캐릭터로 3D 성경 속 공간을 천천히 걸으며 경험해 보세요.',
   },
   {
     id: '02',
     title: '조용한 동석',
-    text: '말하지 않고 같은 공간에 나란히 머무는 편한 시간을 준비했어요.',
+    text: '채팅을 켜지 않고도 같은 공간에 나란히 머물며 편하게 쉬어 갈 수 있어요.',
   },
   {
     id: '03',
-    title: '1세기 회당 리뉴얼 예정',
-    text: '돌벤치, 모자이크 바닥, 올리브유 등잔과 말씀 두루마리로 더 깊어질 예정이에요.',
+    title: '오늘의 말씀 · 1세기 회당 리뉴얼',
+    text: '매일 두루마리 말씀과 등잔 스탬프를 남기고, 곧 새로워질 1세기 회당을 만나 보세요.',
   },
 ] as const
 
@@ -106,11 +106,11 @@ export default function BibleWorldSharePage() {
 
         <section className={styles.intro} aria-labelledby="bible-world-share-title">
           <h1 id="bible-world-share-title" className={styles.headline}>
-            <span className={styles.headlineLead}>말 없이 앉아 쉬어 가는</span>
-            <span className={styles.headlineMain}>1세기 회당</span>
+            <span className={styles.headlineLead}>눈으로 직접</span>
+            <span className={styles.headlineMain}>경험하는 성경</span>
           </h1>
           <p className={styles.subtitle}>
-            채팅을 켜지 않아도, 설명하지 않아도 괜찮아요. 따뜻한 햇살 아래 잠시 머물다 가는 조용한 동석 공간이에요.
+            {BIBLE_WORLD_SHARE_DESCRIPTION}
           </p>
           <Link href={BIBLE_WORLD_PRAY_PATH} className={styles.cta} prefetch={false}>
             바이블 월드 들어가기
