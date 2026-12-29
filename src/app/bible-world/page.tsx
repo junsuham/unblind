@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
+  BIBLE_WORLD_BRAND_WORDMARK_PATH,
   BIBLE_WORLD_HERO_IMAGE_PATH,
+  BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_ALT,
   BIBLE_WORLD_OG_IMAGE_HEIGHT,
   BIBLE_WORLD_OG_IMAGE_URL,
@@ -57,21 +59,38 @@ export default function BibleWorldSharePage() {
   return (
     <main className={styles.page} data-bible-world-share>
       <div className={styles.backdrop} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={BIBLE_WORLD_HERO_IMAGE_PATH}
-          width={1200}
-          height={675}
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          data-bible-world-hero
-        />
+        <picture>
+          <source
+            media="(orientation: portrait), (max-width: 767px)"
+            srcSet={BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH}
+            type="image/webp"
+            width={756}
+            height={1344}
+          />
+          <img
+            src={BIBLE_WORLD_HERO_IMAGE_PATH}
+            width={1200}
+            height={675}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            data-bible-world-hero
+          />
+        </picture>
       </div>
       <div className={styles.scrim} aria-hidden="true" />
 
       <header className={styles.topBar}>
-        <p className={styles.brand}>UNBLIND</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={BIBLE_WORLD_BRAND_WORDMARK_PATH}
+          width={1406}
+          height={310}
+          alt="UNBLIND"
+          decoding="async"
+          className={styles.brandLogo}
+          data-bible-world-brand
+        />
       </header>
 
       <BibleWorldShareActions />
@@ -82,7 +101,7 @@ export default function BibleWorldSharePage() {
           눈으로 직접 경험하는 성경
         </h1>
         <Link href={BIBLE_WORLD_PRAY_PATH} className={styles.cta} prefetch={false}>
-          바이블 월드 들어가기
+          입장하기
           <ArrowRightIcon />
         </Link>
         <p className={styles.hint}>로그인 없이 바로 입장</p>

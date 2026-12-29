@@ -18,6 +18,10 @@ export const BIBLE_WORLD_OG_IMAGE_HEIGHT = 630
 export const BIBLE_WORLD_OG_IMAGE_ALT = '따뜻한 햇살이 드는 1세기 회당에서 말씀 두루마리와 등잔, 조용히 앉아 있는 바울과 마리아 — 눈으로 직접 경험하는 성경 · 바이블 월드'
 
 export const BIBLE_WORLD_HERO_IMAGE_PATH = '/bible-world/share/synagogue-hero.jpg'
+/** 9:16 portrait crop of the same 1st-century synagogue scene for phones and portrait viewports. */
+export const BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH = '/bible-world/share/synagogue-hero-vertical.webp'
+/** Official UNBLIND wordmark (1406×310, transparent RGBA). */
+export const BIBLE_WORLD_BRAND_WORDMARK_PATH = '/brand/unblind-wordmark-relief-v5.png'
 export const BIBLE_WORLD_LAMPS_IMAGE_PATH = '/bible-world/share/synagogue-lamps.jpg'
 /** Reuses the journey art already shipped for the Jerusalem temple steps (no new asset weight). */
 export const BIBLE_WORLD_PICKER_BACKGROUND_PATH = '/bible-world/journey-v2/temple.webp'

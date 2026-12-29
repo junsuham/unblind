@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireBetaUser } from '../src/lib/betaAuth'
 import {
+  BIBLE_WORLD_BRAND_WORDMARK_PATH,
+  BIBLE_WORLD_HERO_IMAGE_PATH,
+  BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_URL,
   BIBLE_WORLD_SHARE_DESCRIPTION,
@@ -122,6 +125,23 @@ describe('바이블 월드 public share URL helpers', () => {
     expect(BIBLE_WORLD_OG_IMAGE_PATH).toBe('/bible-world/share/og-bible-world.jpg')
     const ogSize = statSync(new URL('../public/bible-world/share/og-bible-world.jpg', import.meta.url)).size
     expect(ogSize).toBeLessThanOrEqual(160 * 1024)
+
+    // Dedicated 9:16 portrait hero for phones: lightweight lossy WebP at 756×1344.
+    expect(BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH).toBe('/bible-world/share/synagogue-hero-vertical.webp')
+    expect(BIBLE_WORLD_HERO_IMAGE_PATH).toBe('/bible-world/share/synagogue-hero.jpg')
+    const portraitPath = new URL('../public/bible-world/share/synagogue-hero-vertical.webp', import.meta.url)
+    const portrait = readFileSync(portraitPath)
+    expect(portrait.subarray(0, 4).toString('ascii')).toBe('RIFF')
+    expect(portrait.subarray(8, 12).toString('ascii')).toBe('WEBP')
+    expect(portrait.subarray(12, 16).toString('ascii')).toBe('VP8 ')
+    expect(portrait.readUInt16LE(26) & 0x3fff).toBe(756)
+    expect(portrait.readUInt16LE(28) & 0x3fff).toBe(1344)
+    expect(statSync(portraitPath).size).toBeLessThanOrEqual(220_000)
+
+    // Official UNBLIND wordmark (transparent RGBA, 1406×310) ships with the app.
+    expect(BIBLE_WORLD_BRAND_WORDMARK_PATH).toBe('/brand/unblind-wordmark-relief-v5.png')
+    const wordmark = read(new URL('../public/brand/unblind-wordmark-relief-v5.png', import.meta.url))
+    expect(wordmark.length).toBeGreaterThan(0)
   })
 })
 
@@ -221,13 +241,22 @@ describe('/bible-world public share page', () => {
     const html = renderToStaticMarkup(createElement(BibleWorldSharePage))
     expect(html).toContain('data-bible-world-share')
     expect(html).toContain('data-bible-world-hero')
-    // Reuses the existing share hero asset: the attachment was a pixel-identical re-encode.
+    // Landscape <img> stays the existing share hero; portrait phones swap to the dedicated 9:16 WebP.
     expect(html).toContain('/bible-world/share/synagogue-hero.jpg')
-    expect(html).toContain('UNBLIND')
+    expect(html).toContain('/bible-world/share/synagogue-hero-vertical.webp')
+    expect(html).toMatch(/<picture>/)
+    expect(html).toMatch(/<source[^>]*media="\(orientation: portrait\), \(max-width: 767px\)"/)
+    expect(html).toMatch(/<source[^>]*type="image\/webp"/)
+    expect(html).toMatch(/<source[^>]*width="756"[^>]*height="1344"/)
+    // Official UNBLIND wordmark image replaces the plain text brand label.
+    expect(html).toContain('src="/brand/unblind-wordmark-relief-v5.png"')
+    expect(html).toMatch(/<img[^>]*alt="UNBLIND"[^>]*data-bible-world-brand/)
+    expect(html).not.toMatch(/>UNBLIND</)
     expect(html).toContain('바이블 월드')
     expect(html).toContain('눈으로 직접 경험하는 성경')
     expect(html).toContain('href="/pray"')
-    expect(html).toContain('바이블 월드 들어가기')
+    expect(html).toMatch(/class="[^"]*cta[^"]*"[^>]*>입장하기</)
+    expect(html).not.toContain('바이블 월드 들어가기')
     expect(html).toContain('로그인 없이 바로 입장')
     // The long subtitle, reassurance paragraph and 3-card preview section are gone.
     expect(html).not.toContain(BIBLE_WORLD_SHARE_DESCRIPTION)
@@ -244,7 +273,17 @@ describe('/bible-world public share page', () => {
     const css = read('../src/app/bible-world/bible-world.module.css')
     expect(css).toContain('min-height: 100dvh')
     expect(css).toContain('object-fit: cover')
-    expect(css).toMatch(/object-position:\s*64%\s+44%/)
+    // Portrait phones: dedicated vertical crop anchored right/bottom so all three figures stay in frame
+    expect(css).toMatch(/\.backdrop img\s*\{[^}]*object-position:\s*100%\s+48%/)
+    // Desktop/landscape: wide hero centred at 40%
+    expect(css).toMatch(
+      /@media \(min-width: 768px\) and \(orientation: landscape\)\s*\{\s*\.backdrop img\s*\{[^}]*object-position:\s*center\s+40%/,
+    )
+    expect(css).not.toMatch(/object-position:\s*64%/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*height:\s*22px/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*filter:\s*brightness\(0\) invert\(0\.97\)/)
+    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.brandLogo\s*\{[^}]*height:\s*27px/)
+    expect(css).not.toContain('.brand {')
     expect(css).toContain('.scrim')
     expect(css).toContain('overflow: hidden')
   })
