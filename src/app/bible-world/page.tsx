@@ -156,10 +156,10 @@ export default function BibleWorldSharePage() {
         <footer className={styles.footer}>
           <p className={styles.reassurance}>
             <LockIcon />
-            Google 로그인 후 바로 입장 · 승인된 공동체 멤버 전용
+            로그인 없이 바로 입장 · 저장과 채팅은 로그인 후
           </p>
           <p className={styles.footNote}>
-            아직 승인 전이라면 운영자가 확인한 뒤 입장할 수 있어요.
+            기록 저장·실시간 동행은 승인된 Google 계정으로 이용할 수 있어요.
           </p>
         </footer>
       </div>

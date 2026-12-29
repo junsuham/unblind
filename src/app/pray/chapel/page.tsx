@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { requireBetaUser } from '@/lib/betaAuth'
-import { parseBibleWorldCharacter } from '@/lib/bibleWorld'
+import { getOptionalBetaUser } from '@/lib/betaAuth'
+import { BIBLE_WORLD_GUEST_NAME, parseBibleWorldCharacter } from '@/lib/bibleWorld'
 import { generateBiblicalNickname } from '@/lib/profile'
 import { worldViewer } from '@/lib/worldViewer'
 import { PrayerRoomScene } from '../PrayerRoomScene'
@@ -14,12 +14,14 @@ export const metadata: Metadata = {
 }
 
 export default async function PrayerChapelPage({ searchParams }: { searchParams: Promise<{ art?: string | string[]; character?: string | string[] }> }) {
-  const { user, profile } = await requireBetaUser()
+  // Guests may enter the synagogue; saving lamps and stones still requires signing in.
+  const session = await getOptionalBetaUser()
   const params = await searchParams
   const selected = parseBibleWorldCharacter(params.character)
   if (!selected) redirect('/pray')
   const choice = process.env.NODE_ENV === 'development' ? params.art : undefined
   const art = choice === 'review' || choice === 'baseline' ? choice : 'live'
-  const viewer = worldViewer(user.id)
-  return <PrayerRoomScene key={`${viewer}:${selected}:${art}`} viewer={viewer} art={art} character={selected} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
+  const viewer = session ? worldViewer(session.user.id) : null
+  const characterName = session ? (session.profile.nickname || generateBiblicalNickname(session.user.id)) : BIBLE_WORLD_GUEST_NAME
+  return <PrayerRoomScene key={`${viewer ?? 'guest'}:${selected}:${art}`} viewer={viewer} art={art} character={selected} characterName={characterName} />
 }

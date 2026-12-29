@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { bibleEpisodeSites, parseBibleEpisodeProgress, type BibleEpisodeAction, type BibleEpisodeProgress, type BibleEpisodeSite } from '@/lib/bibleEpisodeState'
 import { records, finalOrder, story } from '@/lib/bibleEpisodeContent'
@@ -33,7 +34,7 @@ function discoveryChime(volume: number) {
 }
 
 type Props = {
-  viewer: string
+  viewer: string | null
   here?: JerusalemSite
   onPause: (locked: boolean) => void
   go: (next: JerusalemSite) => void
@@ -45,6 +46,7 @@ type Props = {
 }
 
 export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, inspect, flat, onPreferences }: Props) {
+  const guest = viewer === null
   const modal = useRef<HTMLDialogElement>(null)
   const [progress, setProgress] = useState<BibleEpisodeProgress>()
   const [task, setTask] = useState<Stop>()
@@ -87,7 +89,8 @@ export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, 
   function travel(next: JerusalemSite) { close(); go(next) }
 
   async function sync(action?: BibleEpisodeAction) {
-    if (pending.current) return
+    // Guests have no saved journey; never call the members-only episode API.
+    if (!viewer || pending.current) return
     pending.current = true
     setBusy(true)
     setError('')
@@ -132,7 +135,7 @@ export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, 
     onPause(true)
     list()
     modal.current?.showModal()
-    void sync()
+    if (!guest) void sync()
   }
   const solved = task && task !== 'olives' && progress?.sites.includes(task)
   const destinations: readonly Stop[] = final ? ['olives'] : bibleEpisodeSites.filter(id => !progress?.sites.includes(id))
@@ -182,8 +185,11 @@ export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, 
         <button data-episode-close type="button" aria-label="여정 기록 닫기" onClick={close}>×</button>
       </div>
       <h2 ref={titleRef} tabIndex={-1} id="episode-title">{heading}</h2>
-      <small>{story.reference} · {progress?.started ? '발견 ' + progress.sites.length + ' / 3' : '자유 탐험'}</small>
-      {progress?.complete ? <>
+      <small>{story.reference} · {guest ? '자유 탐험' : progress?.started ? '발견 ' + progress.sites.length + ' / 3' : '자유 탐험'}</small>
+      {guest ? <>
+        <p className={css.guestLead}>로그인하면 나의 묵상 기록이 저장돼요</p>
+        <Link href="/login?next=/pray" className={css.guestLogin}>로그인</Link>
+      </> : progress?.complete ? <>
         <JournalPlate id="olives"/>
         <small>성경 본문 근거 · 요약</small>
         <p>{story.ending}</p>
@@ -228,10 +234,10 @@ export function EpisodeJournal({ viewer, here, onPause, go, returnHome, active, 
             {place(id).name}<span>길 안내 ›</span>
           </button>)}
       </> : null}
-      {error && <p role="alert" data-episode-error>{error}</p>}
-      {!progress && !busy && <button type="button" className={css.route} onClick={() => void sync()}>기록 다시 불러오기</button>}
-      <div className={css.foot} role="status">{busy ? '기록 확인 중…' : progress?.started && !error ? '내 계정에 저장됨' : ''}</div>
-      {progress && !task && <>
+      {!guest && error && <p role="alert" data-episode-error>{error}</p>}
+      {!guest && !progress && !busy && <button type="button" className={css.route} onClick={() => void sync()}>기록 다시 불러오기</button>}
+      <div className={css.foot} role="status">{!guest && (busy ? '기록 확인 중…' : progress?.started && !error ? '내 계정에 저장됨' : '')}</div>
+      {!guest && progress && !task && <>
         {progress.sites.map(id => <details key={id}><summary>✓ {records[id].title}</summary><JournalPlate id={id}/><small>성경 본문 근거 · {records[id].reference} 요약</small><p>{records[id].text}</p></details>)}
         <details><summary>조작과 탐험 안내</summary>
           <p>방향키나 조이스틱으로 걷고, 화면을 끌거나 Q·R로 둘러보세요. 화면을 누르면 그곳으로 이동합니다. 길 안내 중 직접 움직이면 안내가 멈춥니다. J로 여정을 열고 Esc로 닫습니다.</p>

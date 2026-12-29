@@ -61,7 +61,7 @@ export function PrayerRoomScene({
 }: {
   character: BibleWorldCharacter
   characterName: string
-  viewer: string
+  viewer: string | null
   art?: ChapelArtMode
 }) {
   const live = usePrayerRoomLive(viewer)
@@ -340,6 +340,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
       }} />
       <SynagogueOfferingSheet
         open={offeringOpen}
+        guest={viewer === null}
         payload={offerings.payload}
         busy={offerings.busy}
         error={offerings.error}

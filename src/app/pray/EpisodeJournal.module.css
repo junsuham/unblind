@@ -42,6 +42,9 @@
 .route span {flex-shrink:0}
 .journal button:disabled {opacity:.46;cursor:default}
 .foot {margin:6px 0; color:#f3d8ab; text-align:center}
+.guestLead {margin:12px 0 2px; color:#f3e2c4}
+.guestLogin {display:block; margin:8px 0 0; padding:10px; border:1px solid #e8cd984d; border-radius:12px; background:#f2ce8e; color:#342313; font-size:14px; font-weight:800; text-align:center; text-decoration:none}
+.guestLogin:focus-visible {outline:2px solid #ffdfab; outline-offset:2px}
 .note {border-left:2px solid #e6be7d; padding-left:12px; color:#ddc6a5; font-size:14px}
 .journal [role=alert] {color:#ffc2aa}
 .pieces,.options {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; background:#1f1814}

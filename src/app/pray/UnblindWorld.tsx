@@ -46,7 +46,7 @@ function Icon({ name }: { name: IconName }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>
 }
 
-function VillageChat({ character, viewer }: { character: BibleWorldCharacter; viewer: string }) {
+function VillageChat({ character, viewer }: { character: BibleWorldCharacter; viewer: string | null }) {
   const live = usePrayerRoomLive(viewer)
   const { updatePosition } = live
   useEffect(() => {
@@ -57,7 +57,8 @@ function VillageChat({ character, viewer }: { character: BibleWorldCharacter; vi
   return <PrayerRoomChat live={live} space="마을" defaultCollapsed />
 }
 
-export function UnblindWorld({ character, characterName, viewer, arrival = 'village' }: { character: BibleWorldCharacter; characterName: string; viewer: string; arrival?: WorldArrival }) {
+export function UnblindWorld({ character, characterName, viewer, arrival = 'village' }: { character: BibleWorldCharacter; characterName: string; viewer: string | null; arrival?: WorldArrival }) {
+  const isGuest = viewer === null
   const [mode, setMode] = useState<'loading' | '3d' | '2d'>('loading')
   const [renderGeneration, setRenderGeneration] = useState(0)
   const showEntry = arrival === 'village'
@@ -449,7 +450,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
 
       <header className={styles.hud} inert={opening || showMap}>
         <div className={styles.titleBlock}>
-          <Link className={styles.control} href="/" aria-label="홈으로 돌아가기"><Icon name="back" /></Link>
+          <Link className={styles.control} href={isGuest ? '/bible-world' : '/'} aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}><Icon name="back" /></Link>
           <div className={styles.title}><h1>{BIBLE_WORLD_NAME}</h1><span>{nearCourt ? '성전 앞 광장' : site?.name ?? '예루살렘'}</span></div>
         </div>
         <div className={styles.actions}>

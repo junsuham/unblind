@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   SYNAGOGUE_INTENTION_LABELS,
@@ -14,6 +15,8 @@ import styles from './SynagogueOfferingSheet.module.css'
 
 type Props = {
   open: boolean
+  /** Signed-out visitors try the lamps and stones locally; saving needs a login. */
+  guest?: boolean
   payload: SynagogueOfferingsPayload
   busy: SynagogueOfferingKind | null
   error: string
@@ -48,7 +51,7 @@ export function SynagogueOfferingSheet(props: Props) {
   return <OfferingDialog {...props} />
 }
 
-function OfferingDialog({ payload, busy, error, onClose, onPlace, onPreviewToggle }: Props) {
+function OfferingDialog({ guest = false, payload, busy, error, onClose, onPlace, onPreviewToggle }: Props) {
   const modal = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const label = useId()
@@ -93,6 +96,7 @@ function OfferingDialog({ payload, busy, error, onClose, onPlace, onPreviewToggl
       aria-labelledby={label}
       data-synagogue-offering-sheet=""
       data-db-ready={payload.dbReady ? '' : undefined}
+      data-guest={guest ? '' : undefined}
       onCancel={(event) => {
         event.preventDefault()
         close()
@@ -154,7 +158,11 @@ function OfferingDialog({ payload, busy, error, onClose, onPlace, onPreviewToggl
           })}
         </div>
 
-        {!payload.dbReady && <p className={styles.previewBadge} role="status">{SYNAGOGUE_PREVIEW_BADGE}</p>}
+        {!payload.dbReady && !guest && <p className={styles.previewBadge} role="status">{SYNAGOGUE_PREVIEW_BADGE}</p>}
+        {guest && <div className={styles.guestNotice} data-offering-guest="">
+          <p>내 등잔·기념돌을 저장하려면 로그인이 필요해요</p>
+          <Link href="/login?next=/pray" className={styles.guestLogin}>로그인하고 저장</Link>
+        </div>}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
     </dialog>
