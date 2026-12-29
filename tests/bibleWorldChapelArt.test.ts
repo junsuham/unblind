@@ -101,7 +101,7 @@ it('uses production artwork without exposing review switches or overriding the s
   const page = read('../src/app/pray/chapel/page.tsx')
   expect(page).toMatch(/process\.env\.NODE_ENV === 'development' \? params\.art : undefined/)
   expect(page).toContain("choice === 'review' || choice === 'baseline' ? choice : 'live'")
-  expect(page).toContain('await requireBetaUser()')
+  expect(page).toContain('await getOptionalBetaUser()')
   expect(page).toContain('character={selected}')
   const scene = read('../src/app/pray/PrayerRoomScene.tsx')
   expect(scene).not.toMatch(/useFaithAvatar|suggestedBibleAvatar|bibleAvatarPresets/)

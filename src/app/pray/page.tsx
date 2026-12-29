@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
-import { requireBetaUser } from '@/lib/betaAuth'
-import { BIBLE_WORLD_NAME, parseBibleWorldCharacter } from '@/lib/bibleWorld'
-import { BIBLE_WORLD_PRAY_PATH } from '@/lib/missionRoomReturn'
+import { getOptionalBetaUser } from '@/lib/betaAuth'
+import { BIBLE_WORLD_GUEST_NAME, BIBLE_WORLD_NAME, parseBibleWorldCharacter } from '@/lib/bibleWorld'
 import { generateBiblicalNickname } from '@/lib/profile'
 import { worldViewer } from '@/lib/worldViewer'
 import { BibleWorldCharacterPicker } from './BibleWorldCharacterPicker'
@@ -15,12 +14,13 @@ export const metadata: Metadata = {
 }
 
 export default async function UnblindWorldPage({ searchParams }: { searchParams: Promise<{ from?: string | string[]; character?: string | string[] }> }) {
-  // Guests who came from /bible-world return straight here after signing in.
-  const { user, profile } = await requireBetaUser(BIBLE_WORLD_PRAY_PATH)
+  // Guests walk straight in without signing in; members keep their own nickname and viewer tag.
+  const session = await getOptionalBetaUser()
   const { from, character } = await searchParams
   const selected = parseBibleWorldCharacter(character)
-  if (!selected) return <BibleWorldCharacterPicker />
+  if (!selected) return <BibleWorldCharacterPicker isGuest={!session} />
   const arrival = from === 'chapel' ? 'chapel' : from === 'tomb' ? 'tomb' : 'village'
-  const viewer = worldViewer(user.id)
-  return <UnblindWorld key={`${viewer}:${selected}:${arrival}`} viewer={viewer} arrival={arrival} character={selected} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
+  const viewer = session ? worldViewer(session.user.id) : null
+  const characterName = session ? (session.profile.nickname || generateBiblicalNickname(session.user.id)) : BIBLE_WORLD_GUEST_NAME
+  return <UnblindWorld key={`${viewer ?? 'guest'}:${selected}:${arrival}`} viewer={viewer} arrival={arrival} character={selected} characterName={characterName} />
 }

@@ -265,3 +265,40 @@
   font-size: 12.5px;
   font-weight: 700;
 }
+
+.guestNotice {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--offering-rule);
+  border-radius: 14px;
+  background: var(--offering-badge-bg);
+  color: var(--offering-badge-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.guestNotice p { margin: 0; }
+
+.guestLogin {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--offering-button-bg);
+  color: var(--offering-button-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.guestLogin:focus-visible {
+  outline: 2px solid var(--offering-ink);
+  outline-offset: 2px;
+}

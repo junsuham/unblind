@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
 import { createServerSupabase } from '@/lib/supabaseServer'
 import { getMissionRoomGatePath, type MissionRoomReturn } from '@/lib/missionRoomReturn'
 
@@ -15,7 +16,23 @@ type UserProfileGate = {
   nickname: string
 }
 
-export async function requireAllowedUser(next?: MissionRoomReturn) {
+type BetaSession = {
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>
+  user: User
+  allowedUser: AllowedUser
+  profile: UserProfileGate
+}
+
+type AllowedGate =
+  | { ok: true; session: BetaSession }
+  | { ok: false; gate: '/login' | '/profile/setup' | '/pending'; error?: string }
+
+/**
+ * Shared membership check for both the gated redirect flow and guest entry.
+ * Returns the gate instead of redirecting so callers can decide what a failed
+ * check means (redirect for members-only pages, `null` for guest worlds).
+ */
+async function resolveAllowedSession(): Promise<AllowedGate> {
   const supabase = await createServerSupabase()
 
   const {
@@ -24,17 +41,15 @@ export async function requireAllowedUser(next?: MissionRoomReturn) {
   } = await supabase.auth.getUser()
 
   if (userError || !user) {
-    redirect(getMissionRoomGatePath('/login', next))
+    return { ok: false, gate: '/login' }
   }
 
   if (!user.email) {
-    redirect(getMissionRoomGatePath('/login', next,
-      'Google 계정에서 이메일을 받지 못했습니다. Google 계정의 이메일 제공 동의를 확인해주세요.'))
+    return { ok: false, gate: '/login', error: 'Google 계정에서 이메일을 받지 못했습니다. Google 계정의 이메일 제공 동의를 확인해주세요.' }
   }
 
   if (user.app_metadata?.provider !== 'google') {
-    redirect(getMissionRoomGatePath('/login', next,
-      '현재는 Google 계정으로만 이용할 수 있습니다. Google로 다시 로그인해주세요.'))
+    return { ok: false, gate: '/login', error: '현재는 Google 계정으로만 이용할 수 있습니다. Google로 다시 로그인해주세요.' }
   }
 
   const [{ data: profile }, { data: allowedUser }] = await Promise.all([
@@ -55,19 +70,24 @@ export async function requireAllowedUser(next?: MissionRoomReturn) {
     profile.reference_age < 20 ||
     profile.reference_age > 59
   ) {
-    redirect(getMissionRoomGatePath('/profile/setup', next))
+    return { ok: false, gate: '/profile/setup' }
   }
 
   if (!allowedUser || allowedUser.status !== 'active') {
-    redirect(getMissionRoomGatePath('/pending', next))
+    return { ok: false, gate: '/pending' }
   }
 
-  return {
-    supabase,
-    user,
-    allowedUser,
-    profile,
+  return { ok: true, session: { supabase, user, allowedUser, profile } }
+}
+
+export async function requireAllowedUser(next?: MissionRoomReturn) {
+  const result = await resolveAllowedSession()
+
+  if (!result.ok) {
+    redirect(getMissionRoomGatePath(result.gate, next, result.error))
   }
+
+  return result.session
 }
 
 export async function requireBetaUser(next?: MissionRoomReturn) {
@@ -78,4 +98,25 @@ export async function requireBetaUser(next?: MissionRoomReturn) {
   }
 
   return result
+}
+
+/**
+ * Approved, onboarded member for pages that guests may also enter (바이블 월드).
+ * Never redirects: signed-out visitors, members who have not finished approval,
+ * and any auth/network failure all return `null` so the page can open in guest mode.
+ * The failure is intentionally swallowed without logging because auth errors may
+ * carry session or personal details.
+ */
+export async function getOptionalBetaUser(): Promise<BetaSession | null> {
+  try {
+    const result = await resolveAllowedSession()
+
+    if (!result.ok || !result.session.allowedUser.agreed_at) {
+      return null
+    }
+
+    return result.session
+  } catch {
+    return null
+  }
 }

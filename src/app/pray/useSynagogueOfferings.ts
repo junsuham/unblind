@@ -64,6 +64,8 @@ export function useSynagogueOfferings(viewer: string | null) {
   }, [requestHeaders, reloadToken, viewer])
 
   const place = useCallback(async (kind: SynagogueOfferingKind, intentionTag: SynagogueIntentionTag | null): Promise<SynagoguePlaceResult> => {
+    // Guests only try the local preview; never send an unauthenticated POST.
+    if (!viewer) return 'failed'
     setBusy(kind)
     setError('')
     try {
@@ -95,7 +97,7 @@ export function useSynagogueOfferings(viewer: string | null) {
     } finally {
       if (alive.current) setBusy(null)
     }
-  }, [requestHeaders])
+  }, [requestHeaders, viewer])
 
   const togglePreview = useCallback((kind: SynagogueOfferingKind) => {
     setPreview((current) => ({ ...current, [kind]: !current[kind] }))

@@ -66,6 +66,9 @@
 .cardFooter { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 52px; padding: 8px clamp(9px, 3vw, 16px); border-top: 1px solid #fbc48837; background: #231a16c4; }
 .cardFooter strong { font-size: clamp(1.15rem, 4.4vw, 1.45rem); line-height: 1.1; color: inherit; }
 .arrow { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: #fff3cf15; color: var(--accent); }
+.login { margin: 12px 0 0; text-align: center; }
+.login a { display: inline-block; padding: 10px 18px; border-radius: 12px; color: #e8be85; font-size: .875rem; font-weight: 750; text-decoration: none; }
+.login a:focus-visible { outline: 2px solid #ffdfab; outline-offset: 2px; }
 
 @media (hover: hover) { .card:hover { border-color: var(--accent); transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover, .card:active { transform: none; } }

@@ -73,9 +73,12 @@ type LiveRoom = Pick<PrayerRoomSnapshot, 'peers' | 'messages'> & {
   send: (chat?: string) => Promise<boolean>
   // The standalone local art review deliberately has no account actions.
   safety?: WorldChatSafety
+  // Signed-out guests see a login prompt instead of chat and never hit the live APIs.
+  guest?: boolean
 }
 
-export function usePrayerRoomLive(viewer: string): LiveRoom {
+export function usePrayerRoomLive(viewer: string | null): LiveRoom {
+  const guest = viewer === null
   const [snapshot, setSnapshot] = useState(emptyRoom)
   const [status, setStatus] = useState<LiveRoom['status']>('connecting')
   const position = useRef<PrayerRoomPosition | null>(null)
@@ -92,7 +95,7 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
   }, [])
 
   const exchange = useCallback(async (chat?: string) => {
-    if (!active.current || !position.current || document.visibilityState !== 'visible' || Date.now() < retryAt.current) return false
+    if (!viewer || !active.current || !position.current || document.visibilityState !== 'visible' || Date.now() < retryAt.current) return false
     const visitId = visit.current ?? crypto.randomUUID()
     visit.current = visitId
     if (busy.current?.visitId === visitId) {
@@ -140,6 +143,7 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
   }, [viewer, expire])
 
   const safety = useCallback<WorldChatSafety>(async (request) => {
+    if (!viewer) throw new Error('로그인 후 함께 나눌 수 있어요.')
     const visitId = visit.current
     const message = request.action === 'block' || request.action === 'report'
       ? snapshot.messages.find(item => item.id === request.messageId && item.mine === false) : undefined
@@ -182,7 +186,7 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
     active.current = false
     const visitId = visit.current
     visit.current = null
-    if (!visitId) return
+    if (!viewer || !visitId) return
     const sendLeave = () => {
       void fetch(exchangeUrl, {
         method: 'POST',
@@ -197,6 +201,7 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
   }, [viewer])
 
   useEffect(() => {
+    if (!viewer) return
     active.current = true
     const poll = () => {
       if (document.visibilityState === 'visible') void exchange()
@@ -217,7 +222,15 @@ export function usePrayerRoomLive(viewer: string): LiveRoom {
       window.removeEventListener('pagehide', clearPresence)
       clearPresence()
     }
-  }, [exchange, clearPresence])
+  }, [viewer, exchange, clearPresence])
+
+  const guestPosition = useCallback(() => undefined, [])
+  const guestSend = useCallback(async () => false, [])
+
+  if (guest) {
+    // No polling, no safety calls, no X-World-Viewer requests: a guest is simply present locally.
+    return { status: 'ready', peers: emptyRoom.peers, messages: emptyRoom.messages, updatePosition: guestPosition, send: guestSend, guest: true }
+  }
 
   return { status, peers: snapshot.peers, messages: snapshot.messages, updatePosition, send: exchange, safety }
 }
@@ -376,6 +389,26 @@ function PrayerRoomComposer({ live, space, defaultCollapsed = false }: ChatProps
           </button>
         </div>
         <span role="status" className="sr-only">{connection}</span>
+      </section>
+    )
+  }
+
+  if (live.guest) {
+    return (
+      <section aria-label={`${space} 채팅`} className={styles.chat} data-chat-guest="">
+        <div className={styles.chatHeader}>
+          <div className={styles.audience} aria-hidden="true">
+            <span>마을 · 교회 공용</span>
+            <span>최근 15분 · 개인정보 입력 금지</span>
+          </div>
+          <button type="button" className={styles.collapseChat} aria-expanded={true} onClick={collapseChat}>
+            접기
+          </button>
+        </div>
+        <div className={styles.guestNotice}>
+          <p>로그인하면 함께 나눌 수 있어요</p>
+          <Link href="/login?next=/pray" className={styles.guestLogin}>로그인</Link>
+        </div>
       </section>
     )
   }

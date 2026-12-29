@@ -2,6 +2,8 @@ export const BIBLE_WORLD_NAME = '바이블 월드'
 export const BIBLE_WORLD_SCENE_REVISION = 'jerusalem-1-04-avatar-look'
 export const BIBLE_WORLD_ENTRY_MIN_MS = 950
 export const BIBLE_WORLD_LOAD_LIMIT_MS = 10_000
+/** Display name for guests who walk in without signing in. */
+export const BIBLE_WORLD_GUEST_NAME = '나그네'
 
 export const BIBLE_WORLD_CHARACTERS = [
   { id: 'paul', name: '바울', portrait: `/bible-world/art-v1/paul-preview.webp?v=${BIBLE_WORLD_SCENE_REVISION}` },

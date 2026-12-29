@@ -8,17 +8,17 @@ function Arrow({ back = false }: { back?: boolean }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? 'M19 12H5m7 7-7-7 7-7' : 'M5 12h14m-7 7 7-7-7-7'} /></svg>
 }
 
-export function BibleWorldCharacterPicker() {
-  return <main className={styles.picker} data-world-character-picker aria-labelledby="world-character-title">
+export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boolean }) {
+  return <main className={styles.picker} data-world-character-picker data-world-guest={isGuest ? '' : undefined} aria-labelledby="world-character-title">
     <div className={styles.page}>
-      <Link href="/" className={styles.back} aria-label="홈으로 돌아가기"><Arrow back /></Link>
+      <Link href={isGuest ? '/bible-world' : '/'} className={styles.back} aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}><Arrow back /></Link>
       <section className={styles.selection}>
         <header className={styles.header}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/bible-world-emblem-v1.svg" width="80" height="80" alt="" fetchPriority="high" />
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
-          <BibleWorldPresencePill />
+          {!isGuest && <BibleWorldPresencePill />}
           <BibleWorldSharePill />
         </header>
         <nav className={styles.cards} aria-label="바이블 월드 캐릭터">
@@ -31,6 +31,7 @@ export function BibleWorldCharacterPicker() {
             <span className={styles.cardFooter}><strong>{name}</strong><span className={styles.arrow}><Arrow /></span></span>
           </Link>)}
         </nav>
+        {isGuest && <p className={styles.login}><Link href="/login?next=/pray">로그인</Link></p>}
       </section>
     </div>
   </main>
