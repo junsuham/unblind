@@ -1,40 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { InstallQrCode } from '@/app/install/InstallQrCode'
-import {
-  BIBLE_WORLD_SHARE_URL,
-  getBibleWorldShareUrl,
-} from '@/lib/bibleWorldShare'
-import {
-  copyTextToClipboard,
-  shareBibleWorld,
-} from '@/lib/bibleWorldShareClient'
+import { BIBLE_WORLD_SHARE_URL } from '@/lib/bibleWorldShare'
+import { shareBibleWorld } from '@/lib/bibleWorldShareClient'
 import styles from './bible-world.module.css'
 
-type Feedback = 'idle' | 'copied' | 'copiedFallback' | 'shared' | 'error'
+type Feedback = 'idle' | 'shared' | 'copied' | 'error'
 
 const FEEDBACK_TEXT: Record<Feedback, string> = {
   idle: '',
-  copied: '링크를 복사했어요',
-  copiedFallback: '링크를 복사했어요. 원하는 곳에 붙여넣어 공유해 보세요.',
   shared: '공유 창을 열었어요',
-  error: '링크를 복사하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.',
-}
-
-function CopyIcon() {
-  return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="9" y="9" width="11" height="11" rx="2.6" />
-      <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
-    </svg>
-  )
+  copied: '링크를 복사했어요. 원하는 곳에 붙여넣어 공유해 보세요.',
+  error: '공유하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.',
 }
 
 function ShareIcon() {
   return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 15V4" />
       <path d="m8 7.5 4-4 4 4" />
       <path d="M6 12v5.5A2.5 2.5 0 0 0 8.5 20h7a2.5 2.5 0 0 0 2.5-2.5V12" />
@@ -44,7 +28,7 @@ function ShareIcon() {
 
 function QrIcon() {
   return (
-    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <rect x="4" y="4" width="6" height="6" rx="1.2" />
       <rect x="14" y="4" width="6" height="6" rx="1.2" />
       <rect x="4" y="14" width="6" height="6" rx="1.2" />
@@ -63,85 +47,129 @@ function InstallIcon() {
   )
 }
 
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
 export function BibleWorldShareActions() {
-  const [shareUrl, setShareUrl] = useState(BIBLE_WORLD_SHARE_URL)
   const [qrOpen, setQrOpen] = useState(false)
   const [feedback, setFeedback] = useState<Feedback>('idle')
   const resetTimer = useRef<number | null>(null)
+  const qrButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => () => {
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current)
+  }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setShareUrl(getBibleWorldShareUrl(window.location.origin))
-    }, 0)
-    return () => {
-      window.clearTimeout(timer)
-      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current)
+    if (!qrOpen) return
+    closeButtonRef.current?.focus()
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setQrOpen(false)
+        qrButtonRef.current?.focus()
+      }
     }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [qrOpen])
+
+  const closeQr = useCallback(() => {
+    setQrOpen(false)
+    qrButtonRef.current?.focus()
   }, [])
 
   function announce(next: Feedback) {
     setFeedback(next)
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current)
-    resetTimer.current = window.setTimeout(() => setFeedback('idle'), 2800)
-  }
-
-  async function handleCopy() {
-    const copied = await copyTextToClipboard(shareUrl)
-    announce(copied ? 'copied' : 'error')
+    resetTimer.current = window.setTimeout(() => setFeedback('idle'), 3200)
   }
 
   async function handleShare() {
     const result = await shareBibleWorld(window.location.origin)
     if (result === 'shared') announce('shared')
-    else if (result === 'copied') announce('copiedFallback')
+    else if (result === 'copied') announce('copied')
     else if (result === 'failed') announce('error')
   }
 
-  const feedbackTone = feedback === 'error' ? 'error' : undefined
-  const qrUrl = BIBLE_WORLD_SHARE_URL
-
   return (
-    <div className={styles.share} data-bible-world-share-actions>
-      <div className={styles.shareButtons}>
-        <button type="button" className={styles.sharePrimary} onClick={() => void handleCopy()}>
-          <CopyIcon />
-          링크 복사
-        </button>
-        <button type="button" className={styles.shareGhost} onClick={() => void handleShare()}>
-          <ShareIcon />
-          공유하기
+    <>
+      <div className={styles.toolbar} data-bible-world-share-actions>
+        <button
+          ref={qrButtonRef}
+          type="button"
+          className={styles.iconButton}
+          aria-label="QR 코드 열기"
+          aria-haspopup="dialog"
+          aria-expanded={qrOpen}
+          aria-controls="bible-world-qr"
+          title="QR 코드"
+          onClick={() => setQrOpen(true)}
+        >
+          <QrIcon />
         </button>
         <button
           type="button"
-          className={`${styles.shareGhost} ${styles.qrToggle}`}
-          aria-expanded={qrOpen}
-          aria-controls="bible-world-qr"
-          onClick={() => setQrOpen((open) => !open)}
+          className={styles.iconButton}
+          aria-label="공유하기"
+          title="공유하기"
+          onClick={() => void handleShare()}
         >
-          <QrIcon />
-          {qrOpen ? 'QR 코드 접기' : 'QR 코드 보기'}
+          <ShareIcon />
         </button>
       </div>
 
-      <p className={styles.feedback} role="status" aria-live="polite" data-tone={feedbackTone}>
+      <p
+        className={styles.toast}
+        role="status"
+        aria-live="polite"
+        data-tone={feedback === 'error' ? 'error' : undefined}
+        data-visible={feedback !== 'idle' ? '' : undefined}
+      >
         {FEEDBACK_TEXT[feedback]}
       </p>
 
       {qrOpen && (
-        <section id="bible-world-qr" className={styles.qrCard} aria-label="바이블 월드 QR 코드">
-          <div className={styles.qrFrame}>
-            <InstallQrCode url={qrUrl} label="바이블 월드 공유 주소 QR 코드" className={styles.qrImage} />
-          </div>
-          <div className={styles.qrCopy}>
-            <h2 className={styles.qrTitle}>QR 코드로 바로 열기</h2>
-            <p className={styles.qrUrl}>{qrUrl}</p>
-            <Link href="/install" className={styles.installLink} prefetch={false}>
+        <div className={styles.qrOverlay} data-bible-world-qr-overlay onClick={closeQr}>
+          <section
+            id="bible-world-qr"
+            className={styles.qrDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bible-world-qr-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className={styles.qrHeader}>
+              <h2 id="bible-world-qr-title" className={styles.qrTitle}>QR 코드로 열기</h2>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                className={styles.qrClose}
+                aria-label="QR 코드 닫기"
+                onClick={closeQr}
+              >
+                <CloseIcon />
+              </button>
+            </header>
+            <div className={styles.qrFrame}>
+              <InstallQrCode url={BIBLE_WORLD_SHARE_URL} label="바이블 월드 공유 주소 QR 코드" className={styles.qrImage} />
+            </div>
+            <p className={styles.qrUrl}>{BIBLE_WORLD_SHARE_URL}</p>
+            <Link href="/install" className={styles.installLink} prefetch={false} onClick={closeQr}>
               <InstallIcon />
               홈 화면 앱으로 설치하기
             </Link>
-          </div>
-        </section>
+          </section>
+        </div>
       )}
-    </div>
+    </>
   )
 }
