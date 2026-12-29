@@ -1,9 +1,12 @@
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireBetaUser } from '../src/lib/betaAuth'
 import {
+  BIBLE_WORLD_BRAND_WORDMARK_PATH,
+  BIBLE_WORLD_HERO_IMAGE_PATH,
+  BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_URL,
   BIBLE_WORLD_SHARE_DESCRIPTION,
@@ -122,6 +125,23 @@ describe('바이블 월드 public share URL helpers', () => {
     expect(BIBLE_WORLD_OG_IMAGE_PATH).toBe('/bible-world/share/og-bible-world.jpg')
     const ogSize = statSync(new URL('../public/bible-world/share/og-bible-world.jpg', import.meta.url)).size
     expect(ogSize).toBeLessThanOrEqual(160 * 1024)
+
+    // Dedicated 9:16 portrait hero for phones: lightweight lossy WebP at 756×1344.
+    expect(BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH).toBe('/bible-world/share/synagogue-hero-vertical.webp')
+    expect(BIBLE_WORLD_HERO_IMAGE_PATH).toBe('/bible-world/share/synagogue-hero.jpg')
+    const portraitPath = new URL('../public/bible-world/share/synagogue-hero-vertical.webp', import.meta.url)
+    const portrait = readFileSync(portraitPath)
+    expect(portrait.subarray(0, 4).toString('ascii')).toBe('RIFF')
+    expect(portrait.subarray(8, 12).toString('ascii')).toBe('WEBP')
+    expect(portrait.subarray(12, 16).toString('ascii')).toBe('VP8 ')
+    expect(portrait.readUInt16LE(26) & 0x3fff).toBe(756)
+    expect(portrait.readUInt16LE(28) & 0x3fff).toBe(1344)
+    expect(statSync(portraitPath).size).toBeLessThanOrEqual(220_000)
+
+    // Official UNBLIND wordmark (transparent RGBA, 1406×310) ships with the app.
+    expect(BIBLE_WORLD_BRAND_WORDMARK_PATH).toBe('/brand/unblind-wordmark-relief-v5.png')
+    const wordmark = read(new URL('../public/brand/unblind-wordmark-relief-v5.png', import.meta.url))
+    expect(wordmark.length).toBeGreaterThan(0)
   })
 })
 
@@ -217,33 +237,105 @@ describe('/bible-world public share page', () => {
     expect('robots' in metadata).toBe(false)
   })
 
-  it('renders honest landing copy and the /pray CTA without fake counts', () => {
+  it('renders a full-bleed Netflix-style hero with minimal copy and the /pray CTA', () => {
     const html = renderToStaticMarkup(createElement(BibleWorldSharePage))
-    expect(html).toContain('UNBLIND · 바이블 월드')
-    expect(html).toContain('눈으로 직접')
-    expect(html).toContain('경험하는 성경')
-    expect(html).toContain('예루살렘 광장부터 기도하는 회당, 골고다 언덕까지.')
-    expect(html).toContain('3D 성경 월드예요.')
-    expect(html).toContain('예루살렘 · 회당 · 골고다')
-    expect(html).toContain('3D 성경 속 공간을 천천히 걸으며 경험해 보세요.')
-    expect(html).toContain('조용한 동석')
-    expect(html).toContain('채팅을 켜지 않고도 같은 공간에 나란히 머물며 편하게 쉬어 갈 수 있어요.')
-    expect(html).toContain('오늘의 말씀 · 1세기 회당 리뉴얼')
-    expect(html).toContain('매일 두루마리 말씀과 등잔 스탬프를 남기고, 곧 새로워질 1세기 회당을 만나 보세요.')
-    expect(html).toContain('시안 미리보기')
-    expect(html).not.toContain('말 없이 앉아 쉬어 가는')
-    expect(html).not.toContain('1세기 회당 리뉴얼 예정')
-    expect(html).toContain('href="/pray"')
-    expect(html).toContain('바이블 월드 들어가기')
-    expect(html).toContain('로그인 없이 바로 입장 · 저장과 채팅은 로그인 후')
-    expect(html).toContain('기록 저장·실시간 동행은 승인된 Google 계정으로 이용할 수 있어요.')
-    expect(html).not.toContain('Google 로그인 후 바로 입장 · 승인된 공동체 멤버 전용')
+    expect(html).toContain('data-bible-world-share')
+    expect(html).toContain('data-bible-world-hero')
+    // Landscape <img> stays the existing share hero; portrait phones swap to the dedicated 9:16 WebP.
     expect(html).toContain('/bible-world/share/synagogue-hero.jpg')
-    expect(html).toContain('/bible-world/share/synagogue-lamps.jpg')
-    expect(html).toContain('링크 복사')
-    expect(html).toContain('공유하기')
-    expect(html).toContain('QR 코드 보기')
+    expect(html).toContain('/bible-world/share/synagogue-hero-vertical.webp')
+    expect(html).toMatch(/<picture>/)
+    expect(html).toMatch(/<source[^>]*media="\(orientation: portrait\), \(max-width: 767px\)"/)
+    expect(html).toMatch(/<source[^>]*type="image\/webp"/)
+    expect(html).toMatch(/<source[^>]*width="756"[^>]*height="1344"/)
+    // Official UNBLIND wordmark image replaces the plain text brand label.
+    expect(html).toContain('src="/brand/unblind-wordmark-relief-v5.png"')
+    expect(html).toMatch(/<img[^>]*alt="UNBLIND"[^>]*data-bible-world-brand/)
+    expect(html).not.toMatch(/>UNBLIND</)
+    expect(html).toContain('바이블 월드')
+    expect(html).toContain('눈으로 직접 경험하는 성경')
+    expect(html).toContain('href="/pray"')
+    expect(html).toMatch(/class="[^"]*cta[^"]*"[^>]*>입장하기</)
+    expect(html).not.toContain('바이블 월드 들어가기')
+    expect(html).toContain('로그인 없이 바로 입장')
+    // The long subtitle, reassurance paragraph and 3-card preview section are gone.
+    expect(html).not.toContain(BIBLE_WORLD_SHARE_DESCRIPTION)
+    expect(html).not.toContain('예루살렘 광장부터 기도하는 회당')
+    expect(html).not.toContain('예루살렘 · 회당 · 골고다')
+    expect(html).not.toContain('조용한 동석')
+    expect(html).not.toContain('오늘의 말씀 · 1세기 회당 리뉴얼')
+    expect(html).not.toContain('시안 미리보기')
+    expect(html).not.toContain('/bible-world/share/synagogue-lamps.jpg')
+    expect(html).not.toContain('기록 저장·실시간 동행은 승인된 Google 계정으로 이용할 수 있어요.')
+    expect(html).not.toContain('로그인 없이 바로 입장 · 저장과 채팅은 로그인 후')
     expect(html).not.toMatch(/\d+\s*명\s*(접속|함께)/)
+
+    const css = read('../src/app/bible-world/bible-world.module.css')
+    expect(css).toContain('min-height: 100dvh')
+    expect(css).toContain('object-fit: cover')
+    // Portrait phones: dedicated vertical crop anchored right/bottom so all three figures stay in frame
+    expect(css).toMatch(/\.backdrop img\s*\{[^}]*object-position:\s*100%\s+48%/)
+    // Desktop/landscape: wide hero centred at 40%
+    expect(css).toMatch(
+      /@media \(min-width: 768px\) and \(orientation: landscape\)\s*\{\s*\.backdrop img\s*\{[^}]*object-position:\s*center\s+40%/,
+    )
+    expect(css).not.toMatch(/object-position:\s*64%/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*height:\s*24px/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*filter:\s*brightness\(0\) invert\(0\.97\)/)
+    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.brandLogo\s*\{[^}]*height:\s*28px/)
+    expect(css).not.toContain('.brand {')
+    expect(css).toContain('.scrim')
+    expect(css).toContain('overflow: hidden')
+  })
+
+  it('replaces the copy buttons with icon-only QR and share pictograms (no 링크 복사)', () => {
+    const html = renderToStaticMarkup(createElement(BibleWorldSharePage))
+    expect(html).toContain('data-bible-world-share-actions')
+    expect(html).toContain('aria-label="QR 코드 열기"')
+    expect(html).toContain('title="QR 코드"')
+    expect(html).toContain('aria-label="공유하기"')
+    expect(html).toContain('title="공유하기"')
+    // Icon-only buttons: each toolbar button holds an SVG and no visible label text.
+    expect(html).toMatch(/<button[^>]*aria-label="QR 코드 열기"[^>]*>\s*<svg/)
+    expect(html).toMatch(/<button[^>]*aria-label="공유하기"[^>]*>\s*<svg/)
+    const toolbar = html.match(/<div[^>]*data-bible-world-share-actions[\s\S]*?<\/div>/)?.[0] ?? ''
+    const toolbarText = toolbar.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim()
+    expect(toolbarText).toBe('')
+    expect(html).not.toContain('링크 복사')
+    expect(html).not.toContain('QR 코드 보기')
+    expect(html).not.toContain('QR 코드 접기')
+    expect(html).toContain('role="status"')
+    expect(html).toContain('aria-live="polite"')
+
+    const actions = read('../src/app/bible-world/BibleWorldShareActions.tsx')
+    expect(actions).not.toContain('copyTextToClipboard')
+    expect(actions).toContain('shareBibleWorld(window.location.origin)')
+    expect(actions).not.toContain('링크 복사')
+    expect(actions).toContain('링크를 복사했어요')
+  })
+
+  it('opens a dark glass QR dialog with the canonical URL and the /install shortcut', () => {
+    const actions = read('../src/app/bible-world/BibleWorldShareActions.tsx')
+    expect(actions).toContain("import { InstallQrCode } from '@/app/install/InstallQrCode'")
+    expect(actions).toContain('role="dialog"')
+    expect(actions).toContain('aria-modal="true"')
+    expect(actions).toContain('aria-labelledby="bible-world-qr-title"')
+    expect(actions).toContain('aria-expanded={qrOpen}')
+    expect(actions).toContain('aria-controls="bible-world-qr"')
+    expect(actions).toContain('aria-label="QR 코드 닫기"')
+    expect(actions).toContain("event.key === 'Escape'")
+    expect(actions).toContain('InstallQrCode url={BIBLE_WORLD_SHARE_URL}')
+    expect(actions).toContain('{BIBLE_WORLD_SHARE_URL}')
+    expect(actions).toContain('href="/install"')
+    expect(actions).toContain('홈 화면 앱으로 설치하기')
+    expect(actions).toContain('onClick={closeQr}')
+    expect(BIBLE_WORLD_SHARE_URL).toBe('https://unbd.vercel.app/bible-world')
+
+    const css = read('../src/app/bible-world/bible-world.module.css')
+    expect(css).toContain('.qrOverlay')
+    expect(css).toContain('.qrDialog')
+    expect(css).toMatch(/\.qrOverlay\s*\{[\s\S]*?position:\s*fixed/)
+    expect(css).toMatch(/\.qrOverlay\s*\{[\s\S]*?backdrop-filter:\s*blur\(10px\)/)
   })
 
   it('bypasses the Supabase session in proxy.ts before updateSession', () => {
@@ -254,25 +346,33 @@ describe('/bible-world public share page', () => {
     expect(read('../src/app/layout.tsx')).toContain('index: false')
   })
 
-  it('wires the QR card with qrcode-generator and the install shortcut', () => {
-    const actions = read('../src/app/bible-world/BibleWorldShareActions.tsx')
-    expect(actions).toContain("import { InstallQrCode } from '@/app/install/InstallQrCode'")
-    expect(actions).toContain('href="/install"')
-    expect(actions).toContain('홈 화면 앱으로 설치하기')
-    expect(actions).toContain('aria-expanded={qrOpen}')
-    expect(actions).toContain('링크를 복사했어요')
-  })
-
-  it('adds a compact share pill to the /pray picker without touching the presence pill', () => {
+  it('puts the /pray character picker on the Jerusalem temple backdrop and removes every share control', () => {
     const picker = read('../src/app/pray/BibleWorldCharacterPicker.tsx')
     expect(picker).toContain("import { BibleWorldPresencePill } from './BibleWorldPresencePill'")
     expect(picker).toContain('<BibleWorldPresencePill />')
-    expect(picker).toContain('<BibleWorldSharePill />')
+    expect(picker).not.toContain('BibleWorldSharePill')
+    expect(picker).not.toContain('공유')
+    // The share pill component and its stylesheet are gone from the repo.
+    expect(existsSync(new URL('../src/app/pray/BibleWorldSharePill.tsx', import.meta.url))).toBe(false)
+    expect(existsSync(new URL('../src/app/pray/BibleWorldSharePill.module.css', import.meta.url))).toBe(false)
 
     const html = renderToStaticMarkup(createElement(BibleWorldCharacterPicker))
-    expect(html).toContain('data-bible-world-share-pill')
-    expect(html).toContain('href="/bible-world"')
-    expect(html).toContain('링크 복사')
+    expect(html).toContain('data-picker-background')
+    expect(html).toContain('/bible-world/journey-v2/temple.webp')
+    expect(html).toContain('캐릭터 선택')
+    expect(html).toContain('href="/pray?character=paul"')
+    expect(html).toContain('href="/pray?character=mary"')
+    expect(html).not.toContain('data-bible-world-share-pill')
+    expect(html).not.toContain('링크 복사')
+    expect(html).not.toContain('공유하기')
+    expect(html).not.toContain('공유 페이지')
     expect(html).not.toContain('함께 있어요')
+
+    const css = read('../src/app/pray/BibleWorldCharacterPicker.module.css')
+    expect(css).toContain('object-fit: cover')
+    expect(css).toMatch(/object-position:\s*center\s+45%/)
+    expect(css).toContain('backdrop-filter: blur(10px)')
+    expect(css).toContain('.scrim')
+    expect(css).toContain('overflow-x: hidden')
   })
 })

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { BIBLE_WORLD_CHARACTERS, BIBLE_WORLD_NAME, bibleWorldCharacterHref } from '@/lib/bibleWorld'
+import { BIBLE_WORLD_PICKER_BACKGROUND_PATH } from '@/lib/bibleWorldShare'
 import { BibleWorldPresencePill } from './BibleWorldPresencePill'
-import { BibleWorldSharePill } from './BibleWorldSharePill'
 import styles from './BibleWorldCharacterPicker.module.css'
 
 function Arrow({ back = false }: { back?: boolean }) {
@@ -10,6 +10,11 @@ function Arrow({ back = false }: { back?: boolean }) {
 
 export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boolean }) {
   return <main className={styles.picker} data-world-character-picker data-world-guest={isGuest ? '' : undefined} aria-labelledby="world-character-title">
+    <div className={styles.backdrop} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={BIBLE_WORLD_PICKER_BACKGROUND_PATH} width="1440" height="588" alt="" fetchPriority="high" decoding="async" data-picker-background />
+    </div>
+    <div className={styles.scrim} aria-hidden="true" />
     <div className={styles.page}>
       <Link href={isGuest ? '/bible-world' : '/'} className={styles.back} aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}><Arrow back /></Link>
       <section className={styles.selection}>
@@ -19,7 +24,6 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
           {!isGuest && <BibleWorldPresencePill />}
-          <BibleWorldSharePill />
         </header>
         <nav className={styles.cards} aria-label="바이블 월드 캐릭터">
           {BIBLE_WORLD_CHARACTERS.map(({ id, name, portrait }) => <Link key={id} className={styles.card}

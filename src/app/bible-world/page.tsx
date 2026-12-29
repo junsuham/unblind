@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
+  BIBLE_WORLD_BRAND_WORDMARK_PATH,
   BIBLE_WORLD_HERO_IMAGE_PATH,
-  BIBLE_WORLD_LAMPS_IMAGE_PATH,
+  BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_ALT,
   BIBLE_WORLD_OG_IMAGE_HEIGHT,
   BIBLE_WORLD_OG_IMAGE_URL,
@@ -46,24 +47,6 @@ export const metadata: Metadata = {
   },
 }
 
-const PREVIEW_ITEMS = [
-  {
-    id: '01',
-    title: '예루살렘 · 회당 · 골고다',
-    text: '바울과 마리아 캐릭터로 3D 성경 속 공간을 천천히 걸으며 경험해 보세요.',
-  },
-  {
-    id: '02',
-    title: '조용한 동석',
-    text: '채팅을 켜지 않고도 같은 공간에 나란히 머물며 편하게 쉬어 갈 수 있어요.',
-  },
-  {
-    id: '03',
-    title: '오늘의 말씀 · 1세기 회당 리뉴얼',
-    text: '매일 두루마리 말씀과 등잔 스탬프를 남기고, 곧 새로워질 1세기 회당을 만나 보세요.',
-  },
-] as const
-
 function ArrowRightIcon() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -72,97 +55,57 @@ function ArrowRightIcon() {
   )
 }
 
-function LockIcon() {
-  return (
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="10.5" width="14" height="10" rx="2.6" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-    </svg>
-  )
-}
-
 export default function BibleWorldSharePage() {
   return (
     <main className={styles.page} data-bible-world-share>
-      <div className={styles.wrap}>
-        <header className={styles.heroHeader}>
-          <p className={styles.eyebrow}>
-            <span className={styles.eyebrowDot} aria-hidden="true" />
-            UNBLIND · 바이블 월드
-          </p>
-        </header>
-
-        <figure className={styles.heroPhoto}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className={styles.backdrop} aria-hidden="true">
+        <picture>
+          <source
+            media="(orientation: portrait), (max-width: 767px)"
+            srcSet={BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH}
+            type="image/webp"
+            width={756}
+            height={1344}
+          />
           <img
             src={BIBLE_WORLD_HERO_IMAGE_PATH}
             width={1200}
             height={675}
-            alt="따뜻한 햇살이 드는 1세기 회당. 돌기둥과 모자이크 바닥 너머로 말씀 두루마리와 등잔, 조용히 앉아 쉬는 사람들이 보여요."
+            alt=""
             fetchPriority="high"
             decoding="async"
+            data-bible-world-hero
           />
-        </figure>
-
-        <section className={styles.intro} aria-labelledby="bible-world-share-title">
-          <h1 id="bible-world-share-title" className={styles.headline}>
-            <span className={styles.headlineLead}>눈으로 직접</span>
-            <span className={styles.headlineMain}>경험하는 성경</span>
-          </h1>
-          <p className={styles.subtitle}>
-            {BIBLE_WORLD_SHARE_DESCRIPTION}
-          </p>
-          <Link href={BIBLE_WORLD_PRAY_PATH} className={styles.cta} prefetch={false}>
-            바이블 월드 들어가기
-            <ArrowRightIcon />
-          </Link>
-        </section>
-
-        <section className={styles.preview} aria-labelledby="bible-world-preview-title">
-          <h2 id="bible-world-preview-title" className={styles.sectionLabel}>
-            바이블 월드에서 만날 것들
-          </h2>
-          <ul className={styles.cards}>
-            {PREVIEW_ITEMS.map((item) => (
-              <li key={item.id} className={styles.card}>
-                <span className={styles.cardIndex} aria-hidden="true">{item.id}</span>
-                <div className={styles.cardBody}>
-                  <h3 className={styles.cardTitle}>{item.title}</h3>
-                  <p className={styles.cardText}>{item.text}</p>
-                  {item.id === '03' && (
-                    <figure className={styles.previewFigure}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={BIBLE_WORLD_LAMPS_IMAGE_PATH}
-                        width={960}
-                        height={540}
-                        alt="돌 위에 놓인 올리브유 등잔과 말씀 두루마리 바구니 등 1세기 회당 리뉴얼 시안"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <figcaption className={styles.previewBadge}>시안 미리보기</figcaption>
-                    </figure>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className={styles.shareSection} aria-label="바이블 월드 공유하기">
-          <BibleWorldShareActions />
-        </section>
-
-        <footer className={styles.footer}>
-          <p className={styles.reassurance}>
-            <LockIcon />
-            로그인 없이 바로 입장 · 저장과 채팅은 로그인 후
-          </p>
-          <p className={styles.footNote}>
-            기록 저장·실시간 동행은 승인된 Google 계정으로 이용할 수 있어요.
-          </p>
-        </footer>
+        </picture>
       </div>
+      <div className={styles.scrim} aria-hidden="true" />
+
+      <header className={styles.topBar}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={BIBLE_WORLD_BRAND_WORDMARK_PATH}
+          width={1406}
+          height={310}
+          alt="UNBLIND"
+          decoding="async"
+          className={styles.brandLogo}
+          data-bible-world-brand
+        />
+      </header>
+
+      <BibleWorldShareActions />
+
+      <section className={styles.hero} aria-labelledby="bible-world-share-title">
+        <p className={styles.eyebrow}>바이블 월드</p>
+        <h1 id="bible-world-share-title" className={styles.headline}>
+          눈으로 직접 경험하는 성경
+        </h1>
+        <Link href={BIBLE_WORLD_PRAY_PATH} className={styles.cta} prefetch={false}>
+          입장하기
+          <ArrowRightIcon />
+        </Link>
+        <p className={styles.hint}>로그인 없이 바로 입장</p>
+      </section>
     </main>
   )
 }
