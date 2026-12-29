@@ -280,9 +280,9 @@ describe('/bible-world public share page', () => {
       /@media \(min-width: 768px\) and \(orientation: landscape\)\s*\{\s*\.backdrop img\s*\{[^}]*object-position:\s*center\s+40%/,
     )
     expect(css).not.toMatch(/object-position:\s*64%/)
-    expect(css).toMatch(/\.brandLogo\s*\{[^}]*height:\s*22px/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*height:\s*24px/)
     expect(css).toMatch(/\.brandLogo\s*\{[^}]*filter:\s*brightness\(0\) invert\(0\.97\)/)
-    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.brandLogo\s*\{[^}]*height:\s*27px/)
+    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.brandLogo\s*\{[^}]*height:\s*28px/)
     expect(css).not.toContain('.brand {')
     expect(css).toContain('.scrim')
     expect(css).toContain('overflow: hidden')

@@ -85,7 +85,7 @@
 .brandLogo {
   display: block;
   width: auto;
-  height: 22px;
+  height: 24px;
   margin: 0;
   /* Official relief wordmark is deep red: flatten to a crisp ivory mark for the dark scrim. */
   filter: brightness(0) invert(0.97) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.65));
@@ -93,7 +93,7 @@
 
 @media (min-width: 768px) {
   .brandLogo {
-    height: 27px;
+    height: 28px;
   }
 }
 
