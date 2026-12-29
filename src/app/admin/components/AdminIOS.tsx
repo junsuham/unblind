@@ -3,12 +3,17 @@ import type { ReactNode } from 'react'
 
 type AdminPageShellProps = {
   children: ReactNode
+  /** `/admin` dashboard uses the wide desktop column (960px); list pages keep 520px. */
+  wide?: boolean
 }
 
-export function AdminPageShell({ children }: AdminPageShellProps) {
+export function AdminPageShell({ children, wide = false }: AdminPageShellProps) {
   return (
     <main className="admin-ios-surface min-h-screen px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-6">
-      <section className="mx-auto max-w-[520px]">
+      <section
+        className={`mx-auto ${wide ? 'max-w-[960px]' : 'max-w-[520px]'}`}
+        data-admin-wide={wide ? '' : undefined}
+      >
         {children}
       </section>
     </main>

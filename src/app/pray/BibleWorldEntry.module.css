@@ -18,7 +18,7 @@
   text-align: center;
   animation: arrive .42s ease-out both;
 }
-.mark img { display: block; width: clamp(74px, 22vw, 112px); height: auto; filter: drop-shadow(0 7px 18px #160e0a50); }
+.mark img { display: block; width: clamp(74px, 22vw, 112px); height: auto; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; filter: drop-shadow(0 7px 18px #160e0a50); }
 .wordmark {
   margin: 0;
   font: 500 clamp(24px, 7vw, 42px)/1.05 var(--ub-font-system);

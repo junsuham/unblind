@@ -6,7 +6,7 @@ export function BibleWorldEntry({ visible }: { visible: boolean }) {
     <div className={styles.mark} aria-hidden="true">
       {/* This small vector should paint without a remote image optimization request. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/bible-world-emblem-v1.svg" alt="" width="112" height="112" fetchPriority="high" />
+      <img src="/brand/bible-world-emblem-v1.svg" alt="" width="112" height="112" draggable={false} fetchPriority="high" />
       <p className={styles.wordmark}>BIBLE WORLD</p>
       <span className={styles.korean}>{BIBLE_WORLD_NAME}</span>
       <span className={styles.rule} />

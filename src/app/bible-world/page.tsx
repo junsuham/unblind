@@ -72,6 +72,7 @@ export default function BibleWorldSharePage() {
             width={1200}
             height={675}
             alt=""
+            draggable={false}
             fetchPriority="high"
             decoding="async"
             data-bible-world-hero
@@ -87,6 +88,7 @@ export default function BibleWorldSharePage() {
           width={1406}
           height={310}
           alt="UNBLIND"
+          draggable={false}
           decoding="async"
           className={styles.brandLogo}
           data-bible-world-brand

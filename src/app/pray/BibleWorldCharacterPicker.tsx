@@ -12,7 +12,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
   return <main className={styles.picker} data-world-character-picker data-world-guest={isGuest ? '' : undefined} aria-labelledby="world-character-title">
     <div className={styles.backdrop} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={BIBLE_WORLD_PICKER_BACKGROUND_PATH} width="1440" height="588" alt="" fetchPriority="high" decoding="async" data-picker-background />
+      <img src={BIBLE_WORLD_PICKER_BACKGROUND_PATH} width="1440" height="588" alt="" draggable={false} fetchPriority="high" decoding="async" data-picker-background />
     </div>
     <div className={styles.scrim} aria-hidden="true" />
     <div className={styles.page}>
@@ -20,7 +20,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
       <section className={styles.selection}>
         <header className={styles.header}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/bible-world-emblem-v1.svg" width="80" height="80" alt="" fetchPriority="high" />
+          <img src="/brand/bible-world-emblem-v1.svg" width="80" height="80" alt="" draggable={false} fetchPriority="high" data-picker-emblem />
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
           {!isGuest && <BibleWorldPresencePill />}
@@ -30,7 +30,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
             data-character={id} href={bibleWorldCharacterHref(id)} aria-label={`${name}로 시작하기`} prefetch={false}>
             <div className={styles.portrait}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={portrait} width="768" height="960" alt="" decoding="async" />
+              <img src={portrait} width="768" height="960" alt="" draggable={false} decoding="async" data-character-portrait={id} />
             </div>
             <span className={styles.cardFooter}><strong>{name}</strong><span className={styles.arrow}><Arrow /></span></span>
           </Link>)}

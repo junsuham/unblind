@@ -408,6 +408,10 @@
   border: 1px solid var(--ub-glass-border);
   border-radius: 14px;
   box-shadow: var(--ub-shadow-card);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
 }
 
 .previewActions {
