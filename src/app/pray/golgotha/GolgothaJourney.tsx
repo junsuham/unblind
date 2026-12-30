@@ -27,14 +27,15 @@ function TrailMap({ progress }: { progress: number }) {
   const p = sampleGolgothaPath(progress)
   return <div className={styles.fallback}>
     <svg viewBox="-22 -76 44 87" aria-hidden="true">
-      <path d="M-24-30-14-39-10-65 5-73 22-68M-24-24-12-35-5-60 10-68 22-62M-23-20-10-22 5-48 17-57 23-52M-26-13-13-15-5-26 10-36 22-49M-25 0-12-5 6-24 19-20 24-23" fill="none" stroke="#866650" strokeWidth=".3" />
-      <polyline points={points} stroke="#c6a170" strokeWidth="1" strokeDasharray="1.7 1.3" fill="none" />
+      <path d="M-24-30-14-39-10-65 5-73 22-68M-24-24-12-35-5-60 10-68 22-62M-23-20-10-22 5-48 17-57 23-52M-26-13-13-15-5-26 10-36 22-49M-25 0-12-5 6-24 19-20 24-23" fill="none" stroke="#3d4264" strokeWidth=".3" />
+      <polyline points={points} stroke="#d8bf8f" strokeWidth="1" strokeDasharray="1.7 1.3" fill="none" />
+      <circle cx="-2" cy="-70.5" r="5.2" fill="#ffb066" fillOpacity=".16" />
       <path d="M-2-72v5m-1.4-3.35h2.8" fill="none" stroke="#f5d5a1" strokeWidth=".62" />
       {GOLGOTHA_STOPS.slice(0, lastStop).map(stop => {
         const at = sampleGolgothaPath(stop.progress)
         return <circle key={stop.id} cx={at.x} cy={at.z} r=".7" fill="#efc081" />
       })}
-      <circle cx={p.x} cy={p.z} r="1.45" fill="#fff3c9" stroke="#5b3b28" strokeWidth=".55" />
+      <circle cx={p.x} cy={p.z} r="1.45" fill="#fff3c9" stroke="#121626" strokeWidth=".55" />
     </svg>
     <span>지도 모드</span>
   </div>
@@ -241,7 +242,10 @@ export function GolgothaJourney({ character }: { character: BibleWorldCharacter 
         {GOLGOTHA_STOPS.map((item, i) => <span key={item.id} data-passed={i <= section} aria-current={i === section ? 'step' : undefined}><span className="sr-only">{item.title}</span></span>)}
       </div>
       {stop ? <section className={styles.card} aria-labelledby="trail-stop">
-        <div className={styles.station}><span>{String((stopIndex ?? 0) + 1).padStart(2, '0')} / {String(GOLGOTHA_STOPS.length).padStart(2, '0')}</span><span>{stop.reading}</span></div>
+        <div className={styles.station}>
+          <span className={styles.reference}>{stop.reading}</span>
+          <span className={styles.counter}>{String((stopIndex ?? 0) + 1).padStart(2, '0')} / {String(GOLGOTHA_STOPS.length).padStart(2, '0')}</span>
+        </div>
         <h2 ref={heading} tabIndex={-1} id="trail-stop">{stop.title}</h2>
         <p>{stop.summary}</p>
         {stopDescription && <p className={styles.reflection}>{stopDescription}</p>}

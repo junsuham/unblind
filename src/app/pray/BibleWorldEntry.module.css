@@ -4,34 +4,102 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 50% 38%, #604b34 0%, #342c23 47%, #201c17 100%);
-  color: #fff0ce;
+  overflow: hidden;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse 74% 46% at 50% 106%, rgba(242, 223, 170, .18) 0%, rgba(242, 223, 170, 0) 68%),
+    radial-gradient(ellipse 90% 70% at 18% 4%, rgba(122, 148, 214, .16) 0%, rgba(122, 148, 214, 0) 62%),
+    radial-gradient(ellipse at 50% 40%, #222b45 0%, #0f1426 46%, #070912 100%);
+  color: #f5f5f7;
+  font-family: var(--ub-font-system);
   transition: opacity .34s ease-out, visibility 0s linear .34s;
 }
 .entry[data-bible-world-opening='false'] { opacity: 0; visibility: hidden; pointer-events: none; }
 .mark {
+  position: relative;
   display: grid;
   justify-items: center;
   justify-content: center;
-  gap: 13px;
+  gap: 10px;
   text-align: center;
+  padding: clamp(24px, 6.4vw, 34px) clamp(28px, 9vw, 48px) clamp(22px, 5.6vw, 30px);
+  border-radius: clamp(28px, 9vw, 38px);
+  background: linear-gradient(165deg, rgba(62, 72, 104, .44) 0%, rgba(20, 25, 44, .58) 48%, rgba(10, 13, 24, .66) 100%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .26),
+    inset 0 -1px 0 rgba(255, 255, 255, .05),
+    0 34px 80px -30px rgba(0, 0, 0, .92),
+    0 2px 12px rgba(0, 0, 0, .42);
   animation: arrive .42s ease-out both;
 }
-.mark img { display: block; width: clamp(74px, 22vw, 112px); height: auto; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; filter: drop-shadow(0 7px 18px #160e0a50); }
-.wordmark {
-  margin: 0;
-  font: 500 clamp(24px, 7vw, 42px)/1.05 var(--ub-font-system);
-  letter-spacing: .12em;
-  text-indent: .12em;
-  color: #fff0ce;
-  text-shadow: 0 2px 12px #1e140c97;
+/* Directional top-left to bottom-right specular hairline. */
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .1) 28%, rgba(255, 255, 255, .02) 66%, rgba(242, 223, 170, .48) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
-.korean { color: #f5d9aa; font-size: 14px; letter-spacing: .21em; text-indent: .21em; font-weight: 650; }
-.chapter { font-size: 12px; font-weight: 550; letter-spacing: .08em; color: #efd8b5; }
-.rule { width: 38px; height: 1px; background: linear-gradient(90deg, transparent, #ddba82, transparent); }
-@keyframes arrive { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 78% at 10% 0%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 46%);
+  pointer-events: none;
+}
+.mark img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: clamp(78px, 23vw, 112px);
+  height: auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .58));
+}
+.wordmark {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 0;
+  font: 600 clamp(21px, 6vw, 31px)/1.05 var(--ub-font-system);
+  letter-spacing: .22em;
+  text-indent: .22em;
+  background: linear-gradient(180deg, #ffffff 0%, #e7ecf7 48%, #f2dfaa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.korean {
+  position: relative;
+  z-index: 1;
+  color: rgba(242, 223, 170, .9);
+  font-size: 13px;
+  letter-spacing: .34em;
+  text-indent: .34em;
+  font-weight: 620;
+}
+.rule {
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242, 223, 170, .72), transparent);
+}
+@keyframes arrive { from { opacity: .35; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .entry { transition: none; }
   .mark { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mark { -webkit-backdrop-filter: none; backdrop-filter: none; background: #111728; }
 }

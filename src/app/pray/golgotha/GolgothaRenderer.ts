@@ -1,6 +1,6 @@
 import {
-  CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
-  Scene, SRGBColorSpace, Vector3, WebGLRenderer,
+  AdditiveBlending, CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
+  Scene, SRGBColorSpace, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three'
 import { GOLGOTHA_WALK_SPEED, sampleGolgothaPath } from '@/lib/golgothaTrail'
 import type { BibleWorldCharacter } from '@/lib/bibleWorld'
@@ -26,10 +26,10 @@ function shadowMap() {
   canvas.width=canvas.height=64
   const c=canvas.getContext('2d')!
   const shade=c.createRadialGradient(32,32,0,32,32,31)
-  shade.addColorStop(0,'#2b1d16bf')
-  shade.addColorStop(.38,'#3e30267a')
-  shade.addColorStop(.8,'#3e302616')
-  shade.addColorStop(1,'#3e302600')
+  shade.addColorStop(0,'#03050dbd')
+  shade.addColorStop(.38,'#05071070')
+  shade.addColorStop(.8,'#05071016')
+  shade.addColorStop(1,'#05071000')
   c.fillStyle=shade
   c.fillRect(0,0,64,64)
   const map=new CanvasTexture(canvas)
@@ -40,6 +40,8 @@ function shadowMap() {
 
 export function createGolgothaRenderer(canvas:HTMLCanvasElement,character:BibleWorldCharacter) {
   const webgl=new WebGLRenderer({canvas,antialias:true,powerPreference:'default'})
+  webgl.toneMapping=NeutralToneMapping
+  webgl.toneMappingExposure=1.1
   webgl.shadowMap.enabled=true
   webgl.shadowMap.type=PCFShadowMap
   const scene=new Scene()
@@ -61,6 +63,34 @@ export function createGolgothaRenderer(canvas:HTMLCanvasElement,character:BibleW
   planted.root.position.set(plantedX,destination.y-GOLGOTHA_CROSS_BOTTOM*plantedScale,plantedZ)
   planted.root.rotation.y=destination.heading+.09
   scene.add(planted.root)
+
+  // A restrained holy rim light behind the planted cross, so the summit is
+  // the visual anchor of the dark hillside.
+  const haloCanvas=document.createElement('canvas')
+  haloCanvas.width=haloCanvas.height=128
+  const haloPaint=haloCanvas.getContext('2d')!
+  const haloGrad=haloPaint.createRadialGradient(64,64,2,64,64,62)
+  haloGrad.addColorStop(0,'rgba(255,240,212,.96)')
+  haloGrad.addColorStop(.26,'rgba(255,208,146,.46)')
+  haloGrad.addColorStop(.6,'rgba(255,162,98,.13)')
+  haloGrad.addColorStop(1,'rgba(255,140,80,0)')
+  haloPaint.fillStyle=haloGrad
+  haloPaint.fillRect(0,0,128,128)
+  const haloTexture=new CanvasTexture(haloCanvas)
+  haloTexture.colorSpace=SRGBColorSpace
+  const haloMaterial=new SpriteMaterial({map:haloTexture,transparent:true,depthWrite:false,blending:AdditiveBlending,fog:false,opacity:.44,color:'#ffe2b0'})
+  const halo=new Sprite(haloMaterial)
+  halo.name='golgotha-summit-halo'
+  halo.scale.set(9.4,9.4,1)
+  halo.position.set(plantedX+endX*1.5,destination.y+3.2,plantedZ+endZ*1.5)
+  scene.add(halo)
+  const coreHaloMaterial=haloMaterial.clone()
+  coreHaloMaterial.opacity=.5
+  const coreHalo=new Sprite(coreHaloMaterial)
+  coreHalo.name='golgotha-cross-rim'
+  coreHalo.scale.set(3.8,3.8,1)
+  coreHalo.position.set(plantedX,destination.y+2.7,plantedZ)
+  scene.add(coreHalo)
 
   const texture=shadowMap()
   const shadowMat=new MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,opacity:.86,fog:true})
@@ -243,6 +273,9 @@ export function createGolgothaRenderer(canvas:HTMLCanvasElement,character:BibleW
         scenery.centreLight(p.x,p.y,p.z)
         updateTimberShadow()
         scenery.animate(time,reducedMotion,view.position)
+        const pulse=reducedMotion?0:Math.sin(time*.7)*.05
+        haloMaterial.opacity=.42+pulse
+        coreHaloMaterial.opacity=.5+pulse*.6
         webgl.render(scene,view)
         dirty=false
         return !webgl.getContext().isContextLost()
@@ -252,6 +285,11 @@ export function createGolgothaRenderer(canvas:HTMLCanvasElement,character:BibleW
     dispose(){
       if(disposed)return
       disposed=true
+      halo.removeFromParent()
+      coreHalo.removeFromParent()
+      haloTexture.dispose()
+      haloMaterial.dispose()
+      coreHaloMaterial.dispose()
       carried.dispose()
       planted.dispose()
       avatar?.dispose()

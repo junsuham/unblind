@@ -105,6 +105,37 @@
 .legend span:nth-child(3)::before { width: 17px; height: 5px; background: #fffdf2; border-radius: 3px; box-shadow: 0 0 0 1px #bc986e; transform: rotate(-20deg); }
 .legend span:nth-child(4)::before { background: #899455; box-shadow: inset 2px 2px #bdc178, 0 0 0 1px #535836, 0 5px 0 -4px #694326; }
 .selection { justify-content: flex-start; margin-left: -11px; gap: 3px; }
+/* Golgotha experience entry — iOS 26 dark liquid glass capsule on the map sheet. */
+.golgotha {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 9px 13px 9px 10px;
+  border-radius: 20px;
+  text-decoration: none;
+  text-align: left;
+  color: #f5f5f7;
+  background: linear-gradient(165deg, rgba(58, 66, 100, .94) 0%, rgba(22, 27, 48, .96) 46%, rgba(8, 10, 20, .97) 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 16px 30px -16px rgba(0, 0, 0, .78);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform .16s ease;
+}
+.golgotha:active { transform: scale(.985); }
+.golgotha:focus-visible { outline: 2px solid #16483e; outline-offset: 2px; }
+.golgothaIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: #231a08; background: linear-gradient(180deg, #f9eac8 0%, #f2dfaa 48%, #e4c584 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 8px 16px -8px rgba(0, 0, 0, .7); }
+.golgothaIcon svg { width: 21px; height: 21px; }
+.golgothaCopy { display: grid; gap: 2px; min-width: 0; }
+.golgothaCopy strong { color: #f5f5f7; font-size: 15.5px; font-weight: 780; letter-spacing: -.025em; line-height: 1.2; }
+.golgothaCopy small { display: block; margin: 0; color: #aab3c8; font-size: 11px; font-weight: 520; line-height: 1.34; word-break: keep-all; }
+.golgothaGo { display: grid; place-items: center; color: #f2dfaa; }
+.golgothaGo svg { width: 18px; height: 18px; }
 .atlas .start { border-radius: 13px; color: #fff8e4; background: #234e43; width: 100%; display: flex; gap: 7px; min-height: 46px; font-weight: 700; font-size: 15px; }
 .atlas .start:active { background: #18392f; }
 .index { position: absolute; bottom: 0; left: 0; right: 0; padding-top: 5px; max-height: 75%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 18px 18px 0 0; }

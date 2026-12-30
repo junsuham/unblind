@@ -2,10 +2,11 @@ export type TrailSurface = 'paving' | 'limestone' | 'earth' | 'cedar'
 
 const size = 384
 const palettes = {
-  paving: ['#c4b2a3', '#e3d3bf', '#a7917e', '#d7b698'],
-  limestone: ['#dcc9ae', '#f2e5d2', '#b29d83', '#c6ac8d'],
-  earth: ['#b09b82', '#d1bb9d', '#78674f', '#bca383'],
-  cedar: ['#876746', '#b18a61', '#5f432e', '#947451'],
+  // Dusk of Matthew 27:45 — cool slate stone with only a faint ember warmth.
+  paving: ['#5d6278', '#7c8196', '#3f4358', '#6a6674'],
+  limestone: ['#63647a', '#84838f', '#44455a', '#696673'],
+  earth: ['#4b4457', '#665a63', '#312b3c', '#544b56'],
+  cedar: ['#43332b', '#5c4636', '#2a201d', '#4a3a30'],
 } as const
 // Avalanche both coordinates so neighbouring freckles don't line up diagonally.
 function rnd(x:number,y:number) {

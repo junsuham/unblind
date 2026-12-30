@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { bibleWorldCharacterHref, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import { JERUSALEM_SITES, type JerusalemSite } from '@/lib/jerusalem'
 import { planWorldWalk, worldDistance, WORLD_RUN_SPEED, WORLD_WALK_SPEED, type WorldPlayer, type WorldPoint } from '@/lib/unblindWorld'
 import { JerusalemTerrain } from './JerusalemTerrain'
@@ -16,7 +18,7 @@ const labels: Record<JerusalemSite['id'], [string, number, number, number]> = {
   upper: ['다락방', -11.7, 22.1, 15],
   siloam: ['실로암 못', 0, 31.8, 24],
 }
-type Action = 'close'|'plus'|'minus'|'locate'|'list'|'walk'|'back'
+type Action = 'close'|'plus'|'minus'|'locate'|'list'|'walk'|'back'|'cross'|'arrow'
 const icons: Record<Action,string> = {
   close:'M6 6l12 12M18 6 6 18',
   plus:'M5 12h14M12 5v14',
@@ -25,6 +27,8 @@ const icons: Record<Action,string> = {
   list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
   walk:'M15 4a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 1 1 3.5 0M5 12l1-3 6-2 4 5 4 1M12 7l-1 7 4 3 1 5M10 16l-4 6',
   back:'M14 5l-7 7 7 7',
+  cross:'M12 3v18M6 9h12',
+  arrow:'M5 12h14m-6-6 6 6-6 6',
 }
 function Icon({name}:{name:Action}) {
   return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]}/></svg>
@@ -59,8 +63,9 @@ function Landmarks({ selected, player, onPick }: { selected?: JerusalemSite; pla
         if (e.key==='Enter'||e.key===' ') {e.preventDefault(); onPick(site)}
       }:undefined}>
       <rect fill="transparent" x={x-5.65} y={artY-5.1} width="11.3" height="10.3" pointerEvents="all"/>
-      <rect className={styles.marker} x={x-width/2} y={y-3} rx="1.23" width={width} height="5.05" fill={active?'#16483e':'transparent'}/>
-      <text textAnchor="middle" x={x} y={y+.55} fill={active?'#fff5d7':'#362419'} fontSize="3.04" fontWeight="800" letterSpacing="-.08"
+      <rect className={styles.marker} x={x-width/2} y={y-3} rx="1.23" width={width} height="5.05" fill={active?(site.id==='golgotha'?'#141a2c':'#16483e'):'transparent'}/>
+      {site.id==='golgotha' && <g transform={`translate(${x-width/2-2.9} ${y})`} stroke={active?'#f2dfaa':'#8a3d22'} strokeWidth=".66" strokeLinecap="round" pointerEvents="none"><path d="M0 -2.05V2.05M-1.3 -.72H1.3"/></g>}
+      <text textAnchor="middle" x={x} y={y+.55} fill={active?(site.id==='golgotha'?'#f2dfaa':'#fff5d7'):'#362419'} fontSize="3.04" fontWeight="800" letterSpacing="-.08"
         stroke={active?'none':'#fff2d1'} strokeWidth=".96" strokeLinejoin="round" paintOrder="stroke">{name}</text>
       <rect data-label-hit="" x={x-width/2} y={y-3.6} width={width} height="6.8" fill="transparent" pointerEvents="all"/>
     </g>
@@ -78,8 +83,8 @@ function frame(center:WorldPoint, amount:number) {
   const w = 41.5*(1-1/scale), h = 46*(1-1/scale)
   return {scale,x:bound(center.x,home.x-w,home.x+w),z:bound(center.z,home.z-h,home.z+h)}
 }
-type Props = { player:WorldPlayer; running:boolean; destination?:JerusalemSite; onClose:()=>void; onNavigate:(place:JerusalemSite)=>void }
-export function JerusalemMap({player,running,destination,onClose,onNavigate}:Props) {
+type Props = { player:WorldPlayer; running:boolean; destination?:JerusalemSite; character:BibleWorldCharacter; onClose:()=>void; onNavigate:(place:JerusalemSite)=>void }
+export function JerusalemMap({player,running,destination,character,onClose,onNavigate}:Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [selected,select] = useState(destination)
   const [indexOpen,setIndexOpen] = useState(false)
@@ -161,8 +166,13 @@ export function JerusalemMap({player,running,destination,onClose,onNavigate}:Pro
           <button type="button" aria-label="경로 미리보기 닫기" onClick={()=>select(undefined)}><Icon name="back"/></button>
           <div><strong>{selected.name}</strong><small>{selected.ref}{'conjecture' in selected?' · 추정 위치':''}</small></div>
         </div>
+        {selected.id==='golgotha' && <Link className={styles.golgotha} data-golgotha-experience href={bibleWorldCharacterHref(character,'golgotha')} prefetch={false} scroll={false}>
+          <span className={styles.golgothaIcon}><Icon name="cross"/></span>
+          <span className={styles.golgothaCopy}><strong>골고다 체험 시작</strong><small>십자가를 지고 언덕까지 걷는 묵상 길</small></span>
+          <span className={styles.golgothaGo}><Icon name="arrow"/></span>
+        </Link>}
         <button type="button" className={styles.start} data-start-walk={selected.id} disabled={!here&&!route.length} onClick={()=>onNavigate(selected)}>
-          <Icon name="walk"/>{here?'주변 보기':!route.length?'길을 찾을 수 없어요':(running?'달려가기':'걸어가기')+' · 약 '+seconds+'초'}
+          <Icon name="walk"/>{here?(selected.id==='golgotha'?'주변 둘러보기':'주변 보기'):!route.length?'길을 찾을 수 없어요':(running?'달려가기':'걸어가기')+' · 약 '+seconds+'초'}
         </button>
       </> : <div className={styles.legend}>
         <strong>어디로 갈까요?</strong>
