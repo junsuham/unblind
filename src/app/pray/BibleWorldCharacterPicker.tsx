@@ -23,7 +23,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
           <img src="/brand/bible-world-emblem-v1.svg" width="80" height="80" alt="" draggable={false} fetchPriority="high" data-picker-emblem />
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
-          {!isGuest && <BibleWorldPresencePill />}
+          <BibleWorldPresencePill />
         </header>
         <nav className={styles.cards} aria-label="바이블 월드 캐릭터">
           {BIBLE_WORLD_CHARACTERS.map(({ id, name, portrait }) => <Link key={id} className={styles.card}

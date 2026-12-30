@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '../src/app/api/bible-world/presence-count/route'
 import { BibleWorldPresenceTabBadge } from '../src/app/components/BibleWorldPresence'
-import { BibleWorldPresencePillView } from '../src/app/pray/BibleWorldPresencePill'
+import { BibleWorldPresencePillView, BibleWorldPresenceHudBadgeView } from '../src/app/pray/BibleWorldPresencePill'
 import { BibleWorldCharacterPicker } from '../src/app/pray/BibleWorldCharacterPicker'
 import {
   BIBLE_WORLD_PRESENCE_BADGE_CAP,
@@ -15,6 +15,8 @@ import {
   EMPTY_BIBLE_WORLD_PRESENCE,
   bibleWorldPresenceAriaLabel,
   bibleWorldPresenceBadgeText,
+  bibleWorldPresenceHudAriaLabel,
+  bibleWorldPresenceHudText,
   bibleWorldPresencePillText,
   createBibleWorldPresenceController,
   fetchBibleWorldPresenceCount,
@@ -117,15 +119,33 @@ describe('Bible World presence count API', () => {
     expect(BIBLE_WORLD_PRESENCE_CACHE_CONTROL).toBe('private, max-age=15')
   })
 
-  it('denies guests and non-eligible accounts before touching the presence table', async () => {
+  it('serves signed-out guests the same three integers and never checks sign-in', async () => {
     getUser.mockResolvedValueOnce(null)
+    mockCounts({ count: 4, error: null }, { count: 2, error: null })
     const response = await send()
-    expect(response.status).toBe(401)
-    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe(BIBLE_WORLD_PRESENCE_CACHE_CONTROL)
     const body = await response.json()
-    expect(body).toEqual({ error: '승인된 계정으로 로그인해주세요.' })
-    expect(body).not.toHaveProperty('total')
-    expect(from).not.toHaveBeenCalled()
+    expect(body).toEqual({ total: 6, chapel: 4, village: 2 })
+    expect(Object.keys(body).sort()).toEqual(['chapel', 'total', 'village'])
+    expect(JSON.stringify(body)).toBe('{"total":6,"chapel":4,"village":2}')
+    // No auth lookup, and no identifier field can leak to an anonymous caller.
+    expect(getUser).not.toHaveBeenCalled()
+    const route = read('../src/app/api/bible-world/presence-count/route.ts')
+    expect(route).not.toContain('getCommunityRequestUser')
+    expect(route).not.toContain('401')
+    expect(route).not.toContain("select('*')")
+    expect(route).toContain("select('user_id', { count: 'exact', head: true })")
+  })
+
+  it('falls back to zero numbers (never an error body) for guests when the DB fails', async () => {
+    getUser.mockResolvedValueOnce(null)
+    from.mockReset()
+    from.mockImplementationOnce(() => { throw new Error('network down') })
+    const response = await send()
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await response.json()).toEqual(EMPTY_BIBLE_WORLD_PRESENCE)
   })
 
   it('falls back to zero (hidden badges) on database errors, null counts and thrown failures', async () => {
@@ -193,12 +213,17 @@ describe('Bible World presence validation and formatting', () => {
     expect(bibleWorldPresenceBadgeText(120)).toBe('9+')
   })
 
-  it('names only the rooms that have people and stays hidden when the world is empty', () => {
-    expect(bibleWorldPresencePillText({ chapel: 0, village: 0 })).toBeNull()
+  it('names only the rooms that have people and still answers cold at zero', () => {
+    expect(bibleWorldPresencePillText({ chapel: 0, village: 0 })).toBe('지금 0명 함께 있어요')
     expect(bibleWorldPresencePillText({ chapel: 2, village: 1 })).toBe('지금 예배당 2명 · 마을 1명 함께 있어요')
     expect(bibleWorldPresencePillText({ chapel: 2, village: 0 })).toBe('지금 예배당 2명 함께 있어요')
     expect(bibleWorldPresencePillText({ chapel: 0, village: 3 })).toBe('지금 마을 3명 함께 있어요')
-    expect(bibleWorldPresencePillText({ chapel: -1, village: 0 })).toBeNull()
+    expect(bibleWorldPresencePillText({ chapel: -1, village: 0 })).toBe('지금 0명 함께 있어요')
+    expect(bibleWorldPresenceHudText(0)).toBe('지금 0명')
+    expect(bibleWorldPresenceHudText(3)).toBe('지금 3명')
+    expect(bibleWorldPresenceHudText(Number.NaN)).toBe('지금 0명')
+    expect(bibleWorldPresenceHudAriaLabel(0)).toBe('지금 0명 접속 중')
+    expect(bibleWorldPresenceHudAriaLabel(12)).toBe('지금 12명 접속 중')
   })
 
   it('describes the count for assistive tech only when someone is connected', () => {
@@ -358,14 +383,19 @@ describe('Bible World presence badge UI', () => {
     expect(many).not.toContain('>12<')
   })
 
-  it('renders no picker pill at zero and the calm room line at 1+', () => {
-    expect(renderToStaticMarkup(createElement(BibleWorldPresencePillView, { count: EMPTY_BIBLE_WORLD_PRESENCE }))).toBe('')
+  it('renders the picker pill at zero too and the calm room line at 1+', () => {
+    const empty = renderToStaticMarkup(createElement(BibleWorldPresencePillView, { count: EMPTY_BIBLE_WORLD_PRESENCE }))
+    expect(empty).toContain('data-bible-world-presence-pill')
+    expect(empty).toContain('data-total="0"')
+    expect(empty).toContain('data-empty=""')
+    expect(empty).toContain('지금 0명 함께 있어요')
 
     const pill = renderToStaticMarkup(createElement(BibleWorldPresencePillView, {
       count: { total: 3, chapel: 2, village: 1 },
     }))
     expect(pill).toContain('data-bible-world-presence-pill')
     expect(pill).toContain('data-total="3"')
+    expect(pill).not.toContain('data-empty')
     expect(pill).toContain('지금 예배당 2명 · 마을 1명 함께 있어요')
 
     const villageOnly = renderToStaticMarkup(createElement(BibleWorldPresencePillView, {
@@ -375,11 +405,60 @@ describe('Bible World presence badge UI', () => {
     expect(villageOnly).not.toContain('예배당 0명')
   })
 
-  it('keeps the server-rendered picker free of the pill until a live count arrives', () => {
+  it('renders the compact 3D HUD badge at zero and at 1+ with a screen-reader label', () => {
+    const empty = renderToStaticMarkup(createElement(BibleWorldPresenceHudBadgeView, { count: EMPTY_BIBLE_WORLD_PRESENCE }))
+    expect(empty).toContain('data-bible-world-presence-hud')
+    expect(empty).toContain('data-total="0"')
+    expect(empty).toContain('data-empty=""')
+    expect(empty).toContain('지금 0명')
+    expect(empty).toContain('지금 0명 접속 중')
+
+    const three = renderToStaticMarkup(createElement(BibleWorldPresenceHudBadgeView, {
+      count: { total: 3, chapel: 2, village: 1 },
+    }))
+    expect(three).toContain('data-total="3"')
+    expect(three).not.toContain('data-empty')
+    expect(three).toContain('지금 3명')
+    expect(three).toContain('지금 3명 접속 중')
+  })
+
+  it('shows the presence pill in the server-rendered picker for guests and members alike', () => {
     const html = renderToStaticMarkup(createElement(BibleWorldCharacterPicker))
     expect(html).toContain('캐릭터 선택')
-    expect(html).not.toContain('data-bible-world-presence-pill')
-    expect(html).not.toContain('함께 있어요')
+    expect(html).toContain('data-bible-world-presence-pill')
+    expect(html).toContain('지금 0명 함께 있어요')
+
+    const guestHtml = renderToStaticMarkup(createElement(BibleWorldCharacterPicker, { isGuest: true }))
+    expect(guestHtml).toContain('data-bible-world-presence-pill')
+    expect(guestHtml).toContain('지금 0명 함께 있어요')
+  })
+
+  it('places the live HUD badge inside all three 3D screens without blocking drag', () => {
+    const world = read('../src/app/pray/UnblindWorld.tsx')
+    expect(world).toContain("import { BibleWorldPresenceHudBadge } from './BibleWorldPresencePill'")
+    expect(world).toContain('<BibleWorldPresenceHudBadge />')
+    expect(world).toContain('<div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>')
+    const worldCss = read('../src/app/pray/UnblindWorld.module.css')
+    expect(worldCss).toMatch(/\.presenceDock\s*\{[^}]*pointer-events:\s*none;/)
+    expect(worldCss).toMatch(/\.status:not\(\[hidden\]\)\s*\{\s*display:\s*flex;\s*justify-content:\s*center;\s*\}/)
+
+    const scene = read('../src/app/pray/PrayerRoomScene.tsx')
+    expect(scene).toContain("import { BibleWorldPresenceHudBadge } from './BibleWorldPresencePill'")
+    expect(scene).toContain('{!localReview && <div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>}')
+    const sceneCss = read('../src/app/pray/PrayerRoomScene.module.css')
+    expect(sceneCss).toMatch(/\.presenceDock\s*\{[\s\S]*?pointer-events:\s*none;/)
+
+    const trail = read('../src/app/pray/golgotha/GolgothaJourney.tsx')
+    expect(trail).toContain("import { BibleWorldPresenceHudBadge } from '../BibleWorldPresencePill'")
+    expect(trail).toContain('<BibleWorldPresenceHudBadge />')
+    const trailCss = read('../src/app/pray/golgotha/GolgothaJourney.module.css')
+    expect(trailCss).toMatch(/\.presence\s*\{[^}]*margin-left:\s*auto;/)
+
+    const pillCss = read('../src/app/pray/BibleWorldPresencePill.module.css')
+    const hudBadge = pillCss.match(/\.hudBadge\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+    expect(hudBadge).toContain('pointer-events: none;')
+    expect(hudBadge).toContain('white-space: nowrap;')
+    expect(pillCss).toContain('.hudBadge[data-empty] .dot')
   })
 
   it('wires the badge into the bottom tab bar and the pill into the picker', () => {
@@ -397,6 +476,7 @@ describe('Bible World presence badge UI', () => {
     const picker = read('../src/app/pray/BibleWorldCharacterPicker.tsx')
     expect(picker).toContain("import { BibleWorldPresencePill } from './BibleWorldPresencePill'")
     expect(picker).toContain('<BibleWorldPresencePill />')
+    expect(picker).not.toContain('{!isGuest && <BibleWorldPresencePill />}')
 
     const hook = read('../src/app/components/useBibleWorldPresence.ts')
     expect(hook).toContain("'use client'")

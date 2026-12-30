@@ -8,6 +8,7 @@ import { atTempleCourt, createWorldPlayer, isWorldWalkable, planWorldWalk, stepW
 import { TOMB_VIEW, closestJerusalemSite, type JerusalemSite } from '@/lib/jerusalem'
 import { IDLE_WORLD_JOYSTICK } from '@/lib/worldJoystick'
 import { BibleWorldEntry } from './BibleWorldEntry'
+import { BibleWorldPresenceHudBadge } from './BibleWorldPresencePill'
 import { BibleWorldScrollSheet } from './BibleWorldScrollSheet'
 import { EpisodeJournal } from './EpisodeJournal'
 import { INITIAL_WORLD_PREFERENCES, type WorldPreferencesValue } from './WorldPreferences'
@@ -518,6 +519,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
             <button className={styles.control} type="button" aria-label="달리기" aria-pressed={running} title="달리기" onClick={() => { sprint.current = !sprint.current; setRunning(sprint.current) }}><Icon name="run" /></button>
           </div>
         </footer>}
+        {!opening && mode !== 'loading' && <div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>}
         {!opening && mode !== 'loading' && <div className={styles.chatDock}><VillageChat character={character} viewer={viewer} /></div>}
       </div>
       {mode === '2d' && <div className={styles.graphicsNotice}><span role="status">3D를 불러오지 못해 지도를 표시합니다.</span><button type="button" onClick={() => { setMode('loading'); setRenderGeneration(current => current + 1) }}>3D 다시 시도</button></div>}

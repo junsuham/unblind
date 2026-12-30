@@ -182,7 +182,7 @@ describe('바이블 월드 3개 입장 페이지 — 게스트 허용, 나머지
 })
 
 describe('게스트 UI — 401 API 없이 자연스럽게 로그인으로 안내', () => {
-  it('picker shows a guest back link to /bible-world, skips the presence pill and offers one small login link', () => {
+  it('picker shows a guest back link to /bible-world, the live presence pill and one small login link', () => {
     const guest = renderToStaticMarkup(createElement(BibleWorldCharacterPicker, { isGuest: true }))
     expect(guest).toContain('data-world-guest')
     expect(guest).toContain('href="/bible-world"')
@@ -190,16 +190,20 @@ describe('게스트 UI — 401 API 없이 자연스럽게 로그인으로 안내
     expect(guest).toContain('href="/login?next=/pray"')
     expect(guest).toContain('캐릭터 선택')
     expect(guest).not.toContain('aria-label="홈으로 돌아가기"')
-    expect(guest).not.toContain('함께 있어요')
+    // 2026-12-30 policy: guests see the same numbers-only presence pill (0 included).
+    expect(guest).toContain('data-bible-world-presence-pill')
+    expect(guest).toContain('지금 0명 함께 있어요')
 
     const member = renderToStaticMarkup(createElement(BibleWorldCharacterPicker))
     expect(member).toContain('aria-label="홈으로 돌아가기"')
     expect(member).toContain('href="/"')
     expect(member).not.toContain('href="/login?next=/pray"')
     expect(member).not.toContain('data-world-guest')
+    expect(member).toContain('data-bible-world-presence-pill')
 
     const picker = read('../src/app/pray/BibleWorldCharacterPicker.tsx')
-    expect(picker).toContain('{!isGuest && <BibleWorldPresencePill />}')
+    expect(picker).toContain('<BibleWorldPresencePill />')
+    expect(picker).not.toContain('{!isGuest && <BibleWorldPresencePill />}')
   })
 
   it('renders a collapsed quiet-seat bar and a guest login prompt when expanded, with no composer', () => {
@@ -298,15 +302,22 @@ describe('보호 API는 비로그인 게스트에게 여전히 401을 반환한�
     adminFrom.mockReset()
   })
 
-  it('presence-count, synagogue-offerings, episode and prayer-room/live all reject guests before any DB work', async () => {
+  it('lets a guest read presence-count as numbers only, without checking sign-in', async () => {
     const presence = await import('../src/app/api/bible-world/presence-count/route')
+    const presenceResponse = await presence.GET(new Request('https://app.example/api/bible-world/presence-count'))
+    expect(presenceResponse.status).toBe(200)
+    expect(requireUser).not.toHaveBeenCalled()
+    const body = await presenceResponse.json()
+    expect(Object.keys(body).sort()).toEqual(['chapel', 'total', 'village'])
+    expect(Object.values(body).every((value) => Number.isSafeInteger(value))).toBe(true)
+    expect(body).toEqual({ total: 0, chapel: 0, village: 0 })
+  })
+
+  it('synagogue-offerings, episode and prayer-room live/safety all reject guests before any DB work', async () => {
     const offerings = await import('../src/app/api/bible-world/synagogue-offerings/route')
     const episode = await import('../src/app/api/bible-world/episode/route')
     const live = await import('../src/app/api/prayer-room/live/route')
     const safety = await import('../src/app/api/prayer-room/safety/route')
-
-    const presenceResponse = await presence.GET(new Request('https://app.example/api/bible-world/presence-count'))
-    expect(presenceResponse.status).toBe(401)
 
     const offeringsResponse = await offerings.GET(new Request('https://app.example/api/bible-world/synagogue-offerings'))
     expect(offeringsResponse.status).toBe(401)

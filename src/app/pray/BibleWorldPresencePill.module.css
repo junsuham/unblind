@@ -17,6 +17,9 @@
   letter-spacing: -0.01em;
 }
 
+.pill[data-empty] { color: #ecd9b8d9; opacity: .86; }
+.pill[data-empty] .dot { background: radial-gradient(circle at 35% 30%, #d8ccb6 0%, #a99578 55%, #7f6c54 100%); animation: none; }
+
 .dot {
   flex: none;
   width: 7px;
@@ -25,6 +28,31 @@
   background: radial-gradient(circle at 35% 30%, #b8f5dd 0%, #47d3a4 55%, #1f9c76 100%);
   animation: pillPulse 2.4s ease-out infinite;
 }
+
+/* Compact in-world HUD badge (Jerusalem · chapel · Golgotha): "● 지금 3명". */
+.hudBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px 5px 9px;
+  border: 1px solid #e8be8547;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #483628de, #261d16d6);
+  box-shadow: inset 0 1px #fff1cd24, 0 6px 16px #120a0652;
+  color: #f7e6c4;
+  font-size: 12px;
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.hudBadge[data-empty] { color: #e7d2afcc; opacity: .84; }
+.hudBadge[data-empty] .dot { background: radial-gradient(circle at 35% 30%, #d8ccb6 0%, #a99578 55%, #7f6c54 100%); animation: none; }
 
 @keyframes pillPulse {
   0% { box-shadow: 0 0 0 0 rgba(255, 216, 138, 0.62); }

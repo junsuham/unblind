@@ -366,7 +366,9 @@ describe('/bible-world public share page', () => {
     expect(html).not.toContain('링크 복사')
     expect(html).not.toContain('공유하기')
     expect(html).not.toContain('공유 페이지')
-    expect(html).not.toContain('함께 있어요')
+    // The live presence pill (2026-12-30: shown to guests too, 0 included) stays.
+    expect(html).toContain('data-bible-world-presence-pill')
+    expect(html).toContain('지금 0명 함께 있어요')
 
     const css = read('../src/app/pray/BibleWorldCharacterPicker.module.css')
     expect(css).toContain('object-fit: cover')
