@@ -26,6 +26,7 @@
 .header h1 { margin: 0; font-size: clamp(15px, 4.4vw, 18px); line-height: 1.15; font-weight: 800; letter-spacing: -.035em; color: #fbefd6; }
 .heading { display: grid; align-content: center; gap: 3px; box-sizing: border-box; min-height: 46px; padding: 6px 13px; border: 1px solid #ead8b45c; border-radius: 13px; background: #332b22ed; box-shadow: 0 4px 14px #35251135; }
 .heading > span { display: block; color: #f6dcba; font-size: 10.5px; letter-spacing: .045em; line-height: 1; font-weight: 700; }
+.presence { margin-left: auto; flex: none; pointer-events: none; }
 .exit, .primary { min-height: 46px; display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 1px solid #e8c98e74; border-radius: 11px; font-family: inherit; font-size: 14px; font-weight: 760; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .exit { box-sizing: border-box; width: 46px; pointer-events: auto; color: #fbefd6; background: #332b22ed; box-shadow: 0 4px 14px #35251155, inset 0 1px #fff6de30; border-radius: 14px; }
 .exit svg { width: 23px; flex-shrink: 0; }

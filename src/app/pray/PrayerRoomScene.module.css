@@ -107,6 +107,16 @@
   flex: none;
   pointer-events: none;
 }
+/* Live head-count pill sits just under the top-left HUD, clear of the title
+   and action buttons on a 390 px screen and never blocking world dragging. */
+.presenceDock {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top, 0px) + 70px);
+  left: max(14px, env(safe-area-inset-left, 0px));
+  max-width: calc(100% - 28px);
+  pointer-events: none;
+}
 .offeringButton {
   display: inline-flex;
   align-items: center;

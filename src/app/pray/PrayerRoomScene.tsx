@@ -10,6 +10,7 @@ import {
 } from '@/lib/prayerChapel'
 import { latestPrayerRoomBubbles, type PrayerRoomMessage } from '@/lib/prayerRoomLive'
 import { defaultChapelView, PrayerChapelStage, type ChapelRenderMode } from './PrayerChapelStage'
+import { BibleWorldPresenceHudBadge } from './BibleWorldPresencePill'
 import { BibleWorldScrollSheet } from './BibleWorldScrollSheet'
 import { SynagogueOfferingSheet } from './SynagogueOfferingSheet'
 import { useSynagogueOfferings } from './useSynagogueOfferings'
@@ -313,6 +314,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
             onClick={() => { keys.current.clear(); stick.current = { x: 0, z: 0 }; setScrollOpen(true) }}><ChapelIcon name="scroll" /></button>}
         </div>
       </header>
+      {!localReview && <div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>}
       <div className={worldStyles.bottom}>
         {rendererMode === '3d' && <div className={`${styles.controls} ${worldStyles.controls}`} role="group" aria-label="회당 조작">
           <WorldJoystick controlsId="chapel-stage" onChange={(input) => { stick.current = input }} />

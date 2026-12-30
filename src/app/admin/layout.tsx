@@ -17,7 +17,7 @@ export default function AdminLayout({
   return (
     <div className="admin-ios-root min-h-screen">
       <header className="admin-ios-topbar sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-[54px] max-w-[520px] items-center justify-between gap-3 px-4">
+        <div className="admin-ios-topbar-inner mx-auto flex min-h-[54px] max-w-[520px] items-center justify-between gap-3 px-4">
           <Link
             href="/admin"
             aria-label="관리자 센터 홈으로 이동"

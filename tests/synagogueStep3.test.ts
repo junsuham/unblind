@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   EMPTY_SYNAGOGUE_OFFERINGS,
   SYNAGOGUE_DECOR_LAMP_SLOTS,
@@ -318,6 +318,15 @@ describe('Step 3 회당 좌석·충돌 호환성 (prayerChapel.ts)', () => {
 
 describe('Step 3 API 라우트 — /api/bible-world/synagogue-offerings', () => {
   let mod: typeof import('@/app/api/bible-world/synagogue-offerings/route')
+  // The fixtures are pinned to 2026-12-29 (iso()); pin the clock for Date only so the
+  // 24 h expiry they describe never turns into a time bomb after that day passes.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-29T12:00:00.000Z'))
+  })
+  afterAll(() => {
+    vi.useRealTimers()
+  })
   const base = 'https://world.test'
   const url = base + SYNAGOGUE_OFFERING_ENDPOINT
   const viewer = worldViewer('member-a')

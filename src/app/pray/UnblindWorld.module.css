@@ -79,6 +79,9 @@
   pointer-events: none;
 }
 .status:not([hidden]) { display: flex; justify-content: center; }
+/* Live head-count pill sits above the chat dock — clear of the top HUD, the
+   first-visit guide tip and the centred site buttons on every screen size. */
+.presenceDock { display: flex; justify-content: center; max-width: 100%; pointer-events: none; }
 .hint { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--world-rim); border-radius: 10px; background: var(--world-glass); color: var(--world-ink); font-size: 12px; font-weight: 650; }
 .hint svg { width: 17px; height: 17px; color: var(--world-accent); }
 .graphicsNotice { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 78px); left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); width: fit-content; max-width: calc(100% - 28px); display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 8px 4px 11px; font-size: 12px; color: var(--world-ink); background: var(--world-glass); border: 1px solid var(--world-rim); border-radius: 10px; }

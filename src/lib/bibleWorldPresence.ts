@@ -10,7 +10,12 @@
  * last 15 seconds.
  *
  * Nothing here (or in the API route) ever handles a nickname, position, visit
- * or chat body: only three non-negative integers leave the server.
+ * or chat body: only three non-negative integers leave the server, and since
+ * 2026-12-30 those three numbers are public — guests read the same head-count
+ * with no sign-in, while every other prayer-room API still rejects guests.
+ *
+ * Only signed-in members who are inside the v3 world have a presence row, so a
+ * guest sees the member head-count (possibly 0) rather than other guests.
  */
 
 export const BIBLE_WORLD_PRESENCE_ENDPOINT = '/api/bible-world/presence-count'
@@ -79,15 +84,25 @@ export function bibleWorldPresenceAriaLabel(total: number): string | null {
 /**
  * Calm one-line pill for the character picker:
  * "지금 예배당 2명 · 마을 1명 함께 있어요" (only the rooms with people are named).
- * Returns null at 0 so the pill never shows "0명".
+ * At 0 it still answers so a visitor can tell the badge is live: "지금 0명 함께 있어요".
  */
-export function bibleWorldPresencePillText(count: Pick<BibleWorldPresenceCount, 'chapel' | 'village'>): string | null {
+export function bibleWorldPresencePillText(count: Pick<BibleWorldPresenceCount, 'chapel' | 'village'>): string {
   const chapel = integerOrZero(count.chapel)
   const village = integerOrZero(count.village)
   const rooms: string[] = []
   if (chapel > 0) rooms.push(`예배당 ${chapel}명`)
   if (village > 0) rooms.push(`마을 ${village}명`)
-  return rooms.length ? `지금 ${rooms.join(' · ')} 함께 있어요` : null
+  return rooms.length ? `지금 ${rooms.join(' · ')} 함께 있어요` : '지금 0명 함께 있어요'
+}
+
+/** Compact in-world HUD badge text: "지금 3명" (also "지금 0명" so it never vanishes). */
+export function bibleWorldPresenceHudText(total: unknown): string {
+  return `지금 ${integerOrZero(total)}명`
+}
+
+/** Assistive label for the compact in-world HUD badge. */
+export function bibleWorldPresenceHudAriaLabel(total: unknown): string {
+  return `지금 ${integerOrZero(total)}명 접속 중`
 }
 
 export type BibleWorldPresenceControllerOptions = {

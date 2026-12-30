@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { BIBLE_WORLD_LOAD_LIMIT_MS, BIBLE_WORLD_NAME, bibleWorldCharacterHref, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import { GOLGOTHA_LATERAL_LIMIT, GOLGOTHA_PATH, GOLGOTHA_STOPS, sampleGolgothaPath, stepGolgothaTrail } from '@/lib/golgothaTrail'
+import { BibleWorldPresenceHudBadge } from '../BibleWorldPresencePill'
 import type { createGolgothaRenderer } from './GolgothaRenderer'
 import styles from './GolgothaJourney.module.css'
 
@@ -231,6 +232,7 @@ export function GolgothaJourney({ character }: { character: BibleWorldCharacter 
     <header className={styles.header}>
       <Link className={styles.exit} href={returnHref} prefetch={false} scroll={false} replace aria-label="마을로 나가기"><Icon name="back" /></Link>
       <div className={styles.heading}><span>{BIBLE_WORLD_NAME}</span><h1>골고다</h1></div>
+      <div className={styles.presence}><BibleWorldPresenceHudBadge /></div>
     </header>
     {mode === 'loading' && <p className={styles.loading} role="status">3D 길을 준비하는 중</p>}
     {mode === 'map' && <div className={styles.graphicsNotice}><span role="status">3D를 불러오지 못해 지도를 표시합니다.</span><button type="button" onClick={() => { setMode('loading'); setRenderGeneration(current => current + 1) }}>3D 다시 시도</button></div>}

@@ -366,7 +366,9 @@ describe('/bible-world public share page', () => {
     expect(html).not.toContain('링크 복사')
     expect(html).not.toContain('공유하기')
     expect(html).not.toContain('공유 페이지')
-    expect(html).not.toContain('함께 있어요')
+    // The live presence pill (2026-12-30: shown to guests too, 0 included) stays.
+    expect(html).toContain('data-bible-world-presence-pill')
+    expect(html).toContain('지금 0명 함께 있어요')
 
     const css = read('../src/app/pray/BibleWorldCharacterPicker.module.css')
     expect(css).toContain('object-fit: cover')
@@ -374,5 +376,84 @@ describe('/bible-world public share page', () => {
     expect(css).toContain('backdrop-filter: blur(10px)')
     expect(css).toContain('.scrim')
     expect(css).toContain('overflow-x: hidden')
+  })
+})
+
+describe('바이블 월드 이미지 드래그·길게 누르기·선택 방지', () => {
+  const renderedImages = (html: string) => html.match(/<img\b[^>]*>/g) ?? []
+
+  it('marks every rendered image on /bible-world and the /pray picker as non-draggable', () => {
+    const pages = [
+      renderToStaticMarkup(createElement(BibleWorldSharePage)),
+      renderToStaticMarkup(createElement(BibleWorldCharacterPicker)),
+      renderToStaticMarkup(createElement(BibleWorldCharacterPicker, { isGuest: true })),
+    ]
+    for (const html of pages) {
+      const images = renderedImages(html)
+      expect(images.length).toBeGreaterThan(0)
+      for (const img of images) {
+        expect(img, img).toContain('draggable="false"')
+      }
+    }
+
+    const pickerHtml = pages[1]
+    // The card link still wraps the portrait; pointer-events:none on the image leaves the link tappable.
+    expect(pickerHtml).toMatch(
+      /<a[^>]*href="\/pray\?character=paul"[^>]*>[\s\S]*?<img[^>]*draggable="false"[^>]*data-character-portrait="paul"/,
+    )
+    expect(pickerHtml).toMatch(
+      /<a[^>]*href="\/pray\?character=mary"[^>]*>[\s\S]*?<img[^>]*draggable="false"[^>]*data-character-portrait="mary"/,
+    )
+    expect(pickerHtml).toContain('data-picker-emblem')
+    expect(pickerHtml).toContain('data-picker-background')
+  })
+
+  it('keeps draggable={false} on the entry splash, story card preview and journal art', () => {
+    expect(read('../src/app/pray/BibleWorldEntry.tsx')).toMatch(/<img[^>]*draggable=\{false\}/)
+    expect(read('../src/app/pray/BibleWorldScrollSheet.tsx')).toMatch(/<img[^>]*draggable=\{false\}/)
+    expect(read('../src/app/pray/JournalArt.tsx')).toMatch(/<Image[^>]*draggable=\{false\}/)
+  })
+
+  it('guards every app image globally with select/drag/callout locks', () => {
+    const globals = read('../src/app/globals.css')
+    // Unlayered element rule, so it also beats Tailwind preflight in both themes.
+    const imgRule = globals.match(/\nimg\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(imgRule).toContain('-webkit-user-drag: none')
+    expect(imgRule).toContain('user-select: none')
+    expect(imgRule).toContain('-webkit-user-select: none')
+    expect(imgRule).toContain('-webkit-touch-callout: none')
+    const utility = globals.match(/\.ub-no-drag-media\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(utility).toContain('-webkit-user-drag: none')
+    expect(utility).toContain('-webkit-touch-callout: none')
+    // The QR code is inline SVG and upload previews stay plain <img>; neither relies on dragging.
+    expect(read('../src/app/install/InstallQrCode.tsx')).toContain('<svg')
+  })
+
+  it('locks the /bible-world hero, wordmark and picker artwork while keeping links tappable', () => {
+    const shareCss = read('../src/app/bible-world/bible-world.module.css')
+    expect(shareCss.match(/\.page\s*\{[^}]*\}/)?.[0] ?? '').toContain('user-select: none')
+    expect(shareCss.match(/\.backdrop\s*\{[^}]*\}/)?.[0] ?? '').toContain('pointer-events: none')
+    const backdropImg = shareCss.match(/\.backdrop img\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(backdropImg).toContain('pointer-events: none')
+    expect(backdropImg).toContain('-webkit-user-drag: none')
+    expect(backdropImg).toContain('-webkit-touch-callout: none')
+    const brandLogo = shareCss.match(/\.brandLogo\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(brandLogo).toContain('pointer-events: none')
+    expect(brandLogo).toContain('-webkit-user-drag: none')
+    expect(brandLogo).toContain('user-select: none')
+
+    const pickerCss = read('../src/app/pray/BibleWorldCharacterPicker.module.css')
+    expect(pickerCss.match(/\.picker\s*\{[^}]*\}/)?.[0] ?? '').toContain('user-select: none')
+    expect(pickerCss.match(/\.backdrop\s*\{[^}]*\}/)?.[0] ?? '').toContain('pointer-events: none')
+    const pickerBackdropImg = pickerCss.match(/\.backdrop img\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(pickerBackdropImg).toContain('pointer-events: none')
+    expect(pickerBackdropImg).toContain('-webkit-user-drag: none')
+    const headerImg = pickerCss.match(/\.header img\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(headerImg).toContain('pointer-events: none')
+    expect(headerImg).toContain('-webkit-touch-callout: none')
+    const portraitImg = pickerCss.match(/\.portrait img\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(portraitImg).toContain('pointer-events: none')
+    expect(portraitImg).toContain('-webkit-user-drag: none')
+    expect(portraitImg).toContain('-webkit-touch-callout: none')
   })
 })

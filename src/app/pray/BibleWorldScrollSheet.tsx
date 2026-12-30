@@ -265,7 +265,7 @@ function ScrollSheetDialog({ space, onClose }: Omit<Props, 'open'>) {
           {card && (
             <div className={styles.preview}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.url} width={1080} height={1920} alt="오늘의 말씀과 7일 올리브유 등잔 스탬프가 담긴 9:16 스토리 카드 미리보기" />
+              <img src={card.url} width={1080} height={1920} alt="오늘의 말씀과 7일 올리브유 등잔 스탬프가 담긴 9:16 스토리 카드 미리보기" draggable={false} />
               <div className={styles.previewActions}>
                 <button type="button" className={styles.save} onClick={saveCard}>이미지 저장</button>
                 <button type="button" className={styles.share} onClick={() => void shareCard()}>인스타·앱에 공유</button>
