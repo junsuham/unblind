@@ -234,7 +234,7 @@ export function AddToHomeIllustration() {
       />
       {/* The installed app icon on the home screen */}
       <image
-        href="/icons/icon-192-v6.png"
+        href="/icons/icon-192-v8.png"
         x="12"
         y="32"
         width="22"

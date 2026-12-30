@@ -1,4 +1,4 @@
-const WORKER_VERSION = '79'
+const WORKER_VERSION = '80'
 const CACHE_NAME = `unblind-static-v${WORKER_VERSION}`
 const OUTBOX_DB = 'unblind-offline-outbox-v1'
 const OUTBOX_STORE = 'mutations'
@@ -10,11 +10,12 @@ const PRECACHE_URLS = [
   '/brand/unblind-monogram-flat-v7.png',
   '/brand/unblind-monogram-orange-v8.webp',
   '/brand/unblind-monogram-relief-v5.png',
-  '/brand/unblind-wordmark-relief-v5.png',
+  '/brand/unblind-wordmark-2027-light.svg',
   '/brand/unblind-slogan-relief-v5.png',
-  '/icons/icon-192-v6.png',
-  '/icons/icon-512-v6.png',
-  '/icons/apple-touch-icon-v6.png',
+  '/icons/icon-192-v8.png',
+  '/icons/icon-512-v8.png',
+  '/icons/apple-touch-icon-v8.png',
+  '/icons/favicon-32-v8.png',
   '/icons/emoji-3d/bell.png',
   '/icons/emoji-3d/chat.png',
   '/icons/emoji-3d/check.png',
@@ -198,8 +199,8 @@ self.addEventListener('push', (event) => {
     typeof payload.title === 'string' && payload.title ? payload.title : '언블라인드',
     {
       body: typeof payload.body === 'string' ? payload.body : '',
-      icon: '/icons/icon-192-v6.png',
-      badge: '/icons/icon-192-v6.png',
+      icon: '/icons/icon-192-v8.png',
+      badge: '/icons/icon-192-v8.png',
       tag: typeof payload.notificationId === 'string' ? `unblind-${payload.notificationId}` : 'unblind-notification',
       data: { href },
     },

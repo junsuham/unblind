@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
+  BIBLE_WORLD_BRAND_WORDMARK_HEIGHT,
   BIBLE_WORLD_BRAND_WORDMARK_PATH,
+  BIBLE_WORLD_BRAND_WORDMARK_WIDTH,
   BIBLE_WORLD_HERO_IMAGE_PATH,
   BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH,
   BIBLE_WORLD_OG_IMAGE_ALT,
@@ -85,8 +87,8 @@ export default function BibleWorldSharePage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={BIBLE_WORLD_BRAND_WORDMARK_PATH}
-          width={1406}
-          height={310}
+          width={BIBLE_WORLD_BRAND_WORDMARK_WIDTH}
+          height={BIBLE_WORLD_BRAND_WORDMARK_HEIGHT}
           alt="UNBLIND"
           draggable={false}
           decoding="async"
