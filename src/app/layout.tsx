@@ -29,11 +29,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-192-v6.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512-v6.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/favicon-16-v8.png", sizes: "16x16", type: "image/png" },
+      { url: "/icons/favicon-32-v8.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192-v8.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512-v8.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon-v6.png", sizes: "180x180", type: "image/png" },
+      { url: "/icons/apple-touch-icon-v8.png", sizes: "180x180", type: "image/png" },
     ],
   },
 };

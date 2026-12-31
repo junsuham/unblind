@@ -138,10 +138,19 @@ describe('바이블 월드 public share URL helpers', () => {
     expect(portrait.readUInt16LE(28) & 0x3fff).toBe(1344)
     expect(statSync(portraitPath).size).toBeLessThanOrEqual(220_000)
 
-    // Official UNBLIND wordmark (transparent RGBA, 1406×310) ships with the app.
-    expect(BIBLE_WORLD_BRAND_WORDMARK_PATH).toBe('/brand/unblind-wordmark-relief-v5.png')
-    const wordmark = read(new URL('../public/brand/unblind-wordmark-relief-v5.png', import.meta.url))
-    expect(wordmark.length).toBeGreaterThan(0)
+    // UNBLIND 2027 serif wordmark (transparent SVG outlines, Liberation Serif Regular +0.05em, 964×149, ivory #F5F5F7) ships with the app.
+    expect(BIBLE_WORLD_BRAND_WORDMARK_PATH).toBe('/brand/unblind-wordmark-2027-light.svg')
+    const wordmark = readFileSync(new URL('../public/brand/unblind-wordmark-2027-light.svg', import.meta.url), 'utf8')
+    expect(wordmark).toContain('<svg')
+    expect(wordmark).toContain('viewBox="0 0 964 149"')
+    expect(wordmark).toContain('fill="#F5F5F7"')
+    // Outlined paths only: no live text or font dependency, so every platform draws the same serif masthead.
+    expect(wordmark).not.toContain('<text')
+    expect(wordmark).not.toContain('font-family')
+    const wordmarkDark = readFileSync(new URL('../public/brand/unblind-wordmark-2027-dark.svg', import.meta.url), 'utf8')
+    expect(wordmarkDark).toContain('viewBox="0 0 964 149"')
+    expect(wordmarkDark).toContain('fill="#0E121D"')
+    expect(wordmarkDark).not.toContain('fill="#F5F5F7"')
   })
 })
 
@@ -248,8 +257,8 @@ describe('/bible-world public share page', () => {
     expect(html).toMatch(/<source[^>]*media="\(orientation: portrait\), \(max-width: 767px\)"/)
     expect(html).toMatch(/<source[^>]*type="image\/webp"/)
     expect(html).toMatch(/<source[^>]*width="756"[^>]*height="1344"/)
-    // Official UNBLIND wordmark image replaces the plain text brand label.
-    expect(html).toContain('src="/brand/unblind-wordmark-relief-v5.png"')
+    // 2027 transparent SVG wordmark replaces the plain text brand label.
+    expect(html).toContain('src="/brand/unblind-wordmark-2027-light.svg"')
     expect(html).toMatch(/<img[^>]*alt="UNBLIND"[^>]*data-bible-world-brand/)
     expect(html).not.toMatch(/>UNBLIND</)
     expect(html).toContain('바이블 월드')
@@ -281,7 +290,8 @@ describe('/bible-world public share page', () => {
     )
     expect(css).not.toMatch(/object-position:\s*64%/)
     expect(css).toMatch(/\.brandLogo\s*\{[^}]*height:\s*24px/)
-    expect(css).toMatch(/\.brandLogo\s*\{[^}]*filter:\s*brightness\(0\) invert\(0\.97\)/)
+    expect(css).toMatch(/\.brandLogo\s*\{[^}]*filter:\s*drop-shadow\(0 1px 3px rgba\(0, 0, 0, 0\.85\)\) drop-shadow\(0 2px 10px rgba\(0, 0, 0, 0\.7\)\)/)
+    expect(css).not.toContain('brightness(0) invert(0.97)')
     expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.brandLogo\s*\{[^}]*height:\s*28px/)
     expect(css).not.toContain('.brand {')
     expect(css).toContain('.scrim')
