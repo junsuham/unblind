@@ -42,7 +42,7 @@ describe('shared Bible pixel avatars', () => {
       expect(checkin).not.toContain(copy)
     }
     expect(checkin).toContain('faithMoodOptions.map')
-    expect(checkin).toContain('faithWeatherOptions.map')
+    expect(checkin).not.toContain('faithWeatherOptions.map')
     const avatar = read('../src/app/components/FaithAvatar.tsx')
     for (const copy of ['얼굴 장식', '망토·스카프', '손 소품', '색상 미리보기', 'appearanceFromPhoto']) {
       expect(avatar).not.toContain(copy)

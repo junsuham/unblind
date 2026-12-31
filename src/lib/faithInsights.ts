@@ -102,6 +102,22 @@ export function buildFaithInsightSummary({
 
 export function getFaithNextStep(checkin?: FaithCheckinInsight | null) {
   switch (checkin?.mood) {
+    case 'joy':
+      return {
+        eyebrow: '기쁨을 나누는 다음 걸음',
+        title: '오늘의 기쁨을 감사로 남겨보세요',
+        description: '받은 기쁨을 한 줄로 적으면 오래 기억할 수 있어요.',
+        href: '/gratitude',
+        action: '감사 기록하기',
+      }
+    case 'lethargic':
+      return {
+        eyebrow: '아무것도 못 하는 날의 다음 걸음',
+        title: '찬양 한 곡으로 마음을 가만히 두세요',
+        description: '힘을 내지 않아도 괜찮은 곡을 골라보세요.',
+        href: '/praise',
+        action: '찬양 듣기',
+      }
     case 'anxious':
       return {
         eyebrow: '마음을 맡기는 다음 걸음',
@@ -145,7 +161,7 @@ export function getFaithNextStep(checkin?: FaithCheckinInsight | null) {
     default:
       return {
         eyebrow: '오늘의 첫 걸음',
-        title: '마음과 신앙 날씨를 먼저 확인해보세요',
+        title: '오늘의 마음을 먼저 확인해보세요',
         description: '짧은 체크인이 오늘 필요한 기능을 안내해드려요.',
         href: '/',
         action: '오늘 체크인하기',

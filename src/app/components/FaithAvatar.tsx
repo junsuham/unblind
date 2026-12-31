@@ -4,19 +4,13 @@ import Image from 'next/image'
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { bibleAvatarScenes, saveBibleAvatarSceneId, type BibleAvatarSceneId } from '@/lib/bibleAvatarScenes'
-import type { FaithMood, FaithWeather } from '@/lib/dailyFaith'
+import type { FaithMood } from '@/lib/dailyFaith'
 import { bibleAvatarPresets, saveBibleAvatarPreset, type BibleAvatarPreset } from '@/lib/pixelAvatar'
 import { FaithAvatarSprite } from './FaithAvatarSprite'
-import { FaithAvatarWeather } from './FaithAvatarWeather'
-import { FaithWeatherIcon } from './FaithWeatherIcon'
 import { SystemIcon } from './ui/SystemIcon'
 import { useBibleAvatarScene } from './useBibleAvatarScene'
 import { useFaithAvatar } from './useFaithAvatar'
 import styles from './FaithAvatar.module.css'
-
-const weatherNames: Record<FaithWeather, string> = {
-  sunny: '맑음', partly_cloudy: '구름 조금', cloudy: '흐림', rainy: '비',
-}
 
 const avatarGroups: Array<{ gender: BibleAvatarPreset['gender']; label: string }> = [
   { gender: 'male', label: '남성 인물' },
@@ -31,10 +25,9 @@ type StudioToast = { text: string; error?: boolean }
  * where both the character and the background change and save on tap.
  */
 export function FaithAvatar({
-  mood, weather, storageScope, characterName, compact = false,
+  mood, storageScope, characterName, compact = false,
 }: {
   mood: FaithMood | null
-  weather: FaithWeather | null
   storageScope: string
   characterName: string
   /** Kept for the home check-in slot; the tile always renders in its compact form. */
@@ -99,7 +92,7 @@ export function FaithAvatar({
         data-my-character={avatar.id}
         data-my-scene={scene.id}
       >
-        <span className={styles.tileScene} data-weather={weather ?? 'unset'} data-mood={mood ?? 'unset'}>
+        <span className={styles.tileScene} data-mood={mood ?? 'unset'}>
           <Image
             src={scene.src}
             alt=""
@@ -109,16 +102,10 @@ export function FaithAvatar({
             className={styles.sceneImage}
             unoptimized
           />
-          <FaithAvatarWeather weather={weather} sceneId={scene.id} />
           {ready ? (
-            <FaithAvatarSprite avatar={avatar} name={characterName} size={62} className={styles.sprite} mood={mood} />
+            <FaithAvatarSprite avatar={avatar} name={characterName} size={56} className={styles.sprite} mood={mood} />
           ) : (
             <span className={styles.loadingSprite} role="status">불러오는 중</span>
-          )}
-          {weather && (
-            <span className={styles.weatherBadge} role="img" aria-label={weatherNames[weather]}>
-              <FaithWeatherIcon weather={weather} />
-            </span>
           )}
           <span className={styles.tileShine} aria-hidden="true" />
         </span>
@@ -161,7 +148,6 @@ export function FaithAvatar({
             <div className={styles.sheetPreview} aria-hidden="true">
               <span className={styles.previewScene}>
                 <Image src={scene.src} alt="" fill sizes="360px" className={styles.sceneImage} unoptimized />
-                <FaithAvatarWeather weather={weather} sceneId={scene.id} />
                 {ready && <FaithAvatarSprite avatar={avatar} name={characterName} size={104} className={styles.previewSprite} mood={mood} />}
               </span>
               <span className={styles.previewCopy}>

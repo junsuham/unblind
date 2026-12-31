@@ -7,9 +7,12 @@ import { usePathname } from 'next/navigation'
 import { SystemIcon } from '@/app/components/ui/SystemIcon'
 import {
   OPEN_PRAISE_PLAYER_EVENT,
+  PRAISE_PLAYER_COMMAND_EVENT,
   type OpenPraisePlayerDetail,
+  type PraisePlayerCommandDetail,
   type PraisePlayerTrack,
 } from '@/app/components/praisePlayerEvents'
+import { syncPraisePlayerState } from '@/app/components/praisePlayerStore'
 
 function formatPlaybackTime(value: number) {
   const safeValue = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0
@@ -60,6 +63,7 @@ export function GlobalPraisePlayer() {
   }
 
   function selectRelativeTrack(offset: number) {
+    if (!tracks.length) return
     setTrackIndex((current) => (
       (current + offset + tracks.length) % tracks.length
     ))
@@ -73,12 +77,16 @@ export function GlobalPraisePlayer() {
       const detail = (event as CustomEvent<OpenPraisePlayerDetail>).detail
       if (!detail?.tracks?.length) return
 
+      const startIndex = Math.min(
+        Math.max(detail.startIndex ?? 0, 0),
+        detail.tracks.length - 1,
+      )
       setTracks(detail.tracks)
-      setTrackIndex(0)
+      setTrackIndex(startIndex)
       setCurrentTime(0)
       setDuration(180)
       setPlaying(true)
-      setExpanded(true)
+      setExpanded(detail.expanded ?? true)
       setOpen(true)
     }
 
@@ -87,6 +95,45 @@ export function GlobalPraisePlayer() {
       window.removeEventListener(OPEN_PRAISE_PLAYER_EVENT, handleOpenPlayer)
     }
   }, [])
+
+  useEffect(() => {
+    function handleCommand(event: Event) {
+      const command = (event as CustomEvent<PraisePlayerCommandDetail>).detail?.type
+      if (!command || !tracks.length) return
+
+      if (command === 'toggle') {
+        if (!open) return
+        const nextPlaying = !playing
+        sendPlayerCommand(nextPlaying ? 'playVideo' : 'pauseVideo')
+        setPlaying(nextPlaying)
+        return
+      }
+
+      if (!open) return
+      const offset = command === 'next' ? 1 : -1
+      setTrackIndex((current) => (current + offset + tracks.length) % tracks.length)
+      setCurrentTime(0)
+      setDuration(180)
+      setPlaying(true)
+    }
+
+    window.addEventListener(PRAISE_PLAYER_COMMAND_EVENT, handleCommand)
+    return () => {
+      window.removeEventListener(PRAISE_PLAYER_COMMAND_EVENT, handleCommand)
+    }
+  }, [open, playing, tracks.length, sendPlayerCommand])
+
+  useEffect(() => {
+    syncPraisePlayerState({
+      tracks,
+      trackIndex,
+      open,
+      expanded,
+      playing,
+      currentTime,
+      duration,
+    })
+  }, [tracks, trackIndex, open, expanded, playing, currentTime, duration])
 
   useEffect(() => {
     if (!open) return

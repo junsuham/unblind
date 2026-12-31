@@ -3,8 +3,10 @@ import {
   getKoreaDate,
   isFaithMood,
   isFaithWeather,
+  toStoredFaithMood,
   type FaithMood,
   type FaithWeather,
+  type StoredFaithMood,
 } from '@/lib/dailyFaith'
 import { guardMutation } from '@/lib/mutationGuard'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
@@ -32,9 +34,12 @@ export async function GET(request: Request) {
 }
 
 /**
- * Today's check-in saves as soon as a chip is tapped, with no separate submit step:
- * - The first save of the day needs both the mood and the faith weather.
- * - After that, each tap updates only the dimension it changed.
+ * Today's check-in saves as soon as a mood chip is tapped, with no separate
+ * submit step. The production `faith_checkins` schema still requires
+ * `faith_weather` and only accepts the five original moods, so:
+ * - `joy` is stored as `grateful`, `lethargic` as `tired` (no schema change).
+ * - A first save without weather uses the legacy `sunny` value.
+ * - An existing row keeps its weather when only the mood changes.
  */
 export async function POST(request: Request) {
   const user = await getCommunityRequestUser(request)
@@ -49,10 +54,11 @@ export async function POST(request: Request) {
   if (blocked) return blocked
 
   const body = await request.json().catch(() => null)
-  const mood = isFaithMood(body?.mood) ? body.mood as FaithMood : null
+  const requestedMood = isFaithMood(body?.mood) ? body.mood as FaithMood : null
+  const storedMood = requestedMood ? toStoredFaithMood(requestedMood) : null
   const faithWeather = isFaithWeather(body?.faithWeather) ? body.faithWeather as FaithWeather : null
-  if (!mood && !faithWeather) {
-    return Response.json({ error: '마음이나 신앙 날씨를 선택해주세요.' }, { status: 400 })
+  if (!storedMood && !faithWeather) {
+    return Response.json({ error: '마음을 선택해주세요.' }, { status: 400 })
   }
 
   const checkinDate = getKoreaDate()
@@ -69,8 +75,8 @@ export async function POST(request: Request) {
   }
 
   if (existing) {
-    const patch: { mood?: FaithMood; faith_weather?: FaithWeather } = {}
-    if (mood) patch.mood = mood
+    const patch: { mood?: StoredFaithMood; faith_weather?: FaithWeather } = {}
+    if (storedMood) patch.mood = storedMood
     if (faithWeather) patch.faith_weather = faithWeather
 
     const { data, error } = await supabaseAdmin
@@ -89,18 +95,21 @@ export async function POST(request: Request) {
     return Response.json({ checkin: data })
   }
 
-  if (!mood || !faithWeather) {
-    return Response.json({ error: '마음과 신앙 날씨를 모두 선택해주세요.' }, { status: 400 })
+  if (!storedMood) {
+    return Response.json({ error: '마음을 선택해주세요.' }, { status: 400 })
   }
 
+  const insertRow = {
+    user_id: user.id,
+    checkin_date: checkinDate,
+    mood: storedMood,
+    // The old NOT NULL weather column has no meaning on the new home card,
+    // so a new day starts with the least distracting legacy value.
+    faith_weather: faithWeather ?? 'sunny',
+  }
   const { data, error } = await supabaseAdmin
     .from('faith_checkins')
-    .insert({
-      user_id: user.id,
-      checkin_date: checkinDate,
-      mood,
-      faith_weather: faithWeather,
-    })
+    .insert(insertRow)
     .select(CHECKIN_COLUMNS)
     .single()
 
@@ -109,7 +118,7 @@ export async function POST(request: Request) {
       // Another tab created today's row a moment ago — update it with this tap instead.
       const { data: raced, error: raceError } = await supabaseAdmin
         .from('faith_checkins')
-        .update({ mood, faith_weather: faithWeather })
+        .update({ mood: storedMood, faith_weather: insertRow.faith_weather })
         .eq('user_id', user.id)
         .eq('checkin_date', checkinDate)
         .select(CHECKIN_COLUMNS)

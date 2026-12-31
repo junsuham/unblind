@@ -90,76 +90,82 @@ describe('M.D(요일), 나의 마음은? — 오늘 KST 기준 헤딩', () => {
 
 /* ───────────────────────── 4b. 누르는 즉시 저장 + 롤백 + 토스트 ───────────────────────── */
 
-describe('마음·날씨 칩 즉시 저장 — 별도 체크/저장 버튼 없음', () => {
+describe('마음 7칩 즉시 저장 — 날씨·오늘의 안내 제거, 별도 체크/저장 버튼 없음', () => {
   it('체크 버튼과 ub-checkin-submit 을 제거하고 칩 onClick 에서 바로 저장한다', () => {
     const checkin = read('../src/app/components/DailyFaithCheckIn.tsx')
     expect(checkin).not.toContain('ub-checkin-submit')
     expect(checkin).not.toContain('saveCheckin')
     expect(checkin).toContain('onClick={() => chooseMood(option.value)}')
-    expect(checkin).toContain('onClick={() => chooseWeather(option.value)}')
-    expect(checkin).toContain("void persist(next, previous, 'mood')")
-    expect(checkin).toContain("void persist(next, previous, 'weather')")
-    // Optimistic update, rollback to the confirmed choice, and a mini toast.
-    expect(checkin).toContain('setSelection(next)')
-    expect(checkin).toContain('setSelection(previous)')
+    expect(checkin).not.toContain('chooseWeather')
+    expect(checkin).not.toContain('faithWeatherOptions')
+    expect(checkin).not.toContain('오늘의 안내')
+    expect(checkin).not.toContain('저장됨')
+    expect(checkin).toContain('void persistMood(nextMood, previous)')
+    // Optimistic update, rollback to the confirmed choice, and a short toast.
+    expect(checkin).toContain('setMood(nextMood)')
+    expect(checkin).toContain('setMood(previousMood)')
     expect(checkin).toContain('role={toast.error ? \'alert\' : \'status\'}')
     expect(checkin).toContain("method: 'POST'")
-    expect(checkin).toContain('faithWeather: next.weather')
+    expect(checkin).toContain('body: JSON.stringify({ mood: nextMood })')
+    expect(checkin).toContain('saveFaithMoodPreference')
+    expect(checkin).toContain('readFaithMoodPreference')
+    expect(read('../src/app/components/DailyFaithCheckIn.module.css')).toContain('flex-wrap: nowrap;')
   })
 })
 
-/* ───────────────────────── 4c. 오찬추 휠 아이콘 ───────────────────────── */
+/* ───────────────────────── 4c. 오찬추 미니 CD 버튼 ───────────────────────── */
 
-describe('오찬추 휠 아이콘 — 클래식 클릭 휠 미니멀 리디자인', () => {
-  it('남색 그라데이션 배경 + 은은하게 비치는 도넛 링 + 뚫린 중앙 + 화이트 화살표 (골드·3D·테두리 없음)', () => {
-    const icon = read('../src/app/components/OchanchuWheelIcon.tsx')
-    for (const stop of ['#3260AE', '#163066', '#081534']) expect(icon).toContain(stop)
-    // Donut ring: translucent white gradient so the navy gradient shows through.
-    expect(icon).toContain('stopColor="#DCE8FF" stopOpacity="0.32"')
-    expect(icon).toContain('stopColor="#DCE8FF" stopOpacity="0.20"')
-    expect(icon).toContain('fill={`url(#${ringId})`}')
-    // Centre opening is cut out with a mask — the navy gradient passes straight through the donut hole.
-    expect(icon).toContain('<mask id={donutMaskId}')
-    expect(icon).toContain('<circle cx="32" cy="32" r="10.6" fill="#000000" />')
-    expect(icon).toContain('mask={`url(#${donutMaskId})`}')
-    expect(icon).not.toContain('fill="none" />')
-    // ◀◀ / ▶▶ are a single path with one fill-opacity so the triangles never overlap-brighten.
-    expect(icon).toContain('fill="#FFFFFF"')
-    expect(icon).toContain('fillOpacity="0.84"')
-    expect(icon.match(/<polygon/g)).toBeNull()
-    expect(icon.match(/<path/g)).toHaveLength(1)
-    expect(icon).not.toContain('#EEE0BC')
-    expect(icon).not.toContain('9E7D3F')
-    expect(icon).not.toContain('filter')
-    expect(icon).not.toContain('backdrop')
-    // Reference proportions: squircle body 60/64 with rx 13.5, frosted wheel r 25.4, centre opening r 10.6.
-    expect(icon).toContain('rx="13.5"')
-    expect(icon).toContain('r="25.4"')
-    expect(icon).toContain('r="10.6"')
+describe('오찬추 미니 CD 버튼 — A안 ochanchu_btn_A_cd_disc', () => {
+  it('실버 CD(다크) / 딥 네이비 바이닐(라이트) + 샴페인·앤틱 골드 중앙 링', () => {
+    expect(exists('../src/app/components/OchanchuWheelIcon.tsx')).toBe(false)
+    const icon = read('../src/app/components/OchanchuCdDisc.tsx')
+    expect(icon).toContain('data-ochanchu-cd-disc')
+    for (const token of ['var(--cd-base-1)', 'var(--cd-disc-1)', 'var(--cd-gold-1)', 'var(--cd-hole)']) {
+      expect(icon).toContain(token)
+    }
+    expect(icon).toContain('viewBox="0 0 100 100"')
+    const css = read('../src/app/components/DailyFaithCheckIn.module.css')
+    expect(css).toContain('--cd-base-1: #FFFFFF;')
+    expect(css).toContain('--cd-disc-1: #FFFFFF;')
+    expect(css).toContain('--cd-gold-1: #E4CB8E;')
+    expect(css).toContain('--cd-base-1: #22376A;')
+    expect(css).toContain('--cd-disc-1: #3A4C72;')
+    expect(css).toContain('--cd-gold-1: #FBF3DC;')
   })
 
-  it('캐릭터창 가장 오른쪽에서 누르면 기존 오찬추 플레이어를 연다', () => {
+  it('우상단 CD는 오찬추 페이지로 가고, 미니 재생 조작은 GlobalPraisePlayer와 연결된다', () => {
     const checkin = read('../src/app/components/DailyFaithCheckIn.tsx')
-    expect(checkin).toContain("import { OchanchuWheelIcon } from './OchanchuWheelIcon'")
-    expect(checkin).toContain('data-ochanchu-player-trigger')
+    expect(checkin).toContain("import { OchanchuCdDisc } from './OchanchuCdDisc'")
+    expect(checkin).toContain('data-ochanchu-cd-trigger')
+    expect(checkin).toContain('aria-label="오찬추 페이지로 이동"')
+    expect(checkin).toContain('href={praisePageHref}')
+    expect(checkin).toContain('/praise?track=')
     expect(checkin).toContain('OPEN_PRAISE_PLAYER_EVENT')
     expect(checkin).toContain('officialPraiseTracks.slice(0, 10)')
-    expect(checkin).toContain('detail: { tracks: playlist }')
+    expect(checkin).toContain('startIndex')
+    expect(checkin).toContain('sendPraisePlayerCommand')
+    expect(checkin).toContain('aria-label="이전 찬양"')
+    expect(checkin).toContain('aria-label={playing ? \'일시정지\' : \'재생\'}')
+    expect(checkin).toContain('aria-label="다음 찬양"')
+    expect(checkin).not.toContain('OchanchuWheelIcon')
+    expect(checkin).not.toContain('praiseWheel')
     const layout = checkin.indexOf('<FaithAvatar')
-    const wheel = checkin.indexOf('data-ochanchu-player-trigger')
-    const body = checkin.indexOf('className={styles.body}')
-    // body column sits between the character tile and the wheel on the far right.
+    const cd = checkin.indexOf('data-ochanchu-cd-trigger')
+    const moods = checkin.indexOf('data-mood-row')
     expect(layout).toBeGreaterThan(-1)
-    expect(body).toBeGreaterThan(layout)
-    expect(wheel).toBeGreaterThan(body)
+    expect(cd).toBeGreaterThan(layout)
+    expect(moods).toBeGreaterThan(cd)
     expect(read('../src/app/page.tsx')).toContain('praiseTracks={praisePlaylist}')
-    // 오늘의 찬양 카드는 홈 앱 서랍에서 사라지고 휠 아이콘 하나로 통합됐다.
+    // 오늘의 찬양 카드는 홈 앱 서랍에 없고 캐릭터창 CD 버튼 하나로 통합됐다.
     const drawer = read('../src/app/components/HomeAppDrawer.tsx')
     expect(drawer).not.toContain("id: 'praise'")
     expect(drawer).not.toContain("title: '오늘의 찬양'")
     expect(drawer).not.toContain('aria-label="오늘의 찬양"')
     expect(read('../src/app/page.tsx')).toContain('<HomeAppDrawer />')
-    expect(read('../src/app/components/GlobalPraisePlayer.tsx')).toContain('OPEN_PRAISE_PLAYER_EVENT')
+    const globalPlayer = read('../src/app/components/GlobalPraisePlayer.tsx')
+    expect(globalPlayer).toContain('OPEN_PRAISE_PLAYER_EVENT')
+    expect(globalPlayer).toContain('PRAISE_PLAYER_COMMAND_EVENT')
+    expect(globalPlayer).toContain('syncPraisePlayerState')
   })
 })
 
@@ -176,7 +182,7 @@ describe('내 캐릭터 타일 → 캐릭터·배경 통합 시트', () => {
     expect(avatar).toContain('data-my-character={avatar.id}')
     expect(avatar).toContain('data-my-scene={scene.id}')
     expect(avatar).toContain('aria-haspopup="dialog"')
-    // The tile shows the live combination: scene image + weather + pixel sprite.
+    // The tile shows the live combination: scene image + pixel sprite (no weather layer).
     expect(avatar).toContain('<Image')
     expect(avatar).toContain('src={scene.src}')
     expect(avatar).toContain('<FaithAvatarSprite avatar={avatar}')
@@ -275,12 +281,30 @@ describe('faith-checkin API — 칩 탭마다 저장하고, 이미 있으면 업
     expect((await post({})).status).toBe(400)
   })
 
-  it('처음 저장은 마음과 날씨를 함께 넣고, 한 가지만 오면 400으로 다음 선택을 기다린다', async () => {
-    expect((await post({ mood: 'grateful' })).status).toBe(400)
-    const created = await post({ mood: 'grateful', faithWeather: 'sunny' })
+  it('처음 저장은 마음만으로 되고, 날씨가 없으면 legacy NOT NULL을 위해 sunny를 채운다', async () => {
+    expect((await post({ faithWeather: 'sunny' })).status).toBe(400)
+    const created = await post({ mood: 'grateful' })
     expect(created.status).toBe(200)
     expect(api.writes).toEqual([{ kind: 'insert', payload: expect.objectContaining({ mood: 'grateful', faith_weather: 'sunny' }) }])
     expect(await created.json()).toMatchObject({ checkin: { mood: 'grateful', faith_weather: 'sunny' } })
+  })
+
+  it('새 감정 joy·lethargic은 DB CHECK 제약에 맞춰 grateful·tired로 안전하게 매핑한다', async () => {
+    const joy = await post({ mood: 'joy' })
+    expect(joy.status).toBe(200)
+    expect(api.writes.at(-1)).toEqual({
+      kind: 'insert',
+      payload: expect.objectContaining({ mood: 'grateful', faith_weather: 'sunny' }),
+    })
+
+    api.existing = null
+    api.writes = []
+    const lethargic = await post({ mood: 'lethargic' })
+    expect(lethargic.status).toBe(200)
+    expect(api.writes.at(-1)).toEqual({
+      kind: 'insert',
+      payload: expect.objectContaining({ mood: 'tired', faith_weather: 'sunny' }),
+    })
   })
 
   it('이미 저장된 날에는 바꾼 항목만 즉시 업데이트한다', async () => {

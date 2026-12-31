@@ -5,12 +5,12 @@
   position: relative;
   display: block;
   inline-size: 76px;
-  block-size: 92px;
+  block-size: 76px;
   padding: 0;
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--ub-glass-tile-border);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--ub-surface-muted);
   box-shadow: var(--ub-glass-spec), var(--ub-tile-shadow);
   cursor: pointer;
@@ -42,8 +42,8 @@
   bottom: 13px;
   left: 50%;
   display: block;
-  width: 62px;
-  height: 74px;
+  width: 56px;
+  height: 66px;
   object-fit: contain;
   transform: translateX(-50%);
   image-rendering: pixelated;
@@ -88,7 +88,7 @@
   bottom: 0;
   display: grid;
   place-items: center;
-  padding: 10px 4px 5px;
+  padding: 8px 4px 4px;
   background: linear-gradient(180deg, rgba(4, 8, 19, 0) 0%, rgba(4, 8, 19, 0.72) 62%, rgba(4, 8, 19, 0.86) 100%);
   color: #FFF8EA;
   text-align: center;
@@ -97,7 +97,7 @@
 .tileCaption strong {
   overflow: hidden;
   max-inline-size: 100%;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 760;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -453,7 +453,8 @@
 }
 
 @media (max-width: 359px) {
-  .tile { inline-size: 68px; block-size: 84px; }
+  .tile { inline-size: 68px; block-size: 68px; }
+  .sprite { width: 50px; height: 60px; }
   .characters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
