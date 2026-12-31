@@ -16,9 +16,10 @@ describe('Bible World liquid glass entry and Golgotha portal', () => {
   it('uses the dark optical emblem and drops the old Jerusalem version label', () => {
     const entry = renderToStaticMarkup(createElement(BibleWorldEntry, { visible: true }))
     expect(entry).toContain('/brand/bible-world-emblem-v2.svg')
+    expect(entry).toContain('/brand/bible-world-wordmark-2027.svg')
+    expect(entry).toContain('alt="BIBLE WORLD"')
     expect(entry).not.toContain('Ver. 1.0')
     expect(entry).not.toContain('bible-world-emblem-v1.svg')
-    expect(entry).toContain('BIBLE WORLD')
     expect(entry).toContain('바이블 월드')
 
     const picker = renderToStaticMarkup(createElement(BibleWorldCharacterPicker))
@@ -27,6 +28,22 @@ describe('Bible World liquid glass entry and Golgotha portal', () => {
 
     const entryCss = read('../src/app/pray/BibleWorldEntry.module.css')
     expect(entryCss).toContain('backdrop-filter: blur(28px) saturate(160%);')
+  })
+
+  it('draws the N2 open-book emblem and the serif BIBLE WORLD wordmark as font-independent outlines', () => {
+    const emblem = read('../public/brand/bible-world-emblem-v2.svg')
+    // The old arch-and-cross mark is gone: N2 '열린 말씀' is an open book with dawn light.
+    expect(emblem).not.toContain('M56 29.6V54.2')
+    expect(emblem).not.toContain('M46.4 39.2h19.2')
+    expect(emblem).toContain('id="bwBloom"')
+    expect(emblem).toContain('stroke="url(#bwGold)"')
+    expect(emblem).not.toContain('<text')
+
+    const wordmark = read('../public/brand/bible-world-wordmark-2027.svg')
+    expect(wordmark).toContain('<path')
+    expect(wordmark).not.toContain('<text')
+    expect(wordmark).toContain('aria-label="BIBLE WORLD"')
+    expect(wordmark).toContain('viewBox="0 0 1459 147"')
   })
 
   it('lets the Golgotha marker on the Jerusalem map start the experience directly', () => {
