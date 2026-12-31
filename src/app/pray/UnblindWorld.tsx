@@ -365,6 +365,8 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
           lastMap = now
           stage!.dataset.worldPosition = `${p.x.toFixed(2)},${p.z.toFixed(2)}`
           stage!.dataset.worldCamera = `${view.current.yaw.toFixed(2)},${view.current.pitch.toFixed(2)},${view.current.distance.toFixed(2)}`
+          const chestScreen = renderer.current?.verseChestScreen?.()
+          if (chestScreen) stage!.dataset.verseChest = JSON.stringify(chestScreen)
         }
       }
       frame = window.requestAnimationFrame(draw)

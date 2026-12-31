@@ -1,15 +1,18 @@
 import { readFileSync, existsSync, statSync } from 'node:fs'
-import { Color, Fog, Group, Scene } from 'three'
+import { Box3, Color, Fog, Group, Scene } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  VERSE_2027_BACKGROUNDS, VERSE_2027_CARD_HEIGHT, VERSE_2027_CARD_WIDTH, VERSE_2027_NAME_MAX, VERSE_2027_PAGE_PATH,
-  VERSE_2027_STORAGE_KEY, VERSE_2027_THEMES, VERSE_2027_TRANSLATION, VERSES_2027, beginVerse2027Draw,
+  VERSE_2027_BACKGROUNDS, VERSE_2027_CARD_HEIGHT, VERSE_2027_CARD_WIDTH, VERSE_2027_COLOR_SCHEME_QUERY, VERSE_2027_NAME_MAX,
+  VERSE_2027_PAGE_PATH, VERSE_2027_STORAGE_KEY, VERSE_2027_THEMES, VERSE_2027_TRANSLATION, VERSES_2027, beginVerse2027Draw,
   canRedrawVerse2027, findVerse2027, normalizeVerse2027Name, parseVerse2027State, pickVerse2027, redrawVerse2027,
-  serializeVerse2027State, verse2027NameLine, versesForTheme, withVerse2027Skin,
+  serializeVerse2027State, verse2027NameLine, verseSkinFromPrefersDark, versesForTheme,
 } from '../src/lib/verse2027'
 import { atVerseChest, blocksWorldView, createWorldPlayer, isWorldWalkable, planWorldWalk, WORLD_COURT_APPROACH, WORLD_VERSE_CHEST } from '../src/lib/unblindWorld'
 import { buildUnblindWorldScenery } from '../src/app/pray/unblindWorldScenery'
-import { buildVerseChest, VERSE_CHEST_LABEL, VERSE_CHEST_LABEL_LINES } from '../src/app/pray/verseChest'
+import {
+  buildVerseChest, VERSE_CHEST_CENTER, VERSE_CHEST_LABEL, VERSE_CHEST_LABEL_ANCHOR, VERSE_CHEST_LABEL_GAP, VERSE_CHEST_LABEL_LINES,
+  VERSE_CHEST_LABEL_SIZE, VERSE_CHEST_LID_TOP,
+} from '../src/app/pray/verseChest'
 import { verseCardFontSize } from '../src/app/bible-world/2027-verse/verse2027Card'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -91,8 +94,8 @@ describe('2027 말씀카드 — 뽑기 규칙과 저장', () => {
   })
 
   it('처음 뽑기는 상태를 만들고, 다시 뽑기는 올해 딱 1번만 된다', () => {
-    const state = beginVerse2027Draw('지혜', '  준수  ', { random: () => 0.2, skin: 'dark', now: () => '2027-01-01T00:00:00.000Z' })!
-    expect(state).toEqual({ verseId: 'wisdom-proverbs-3-5', theme: '지혜', name: '준수', skin: 'dark', redrawUsed: false, drawnAt: '2027-01-01T00:00:00.000Z' })
+    const state = beginVerse2027Draw('지혜', '  준수  ', { random: () => 0.2, now: () => '2027-01-01T00:00:00.000Z' })!
+    expect(state).toEqual({ verseId: 'wisdom-proverbs-3-5', theme: '지혜', name: '준수', redrawUsed: false, drawnAt: '2027-01-01T00:00:00.000Z' })
     expect(canRedrawVerse2027(state)).toBe(true)
 
     const again = redrawVerse2027(state, { random: () => 0, now: () => '2027-01-01T00:01:00.000Z' })!
@@ -100,7 +103,6 @@ describe('2027 말씀카드 — 뽑기 규칙과 저장', () => {
     expect(again.verseId).not.toBe(state.verseId)
     expect(findVerse2027(again.verseId)!.theme).toBe('지혜')
     expect(again.name).toBe('준수')
-    expect(again.skin).toBe('dark')
     expect(canRedrawVerse2027(again)).toBe(false)
     expect(redrawVerse2027(again, { random: () => 0 })).toBeNull()
     // 열 개의 난수로도 같은 구절은 다시 나오지 않는다
@@ -110,27 +112,59 @@ describe('2027 말씀카드 — 뽑기 규칙과 저장', () => {
     expect(beginVerse2027Draw('없는테마' as never, '')).toBeNull()
   })
 
-  it('localStorage 직렬화·복원은 깨진 값에도 안전하다', () => {
-    const state = beginVerse2027Draw('사명', '하늘', { random: () => .5, skin: 'light', now: () => '2027-02-02T02:02:02.000Z' })!
+  it('localStorage 직렬화·복원은 깨진 값과 수동 skin 시절 저장분에도 안전하다', () => {
+    const state = beginVerse2027Draw('사명', '하늘', { random: () => .5, now: () => '2027-02-02T02:02:02.000Z' })!
     const raw = serializeVerse2027State(state)
     expect(parseVerse2027State(raw)).toEqual(state)
+    expect(JSON.parse(raw)).not.toHaveProperty('skin')
     expect(VERSE_2027_STORAGE_KEY).toBe('unblind.bible-world.verse-2027.v1')
-    for (const broken of [null, undefined, '', '{', 'null', '[]', '{"verseId":"nope"}', '"text"', '{"verseId":"mission-isaiah-43-19","theme":"평안","name":"","skin":"dark","redrawUsed":false,"drawnAt":""}']) {
+    for (const broken of [null, undefined, '', '{', 'null', '[]', '{"verseId":"nope"}', '"text"', '{"verseId":"mission-isaiah-43-19","theme":"평안","name":"","redrawUsed":false,"drawnAt":""}']) {
       expect(parseVerse2027State(broken)).toBeNull()
     }
     const tampered = JSON.parse(raw)
-    expect(parseVerse2027State(JSON.stringify({ ...tampered, skin: 'neon' }))).toBeNull()
     expect(parseVerse2027State(JSON.stringify({ ...tampered, redrawUsed: 'yes' }))).toBeNull()
+    // 수동 스킨 토글이 있던 시절 저장값: 쓰지 않는 skin 은 무시하고 나머지를 그대로 복원한다
+    const legacy = { ...tampered, skin: 'light', verseId: 'hope-romans-8-28', theme: '소망', name: '준수', redrawUsed: true, drawnAt: '2027-03-04T05:06:07.000Z' }
+    expect(parseVerse2027State(JSON.stringify(legacy))).toEqual({
+      verseId: 'hope-romans-8-28', theme: '소망', name: '준수', redrawUsed: true, drawnAt: '2027-03-04T05:06:07.000Z',
+    })
+    expect(parseVerse2027State(JSON.stringify({ ...legacy, skin: 'neon' }))).not.toBeNull()
     // 이름은 12자까지만, 공백은 하나로
     expect(normalizeVerse2027Name('  가   나 다  ')).toBe('가 나 다')
     expect(Array.from(normalizeVerse2027Name('가'.repeat(30)))).toHaveLength(VERSE_2027_NAME_MAX)
     expect(verse2027NameLine('준수')).toBe('준수님에게 주신 2027년 말씀')
     expect(verse2027NameLine('   ')).toBe('당신에게 주신 2027년 말씀')
-    // 스킨 전환은 상태를 복사하고 원본을 바꾸지 않는다
-    const light = withVerse2027Skin(state, 'light')
-    expect(light.skin).toBe('light')
-    expect(state.skin).toBe('light')
-    expect(withVerse2027Skin(state, 'dark').skin).toBe('dark')
+  })
+
+  it('스킨은 수동 토글 없이 시스템 모드(prefers-color-scheme) 하나로 정해진다', () => {
+    expect(VERSE_2027_COLOR_SCHEME_QUERY).toBe('(prefers-color-scheme: dark)')
+    expect(verseSkinFromPrefersDark(true)).toBe('dark')
+    expect(verseSkinFromPrefersDark(false)).toBe('light')
+    expect(verseSkinFromPrefersDark(undefined)).toBe('dark')
+    expect(verseSkinFromPrefersDark(null)).toBe('dark')
+
+    const client = read('../src/app/bible-world/2027-verse/Verse2027Client.tsx')
+    const css = read('../src/app/bible-world/2027-verse/verse-2027.module.css')
+    // 결과 화면의 다크/라이트 세그먼트 토글은 완전히 사라졌다
+    expect(client).not.toContain('skinToggle')
+    expect(client).not.toContain('data-skin-toggle')
+    expect(client).not.toContain('changeSkin')
+    expect(client).not.toContain('withVerse2027Skin')
+    expect(css).not.toContain('skinToggle')
+    // 시스템 모드를 matchMedia 로 읽고 change 이벤트로 실시간 반영한다
+    expect(client).toContain('VERSE_2027_COLOR_SCHEME_QUERY')
+    expect(client).toContain('window.matchMedia?.(')
+    expect(client).toContain("addEventListener('change', onChange)")
+    expect(client).toContain("removeEventListener('change', onChange)")
+    expect(client).toContain('useSyncExternalStore')
+    expect(client).toContain('verseSkinFromPrefersDark')
+    // 하이드레이션 전 깜박임 방지: SSR 에는 data-skin 을 붙이지 않고 CSS 미디어 쿼리가 대신한다
+    expect(client).toContain('data-skin={skin ?? undefined}')
+    expect(css).toContain(':not([data-skin])')
+    expect(css).toContain('@media (prefers-color-scheme: light)')
+    // 1080×1920 저장·공유 이미지도 현재 시스템 모드 스킨으로 그린다
+    expect(client).toContain('renderVerse2027CardBlob({ verse, name: cardName, skin: activeSkin })')
+    expect(client).toContain('unblind-2027-verse-${verse.id}-${activeSkin}.png')
   })
 })
 
@@ -173,12 +207,41 @@ describe('2027 말씀카드함 — 바이블 월드 3D 배치와 진입', () => 
       const label = root.children.find((child) => child.name === 'verse-2027-label') as Group
       expect(chest).toBeTruthy()
       expect(label).toBeTruthy()
+      scene.updateMatrixWorld(true)
       expect(chest.position.x).toBeCloseTo(WORLD_VERSE_CHEST.x)
       expect(chest.position.z).toBeCloseTo(WORLD_VERSE_CHEST.z)
       // 뚜껑·두루마리·금빛 라이트·알갱이까지 여러 메시로 이루어진 절차적 궤짝
       expect(chest.children.length).toBeGreaterThan(20)
       // 측면 5겹 + 앞면 1겹 = 6장 적층
       expect(label.children.length).toBe(6)
+      // 글씨는 함 중심(x, z)과 정확히 같은 수직축 위에 있다(왼쪽·앞뒤 치우침 없음)
+      expect(label.position.x).toBeCloseTo(WORLD_VERSE_CHEST.x, 6)
+      expect(label.position.z).toBeCloseTo(WORLD_VERSE_CHEST.z, 6)
+      expect(VERSE_CHEST_LABEL_ANCHOR.x).toBe(WORLD_VERSE_CHEST.x)
+      expect(VERSE_CHEST_LABEL_ANCHOR.z).toBe(WORLD_VERSE_CHEST.z)
+      expect(VERSE_CHEST_CENTER.x).toBe(WORLD_VERSE_CHEST.x)
+      expect(VERSE_CHEST_CENTER.z).toBe(WORLD_VERSE_CHEST.z)
+      // 6겹 적층은 피벗을 앞뒤로 고르게 감싼다(회전·부유해도 피벗이 3D 중심)
+      const layerZ = label.children.map((child) => child.position.z)
+      expect(Math.max(...layerZ)).toBeGreaterThan(0)
+      expect(Math.min(...layerZ)).toBeLessThan(0)
+      expect(Math.max(...layerZ) + Math.min(...layerZ)).toBeCloseTo(0, 6)
+      // 글씨 하단은 열린 뚜껑 꼭대기 위 0.5~0.75m(부유 ±.085 포함)에 떠 있다
+      const labelBottom = VERSE_CHEST_LABEL_ANCHOR.y - VERSE_CHEST_LABEL_SIZE.height / 2
+      expect(labelBottom - VERSE_CHEST_LID_TOP).toBeCloseTo(VERSE_CHEST_LABEL_GAP, 6)
+      expect(VERSE_CHEST_LABEL_GAP - .085).toBeGreaterThanOrEqual(.5)
+      expect(VERSE_CHEST_LABEL_GAP + .085).toBeLessThanOrEqual(.75)
+      // 열린 뚜껑 메시의 실제 꼭대기가 VERSE_CHEST_LID_TOP 과 맞고, 글씨는 그 바로 위에 뜨다
+      const lid = chest.children.find((child) => child instanceof Group) as Group
+      const lidBox = new Box3().setFromObject(lid)
+      expect(Math.abs(lidBox.max.y - VERSE_CHEST_LID_TOP)).toBeLessThan(.05)
+      const labelBox = new Box3()
+      label.children.forEach((child) => labelBox.union(new Box3().setFromObject(child)))
+      expect(labelBox.min.y - lidBox.max.y).toBeGreaterThanOrEqual(.5)
+      expect(labelBox.min.y - lidBox.max.y).toBeLessThanOrEqual(.75)
+      // 빌보드가 어느 쪽을 보든(x,z) 3D 중심은 함 수직축 그대로
+      expect((labelBox.min.x + labelBox.max.x) / 2).toBeCloseTo(WORLD_VERSE_CHEST.x, 3)
+      expect((labelBox.min.z + labelBox.max.z) / 2).toBeCloseTo(WORLD_VERSE_CHEST.z, 3)
       expect((scene.fog as Fog).far).toBe(140)
       expect((scene.background as Color).getHexString()).toBe('85aad8')
       const y0 = label.position.y

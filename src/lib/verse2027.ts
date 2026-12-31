@@ -27,6 +27,8 @@ export const VERSE_2027_TRANSLATION = '개역한글'
 export const VERSE_2027_CAPSULE = '2027 MY VERSE'
 export const VERSE_2027_BRAND = 'UNBLIND · BIBLE WORLD'
 export const VERSE_2027_STORAGE_KEY = 'unblind.bible-world.verse-2027.v1'
+/** 카드 스킨은 수동 토글 없이 스마트폰의 시스템 모드(prefers-color-scheme)를 따른다. */
+export const VERSE_2027_COLOR_SCHEME_QUERY = '(prefers-color-scheme: dark)'
 export const VERSE_2027_NAME_MAX = 12
 /** 9:16 저장 이미지 해상도. */
 export const VERSE_2027_CARD_WIDTH = 1080
@@ -99,6 +101,14 @@ export function isVerseSkin(value: unknown): value is VerseSkin {
   return value === 'dark' || value === 'light'
 }
 
+/**
+ * 시스템 모드 하나로 스킨을 정한다. `(prefers-color-scheme: dark)` 의 matches 를 그대로 받으면
+ * 어두우면 'dark', 밝으면 'light'. 브라우저가 알려 주지 않으면(SSR 등) 'dark' 로 둔다.
+ */
+export function verseSkinFromPrefersDark(prefersDark: boolean | null | undefined): VerseSkin {
+  return prefersDark === false ? 'light' : 'dark'
+}
+
 export function versesForTheme(theme: VerseTheme): Verse2027[] {
   return VERSES_2027.filter((verse) => verse.theme === theme)
 }
@@ -136,12 +146,11 @@ export type Verse2027State = {
   verseId: string
   theme: VerseTheme
   name: string
-  skin: VerseSkin
   redrawUsed: boolean
   drawnAt: string
 }
 
-export type Verse2027DrawOptions = { skin?: VerseSkin; random?: () => number; now?: () => string }
+export type Verse2027DrawOptions = { random?: () => number; now?: () => string }
 
 const defaultNow = () => new Date().toISOString()
 
@@ -157,7 +166,6 @@ export function beginVerse2027Draw(
     verseId: verse.id,
     theme,
     name: normalizeVerse2027Name(name),
-    skin: options.skin === 'light' ? 'light' : 'dark',
     redrawUsed: false,
     drawnAt: (options.now ?? defaultNow)(),
   }
@@ -178,22 +186,21 @@ export function redrawVerse2027(
   return { ...current, verseId: next.id, redrawUsed: true, drawnAt: (options.now ?? defaultNow)() }
 }
 
-export function withVerse2027Skin(state: Verse2027State, skin: VerseSkin): Verse2027State {
-  return isVerseSkin(skin) && state.skin !== skin ? { ...state, skin } : state
-}
-
 export function serializeVerse2027State(state: Verse2027State): string {
   return JSON.stringify({
     verseId: state.verseId,
     theme: state.theme,
     name: normalizeVerse2027Name(state.name),
-    skin: isVerseSkin(state.skin) ? state.skin : 'dark',
     redrawUsed: !!state.redrawUsed,
     drawnAt: typeof state.drawnAt === 'string' ? state.drawnAt : '',
   })
 }
 
-/** localStorage에 남은 값이 깨졌거나 예전 형식이어도 앱은 멈추지 않는다. */
+/**
+ * localStorage에 남은 값이 깨졌거나 예전 형식이어도 앱은 멈추지 않는다.
+ * 예전 버전이 수동 스킨으로 저장한 `skin` 값은 스킨이 시스템 모드를 따르게 되면서 더 이상 쓰지 않고,
+ * 저장된 말씀·테마·이름·다시 뽑기 여부·뽑은 시각은 그대로 복원한다.
+ */
 export function parseVerse2027State(raw: string | null | undefined): Verse2027State | null {
   if (typeof raw !== 'string' || !raw.trim()) return null
   let parsed: unknown
@@ -207,7 +214,6 @@ export function parseVerse2027State(raw: string | null | undefined): Verse2027St
   const verse = findVerse2027(record.verseId as string)
   if (!verse) return null
   if (record.theme !== verse.theme) return null
-  if (!isVerseSkin(record.skin)) return null
   if (typeof record.name !== 'string') return null
   if (typeof record.redrawUsed !== 'boolean') return null
   if (typeof record.drawnAt !== 'string') return null
@@ -215,7 +221,6 @@ export function parseVerse2027State(raw: string | null | undefined): Verse2027St
     verseId: verse.id,
     theme: verse.theme,
     name: normalizeVerse2027Name(record.name),
-    skin: record.skin,
     redrawUsed: record.redrawUsed,
     drawnAt: record.drawnAt,
   }

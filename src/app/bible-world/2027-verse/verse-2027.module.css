@@ -83,6 +83,48 @@
   color-scheme: dark;
 }
 
+/*
+ * 스킨은 시스템 모드(prefers-color-scheme) 전용이다. 하이드레이션 전 SSR 로딩 화면에는
+ * data-skin 이 없으므로, 그 한순간만 미디어 쿼리가 라이트 값을 대신 적용해 깜박임을 막는다.
+ */
+.page:not([data-skin]) .backdrop img[data-bg='dark'] { opacity: 1; }
+
+@media (prefers-color-scheme: light) {
+  .page:not([data-skin]) {
+    --v-ink: #16233f;
+    --v-ink-soft: rgba(38, 52, 82, 0.78);
+    --v-ink-faint: rgba(72, 86, 116, 0.72);
+    --v-gold: #8c6d31;
+    --v-gold-strong: #7a5b22;
+    --v-glass: rgba(255, 255, 255, 0.58);
+    --v-glass-soft: rgba(255, 255, 255, 0.5);
+    --v-glass-rim: rgba(160, 126, 64, 0.4);
+    --v-chip: rgba(255, 255, 255, 0.5);
+    --v-chip-selected: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(238, 226, 198, 0.72));
+    --v-rim-line: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(158, 125, 63, 0.25) 40%, rgba(255, 255, 255, 0.1) 66%, rgba(16, 27, 54, 0.14) 100%);
+    --v-shadow: 0 22px 44px -22px rgba(30, 44, 78, 0.34), 0 3px 10px rgba(30, 44, 78, 0.1);
+    --v-focus: #101b36;
+    --v-card-bg: linear-gradient(165deg, rgba(250, 251, 254, 0.68) 0%, rgba(236, 240, 248, 0.64) 48%, rgba(222, 229, 242, 0.66) 100%);
+    --v-card-border: rgba(190, 158, 96, 0.58);
+    --v-card-glow: rgba(255, 255, 255, 0.6);
+    --v-card-hi: rgba(255, 255, 255, 0.92);
+    --v-card-ink: #16233f;
+    --v-card-name: rgba(122, 96, 44, 0.94);
+    --v-card-rule: rgba(160, 126, 64, 0.62);
+    --v-card-ref: #1b2b4d;
+    --v-card-trans: rgba(92, 104, 128, 0.95);
+    --v-card-brand: rgba(120, 94, 44, 0.92);
+    --v-card-capsule: #8c6d31;
+    --v-card-capsule-line: rgba(176, 142, 80, 0.66);
+    --v-card-mark: #9c7a3c;
+    color-scheme: light;
+  }
+  .page:not([data-skin]) .headline { text-shadow: 0 2px 18px rgba(255, 255, 255, 0.6); }
+  .page:not([data-skin]) .backdrop { background: #e6edf7; }
+  .page:not([data-skin]) .backdrop img[data-bg='dark'] { opacity: 0; }
+  .page:not([data-skin]) .backdrop img[data-bg='light'] { opacity: 1; }
+}
+
 /* 공유 랜딩처럼 이 화면도 시작 스플래시를 건너뛴다. */
 :global(body):has(.page) :global(.ub-launch-splash) {
   display: none;
@@ -639,41 +681,6 @@
   flex: none;
 }
 
-.skinToggle {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--v-glass-rim);
-  background: var(--v-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  box-shadow: inset 0 1px 0 var(--v-card-hi), var(--v-shadow);
-}
-
-.skinToggle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--v-ink-soft);
-  font-size: 0.84rem;
-  font-weight: 720;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.skinToggle button[aria-pressed='true'] {
-  background: linear-gradient(180deg, rgba(249, 234, 200, 0.96), rgba(226, 200, 146, 0.94));
-  color: #1b1406;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 18px -10px rgba(0, 0, 0, 0.6);
-}
-
 .primaryRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 
 .primary,
@@ -786,7 +793,6 @@
   .back,
   .themeChip,
   .drawButton,
-  .skinToggle button,
   .primary,
   .secondary,
   .toast { transition: none; }
@@ -810,9 +816,8 @@
   .input,
   .themeChip,
   .shuffleCard,
-  .skinToggle,
   .secondary { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .page[data-skin='dark'] :is(.card, .back, .input, .themeChip, .skinToggle, .secondary) { background: #101a32; }
-  .page[data-skin='light'] :is(.card, .back, .input, .themeChip, .skinToggle, .secondary) { background: #f6f5f1; }
+  .page[data-skin='dark'] :is(.card, .back, .input, .themeChip, .secondary) { background: #101a32; }
+  .page[data-skin='light'] :is(.card, .back, .input, .themeChip, .secondary) { background: #f6f5f1; }
 }

@@ -1,18 +1,39 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react'
 import {
-  VERSE_2027_BACKGROUNDS, VERSE_2027_CAPSULE, VERSE_2027_NAME_MAX, VERSE_2027_STORAGE_KEY,
+  VERSE_2027_BACKGROUNDS, VERSE_2027_CAPSULE, VERSE_2027_COLOR_SCHEME_QUERY, VERSE_2027_NAME_MAX, VERSE_2027_STORAGE_KEY,
   VERSE_2027_THEMES, VERSE_2027_TRANSLATION, beginVerse2027Draw, canRedrawVerse2027, findVerse2027,
   normalizeVerse2027Name, parseVerse2027State, redrawVerse2027, serializeVerse2027State,
-  verse2027NameLine, withVerse2027Skin,
+  verse2027NameLine, verseSkinFromPrefersDark,
   type Verse2027, type Verse2027State, type VerseSkin, type VerseTheme,
 } from '@/lib/verse2027'
 import { renderVerse2027CardBlob, verseCardFontSize } from './verse2027Card'
 import styles from './verse-2027.module.css'
 
 type Phase = 'loading' | 'pick' | 'shuffle' | 'reveal' | 'result'
+
+/** 스마트폰 시스템 모드(prefers-color-scheme) 구독 — 수동 토글 없이 이것 하나로 스킨을 정한다. */
+function subscribeColorScheme(onChange: () => void) {
+  const query = window.matchMedia?.(VERSE_2027_COLOR_SCHEME_QUERY)
+  if (!query) return () => {}
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }
+  query.addListener?.(onChange)
+  return () => query.removeListener?.(onChange)
+}
+
+function readSystemSkin(): VerseSkin {
+  return verseSkinFromPrefersDark(window.matchMedia?.(VERSE_2027_COLOR_SCHEME_QUERY)?.matches)
+}
+
+/** 서버 렌더와 하이드레이션 첫 프레임에는 아직 모르므로 null — CSS 미디어 쿼리가 대신한다. */
+function readServerSkin(): VerseSkin | null {
+  return null
+}
 
 function BackIcon() {
   return (
@@ -56,7 +77,8 @@ function CardArt({ verse, skin, name }: { verse: Verse2027; skin: VerseSkin; nam
 export function Verse2027Client() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [state, setState] = useState<Verse2027State | null>(null)
-  const [skin, setSkin] = useState<VerseSkin>('dark')
+  // 스킨은 스마트폰의 시스템 모드(prefers-color-scheme)만 따른다. 하이드레이션 전에는 null 이다.
+  const skin = useSyncExternalStore<VerseSkin | null>(subscribeColorScheme, readSystemSkin, readServerSkin)
   const [name, setName] = useState('')
   const [theme, setTheme] = useState<VerseTheme | null>(null)
   const [flipKey, setFlipKey] = useState(0)
@@ -92,12 +114,9 @@ export function Verse2027Client() {
       } catch { restored = null }
       if (restored) {
         setState(restored)
-        setSkin(restored.skin)
         setName(restored.name)
         setPhase('result')
       } else {
-        const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches
-        setSkin(prefersLight ? 'light' : 'dark')
         setPhase('pick')
       }
     })
@@ -119,7 +138,6 @@ export function Verse2027Client() {
       const next = produce()
       if (!next) { setPhase(state ? 'result' : 'pick'); return }
       setState(next)
-      setSkin(next.skin)
       persist(next)
       setFlipKey((key) => key + 1)
       setPhase('reveal')
@@ -131,7 +149,7 @@ export function Verse2027Client() {
     event?.preventDefault()
     if (!theme || phase === 'shuffle') return
     const picked = theme
-    runDraw(() => beginVerse2027Draw(picked, name, { skin, random: Math.random }), picked)
+    runDraw(() => beginVerse2027Draw(picked, name, { random: Math.random }), picked)
   }
 
   function redraw() {
@@ -140,16 +158,10 @@ export function Verse2027Client() {
     runDraw(() => redrawVerse2027(current, { random: Math.random }), current.theme)
   }
 
-  function changeSkin(next: VerseSkin) {
-    setSkin(next)
-    setState((previous) => {
-      if (!previous) return previous
-      const updated = withVerse2027Skin(previous, next)
-      persist(updated)
-      return updated
-    })
-  }
-
+  // 하이드레이션 전 한순간은 CSS 미디어 쿼리가 대신하고, 여기서는 마지막으로 한 번 더 확인한다.
+  const activeSkin: VerseSkin = skin ?? verseSkinFromPrefersDark(
+    typeof window !== 'undefined' ? window.matchMedia?.(VERSE_2027_COLOR_SCHEME_QUERY).matches : undefined,
+  )
   const cardName = state?.name ?? normalizeVerse2027Name(name)
   const canRedraw = canRedrawVerse2027(state)
 
@@ -166,7 +178,7 @@ export function Verse2027Client() {
 
   async function buildBlob() {
     if (!verse) throw new Error('no verse')
-    return renderVerse2027CardBlob({ verse, name: cardName, skin })
+    return renderVerse2027CardBlob({ verse, name: cardName, skin: activeSkin })
   }
 
   async function savePng() {
@@ -174,7 +186,7 @@ export function Verse2027Client() {
     setBusy('save')
     try {
       const blob = await buildBlob()
-      downloadBlob(blob, `unblind-2027-verse-${verse.id}-${skin}.png`)
+      downloadBlob(blob, `unblind-2027-verse-${verse.id}-${activeSkin}.png`)
       flashToast('1080×1920 말씀카드로 저장했어요')
     } catch {
       flashToast('이미지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
@@ -188,7 +200,7 @@ export function Verse2027Client() {
     setBusy('share')
     try {
       const blob = await buildBlob()
-      const filename = `unblind-2027-verse-${verse.id}-${skin}.png`
+      const filename = `unblind-2027-verse-${verse.id}-${activeSkin}.png`
       const file = new File([blob], filename, { type: 'image/png' })
       const url = `${window.location.origin}/bible-world/2027-verse`
       const title = '2027 바이블 월드 말씀카드'
@@ -220,7 +232,7 @@ export function Verse2027Client() {
   const themeInfo = VERSE_2027_THEMES.find((item) => item.theme === shuffleTheme)
 
   return (
-    <div className={styles.page} data-verse2027-root data-skin={skin} data-verse2027-phase={phase}>
+    <div className={styles.page} data-verse2027-root data-skin={skin ?? undefined} data-verse2027-phase={phase}>
       <div className={styles.backdrop} aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={VERSE_2027_BACKGROUNDS.dark} alt="" data-bg="dark" data-active={skin === 'dark'} draggable={false} decoding="async" />
@@ -317,20 +329,10 @@ export function Verse2027Client() {
               </p>
               <div className={styles.stage} data-flipping={phase === 'reveal' ? 'true' : 'false'}>
                 <div key={flipKey} className={styles.flipper}>
-                  <CardArt verse={verse} skin={skin} name={state.name} />
+                  <CardArt verse={verse} skin={activeSkin} name={state.name} />
                 </div>
               </div>
               <section className={styles.actions} aria-label="말씀카드 저장과 공유">
-                <div className={styles.skinToggle} role="group" aria-label="카드 스킨">
-                  <button type="button" aria-pressed={skin === 'dark'} data-skin-toggle="dark" onClick={() => changeSkin('dark')}>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
-                    다크
-                  </button>
-                  <button type="button" aria-pressed={skin === 'light'} data-skin-toggle="light" onClick={() => changeSkin('light')}>
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" /></svg>
-                    라이트
-                  </button>
-                </div>
                 <div className={styles.primaryRow}>
                   <button type="button" className={styles.primary} data-verse-save onClick={() => void savePng()} disabled={busy !== null} aria-busy={busy === 'save'}>
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19.5h14" /></svg>

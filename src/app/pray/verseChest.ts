@@ -17,12 +17,32 @@ import { WORLD_VERSE_CHEST } from '@/lib/unblindWorld'
 
 export const VERSE_CHEST_LABEL = '2027 말씀카드 뽑기'
 export const VERSE_CHEST_LABEL_LINES = ['2027', '말씀카드 뽑기'] as const
-/** 입장 시점(남쪽, x=0)에서 가장 크게 읽히도록 함 위 살짝 왼쪽(길 가운데 쪽)에 띄운다. */
-export const VERSE_CHEST_LABEL_ANCHOR = {
-  x: .62, y: 3.02, z: WORLD_VERSE_CHEST.z - .08, width: 2.86, height: 1.43,
-} as const
 /** 궤짝 자체는 살짝 키워 광장에서 존재감을 준다(충돌 반지름 .70과 함께 맞춘다). */
 const CHEST_SCALE = 1.14
+const CHEST_GROUND = jerusalemHeight(WORLD_VERSE_CHEST.x, WORLD_VERSE_CHEST.z)
+/** 궤짝 몸통(바닥 .09 ~ 뚜껑 받침 .65)의 가운데 높이 — 로컬 기준. */
+const CHEST_BODY_CENTER_LOCAL = .37
+/** 열린 뚜껑 맨 꼭대기까지의 높이 — 로컬 기준(뚜껑 경첩 y=.65 + 반지름 .41 × 열림 각도 보정). */
+const VERSE_CHEST_LID_TOP_LOCAL = 1.40
+/** 함 몸통의 3D 기하 중심(지면 기준). 글씨 정렬과 투영 검증의 기준점. */
+export const VERSE_CHEST_CENTER = {
+  x: WORLD_VERSE_CHEST.x, y: CHEST_GROUND + CHEST_BODY_CENTER_LOCAL * CHEST_SCALE, z: WORLD_VERSE_CHEST.z,
+} as const
+/** 열린 뚜껑 꼭대기(월드 y). 글씨 하단은 이 위에 뜬다. */
+export const VERSE_CHEST_LID_TOP = CHEST_GROUND + VERSE_CHEST_LID_TOP_LOCAL * CHEST_SCALE
+export const VERSE_CHEST_LABEL_SIZE = { width: 2.22, height: 1.11 } as const
+/** 열린 뚜껑과 글씨 하단 사이 여유(부유 ±.085 포함 0.5~0.75m). */
+export const VERSE_CHEST_LABEL_GAP = .62
+/**
+ * 3D 플로팅 글씨의 중심. 함 중심(x, z)과 정확히 같은 수직축 위에 두어
+ * 어떤 각도에서 빌보드로 돌아도 화면에서 함 바로 위에 선다.
+ */
+export const VERSE_CHEST_LABEL_ANCHOR = {
+  x: WORLD_VERSE_CHEST.x,
+  y: VERSE_CHEST_LID_TOP + VERSE_CHEST_LABEL_GAP + VERSE_CHEST_LABEL_SIZE.height / 2,
+  z: WORLD_VERSE_CHEST.z,
+  width: VERSE_CHEST_LABEL_SIZE.width, height: VERSE_CHEST_LABEL_SIZE.height,
+} as const
 export const VERSE_CHEST_LABEL_YAW = Math.atan2(-VERSE_CHEST_LABEL_ANCHOR.x, 12.4 - VERSE_CHEST_LABEL_ANCHOR.z)
 
 const FONT_STACK = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'
@@ -442,6 +462,8 @@ export function buildVerseChest(root: Group): VerseChestHandle {
   root.add(chest)
 
   // ── 함 위에 크게 뜨는 3D 플로팅 글씨 ────────────────────
+  // 피벗은 함 중심 바로 위의 앵커 하나. 6겹 적층은 피벗을 기준으로 앞뒤에 고르게 놓아
+  // 어느 방향에서 빌보드로 돌아도 글씨의 3D 중심이 함의 수직축 위에 머문다.
   const anchor = VERSE_CHEST_LABEL_ANCHOR
   const label = new Group()
   label.name = 'verse-2027-label'
@@ -450,14 +472,16 @@ export function buildVerseChest(root: Group): VerseChestHandle {
   const sideTexture = trackTexture(labelCanvas('side'))
   const labelGeometry = track(new PlaneGeometry(anchor.width, anchor.height))
   const layers: { mesh: Mesh; baseY: number }[] = []
+  const spacing = .03
+  const faceZ = spacing * 2.5
   // 뒤에서 앞으로 적층: 두꺼운 브론즈 측면 5겹 + 샴페인골드 앞면
   for (let depth = 5; depth >= 1; depth--) {
     const side = new Mesh(labelGeometry, new MeshBasicMaterial({
       map: sideTexture, transparent: true, alphaTest: .32, depthWrite: true, toneMapped: false, color: bronzeTint(depth),
       side: DoubleSide,
     }))
-    side.position.z = -depth * .036
-    side.position.y = -depth * .008
+    side.position.z = faceZ - depth * spacing
+    side.position.y = -depth * .006
     materials.push(side.material as Material)
     label.add(side)
     layers.push({ mesh: side, baseY: side.position.y })
@@ -465,6 +489,7 @@ export function buildVerseChest(root: Group): VerseChestHandle {
   const face = new Mesh(labelGeometry, new MeshBasicMaterial({
     map: frontTexture, transparent: true, alphaTest: .32, depthWrite: true, toneMapped: false,
   }))
+  face.position.z = faceZ
   materials.push(face.material as Material)
   label.add(face)
   label.rotation.y = VERSE_CHEST_LABEL_YAW
