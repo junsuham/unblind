@@ -284,8 +284,13 @@ describe('2027 말씀카드함 — 바이블 월드 3D 배치와 진입', () => 
     expect(chest).not.toContain('.glb')
     expect(css).toContain('.verseChestPrompt')
     expect(css).toContain('backdrop-filter: blur(26px) saturate(175%);')
-    expect(page).toContain('data-bible-world-verse2027')
-    expect(page).toContain('href={VERSE_2027_PAGE_PATH}')
+    // 랜딩(/bible-world)에는 말씀카드 뽑기 버튼을 두지 않는다 — 실제 3D 월드에 들어와서 함으로 진입한다
+    const landingCss = read('../src/app/bible-world/bible-world.module.css')
+    expect(page).not.toContain('data-bible-world-verse2027')
+    expect(page).not.toContain('VERSE_2027_PAGE_PATH')
+    expect(page).not.toContain('verseLink')
+    expect(page).not.toContain('말씀카드 뽑기')
+    expect(landingCss).not.toContain('verseLink')
     // 저장 파일 경로도 빌드 산출물에 있어야 한다
     expect(existsSync(publicFile('../src/app/bible-world/2027-verse/page.tsx'))).toBe(true)
     expect(read('../src/app/bible-world/2027-verse/verse-2027.module.css')).toContain('Noto+Serif+KR')

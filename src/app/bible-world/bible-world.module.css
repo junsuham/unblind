@@ -245,70 +245,6 @@
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 
-/* 2027 말씀카드 뽑기 — 주 CTA(입장하기) 아래 작은 리퀴드 글래스 진입 링크 */
-.verseLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  margin-top: 2px;
-  padding: 6px 12px 6px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(238, 224, 188, 0.34);
-  background: linear-gradient(180deg, rgba(40, 48, 78, 0.5) 0%, rgba(12, 18, 36, 0.62) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 14px 30px -16px rgba(0, 0, 0, 0.8), 0 0 22px -10px rgba(238, 224, 188, 0.45);
-  color: #F5F5F7;
-  text-decoration: none;
-  transition: transform 0.16s ease, border-color 0.16s ease;
-}
-
-.verseLinkMark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  border-radius: 50%;
-  color: #2a1c06;
-  background: radial-gradient(circle at 32% 26%, #fff8e2 0%, #f2dfaa 52%, #d7b16a 100%);
-  box-shadow: 0 0 14px rgba(238, 224, 188, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-.verseLinkCopy {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.verseLinkCopy small {
-  color: #E7D3A4;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-}
-
-.verseLinkCopy strong {
-  color: #F5F5F7;
-  font-size: 0.86rem;
-  font-weight: 760;
-  letter-spacing: -0.01em;
-}
-
-.verseLinkArrow {
-  flex: none;
-  color: #E7D3A4;
-  transition: transform 0.16s ease;
-}
-
-.verseLink:active { transform: scale(0.98); }
-
-@media (hover: hover) {
-  .verseLink:hover { border-color: rgba(238, 224, 188, 0.56); }
-  .verseLink:hover .verseLinkArrow { transform: translateX(2px); }
-}
-
 /* ---------- Toast feedback ---------- */
 
 .toast {
@@ -502,15 +438,8 @@
   .cta,
   .cta svg,
   .iconButton,
-  .toast,
-  .verseLink,
-  .verseLinkArrow {
+  .toast {
     transition: none;
-  }
-
-  .verseLink:active,
-  .verseLink:hover .verseLinkArrow {
-    transform: none;
   }
 
   .qrOverlay,
@@ -530,14 +459,9 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .iconButton,
-  .toast,
-  .verseLink {
+  .toast {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  .verseLink {
-    background: #0E1830;
   }
 
   .iconButton {
