@@ -122,9 +122,9 @@ export function getFaithNextStep(checkin?: FaithCheckinInsight | null) {
       return {
         eyebrow: '연결되는 다음 걸음',
         title: '익명의 응원과 기도를 이어가보세요',
-        description: '마니또에게 부담 없는 한마디를 전할 수 있어요.',
-        href: '/manitto',
-        action: '마니또 만나기',
+        description: '함께 기도하는 사람들의 기도 제목에 마음을 보탤 수 있어요.',
+        href: '/board/prayer',
+        action: '익명 기도방 가기',
       }
     case 'grateful':
       return {

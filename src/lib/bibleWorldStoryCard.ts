@@ -233,8 +233,8 @@ function drawBackground(context: CanvasRenderingContext2D, image: HTMLImageEleme
   } else {
     const fallback = context.createLinearGradient(0, 0, STORY_CARD_WIDTH, STORY_CARD_HEIGHT)
     fallback.addColorStop(0, '#3a2c20')
-    fallback.addColorStop(0.5, '#232b42')
-    fallback.addColorStop(1, '#0f1320')
+    fallback.addColorStop(0.5, '#16294A')
+    fallback.addColorStop(1, '#040813')
     context.fillStyle = fallback
     context.fillRect(0, 0, STORY_CARD_WIDTH, STORY_CARD_HEIGHT)
   }

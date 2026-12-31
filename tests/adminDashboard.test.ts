@@ -284,12 +284,11 @@ describe('/admin operations dashboard', () => {
       '/admin/actions',
       '/admin/safety',
       '/admin/top100',
-      '/admin/manitto',
       '/admin/account',
     ]) {
       expect(html, href).toContain(`data-quick-tile="${href}"`)
     }
-    expect(html.match(/data-quick-tile=/g)).toHaveLength(9)
+    expect(html.match(/data-quick-tile=/g)).toHaveLength(8)
 
     const quickText = textOf(quick)
     expect(quickText).toContain('문의 접수함')
@@ -304,9 +303,8 @@ describe('/admin operations dashboard', () => {
     expect(quickText).toContain('작동 중')
     expect(quickText).toContain('오・찬・추')
     expect(quickText).toContain('활성 곡 12곡')
-    expect(quickText).toContain('마니또')
-    expect(quickText).toContain('ON')
     expect(quickText).toContain('계정·알림·차단')
+    expect(quickText).not.toContain('마니또')
   })
 
   it('shows a compact all-clear banner when nothing is waiting', async () => {
@@ -342,7 +340,6 @@ describe('/admin operations dashboard', () => {
     expect(html).toContain('aria-valuenow="0"')
     expect(textOf(html)).toContain('처리 대기 0 건')
     expect(textOf(html)).toContain('활성 사용자 0 명')
-    expect(textOf(html)).toContain('OFF')
   })
 
   it('falls back quietly to zero when the presence query errors', async () => {

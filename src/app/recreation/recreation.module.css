@@ -1231,7 +1231,7 @@
 
   .heroDice {
     border-color: rgba(var(--ub-color-brand-rgb), 0.18);
-    background: linear-gradient(145deg, #1E2E52, #101A34);
+    background: linear-gradient(145deg, #1E2E52, #0B172F);
   }
 
   .safetyCard {

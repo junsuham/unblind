@@ -35,7 +35,7 @@ function TrailMap({ progress }: { progress: number }) {
         const at = sampleGolgothaPath(stop.progress)
         return <circle key={stop.id} cx={at.x} cy={at.z} r=".7" fill="#efc081" />
       })}
-      <circle cx={p.x} cy={p.z} r="1.45" fill="#fff3c9" stroke="#121626" strokeWidth=".55" />
+      <circle cx={p.x} cy={p.z} r="1.45" fill="#fff3c9" stroke="#0B172F" strokeWidth=".55" />
     </svg>
     <span>지도 모드</span>
   </div>

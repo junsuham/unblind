@@ -41,6 +41,22 @@ export function getKoreaDate(value = new Date()) {
   }).format(value)
 }
 
+const koreanWeekdays = ['일', '월', '화', '수', '목', '금', '토'] as const
+const KOREA_OFFSET_MS = 9 * 60 * 60 * 1000
+
+/**
+ * Today's home check-in heading in KST — e.g. `12.31(목), 나의 마음은?`.
+ * Korea has no DST, so shifting the instant by +9h and reading UTC parts is exact
+ * and keeps the midnight / weekday rollover independent of the device timezone.
+ */
+export function formatFaithCheckinHeading(value = new Date()): string {
+  const kst = new Date(value.getTime() + KOREA_OFFSET_MS)
+  const month = kst.getUTCMonth() + 1
+  const day = kst.getUTCDate()
+  const weekday = koreanWeekdays[kst.getUTCDay()]
+  return `${month}.${day}(${weekday}), 나의 마음은?`
+}
+
 export function isYearMonth(value: string) {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
 }

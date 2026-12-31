@@ -25,17 +25,17 @@
 
 @media (prefers-color-scheme: dark) {
   .page {
-    --kit-bg: #050914;
+    --kit-bg: #040813;
     --kit-text: #F5F5F7;
     --kit-muted: #9CA6BA;
     --kit-ink: #E7D3A4;
     --kit-line: rgba(255, 255, 255, 0.14);
-    --kit-card: rgba(18, 28, 52, 0.72);
+    --kit-card: rgba(11, 23, 47, 0.72);
     --kit-soft: rgba(255, 255, 255, 0.06);
     --kit-tint: rgba(238, 224, 188, 0.12);
     --kit-tint-line: rgba(238, 224, 188, 0.34);
     --kit-cta: #EEE0BC;
-    --kit-button-text: #0A1224;
+    --kit-button-text: #071021;
     --kit-shadow: 0 5px 20px rgb(0 0 0 / 22%);
   }
 }

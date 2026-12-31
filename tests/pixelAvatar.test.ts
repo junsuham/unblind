@@ -49,10 +49,12 @@ describe('shared Bible pixel avatars', () => {
     }
   })
 
-  it('selects a preset without file import or a ChatGPT connection', () => {
+  it('saves a tapped preset and background straight away without file import or a ChatGPT connection', () => {
     const avatar = read('../src/app/components/FaithAvatar.tsx')
     expect(avatar).toContain('캐릭터 선택')
-    expect(avatar).toContain('saveBibleAvatarPreset(storageScope, draft.id)')
+    expect(avatar).toContain('saveBibleAvatarPreset(storageScope, preset.id)')
+    expect(avatar).toContain('saveBibleAvatarSceneId(storageScope, option.id')
+    expect(avatar).not.toContain('draft')
     expect(avatar).not.toMatch(/fetch\(|chatgpt\.com|type="file"|FormData/)
   })
 })

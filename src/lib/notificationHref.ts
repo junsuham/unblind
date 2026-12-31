@@ -3,7 +3,6 @@ const allowedPrefixes = [
   '/board/',
   '/activity',
   '/notifications',
-  '/manitto',
   '/praise',
   '/gratitude',
   '/journey',

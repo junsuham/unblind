@@ -10,7 +10,7 @@
   overflow: hidden;
   color: #F5F5F7;
   color-scheme: dark;
-  background: #050914;
+  background: #040813;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -27,7 +27,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: #0a1226;
+  background: #0B172F;
   pointer-events: none;
 }
 
@@ -67,14 +67,14 @@
   background:
     linear-gradient(
       180deg,
-      rgba(5, 9, 20, 0.72) 0%,
-      rgba(5, 9, 20, 0.3) 9%,
-      rgba(5, 9, 20, 0) 22%,
-      rgba(5, 9, 20, 0) 42%,
-      rgba(6, 11, 24, 0.32) 58%,
-      rgba(6, 11, 24, 0.72) 74%,
-      rgba(6, 11, 24, 0.92) 88%,
-      rgba(5, 9, 20, 0.97) 100%
+      rgba(4, 8, 19, 0.72) 0%,
+      rgba(4, 8, 19, 0.3) 9%,
+      rgba(4, 8, 19, 0) 22%,
+      rgba(4, 8, 19, 0) 42%,
+      rgba(5, 10, 21, 0.32) 58%,
+      rgba(5, 10, 21, 0.72) 74%,
+      rgba(5, 10, 21, 0.92) 88%,
+      rgba(4, 8, 19, 0.97) 100%
     ),
     radial-gradient(120% 60% at 50% 34%, rgba(238, 224, 188, 0.1), rgba(238, 224, 188, 0) 70%);
 }
@@ -135,7 +135,7 @@
   padding: 0;
   border: 1px solid rgba(238, 224, 188, 0.24);
   border-radius: 50%;
-  background: rgba(10, 18, 36, 0.5);
+  background: rgba(8, 16, 34, 0.5);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
   box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -154,7 +154,7 @@
 
 @media (hover: hover) {
   .iconButton:hover {
-    background: rgba(16, 28, 54, 0.72);
+    background: rgba(10, 22, 46, 0.72);
   }
 }
 
@@ -207,7 +207,7 @@
   border-radius: 14px;
   background: linear-gradient(135deg, #F5EBCF 0%, #E2CD9C 55%, #C9A96A 100%);
   box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.78), 0 0 28px rgba(238, 224, 188, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  color: #0A1224;
+  color: #071021;
   font-size: 1.04rem;
   font-weight: 820;
   letter-spacing: -0.02em;
@@ -257,7 +257,7 @@
   padding: 10px 15px;
   border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 16px;
-  background: rgba(10, 18, 36, 0.9);
+  background: rgba(8, 16, 34, 0.9);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.7);
@@ -291,7 +291,7 @@
   place-items: center;
   padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
     max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-  background: rgba(5, 9, 20, 0.72);
+  background: rgba(4, 8, 19, 0.72);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   animation: fadeIn 0.18s ease;
@@ -305,7 +305,7 @@
   padding: 18px 20px 20px;
   border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 28px;
-  background: linear-gradient(180deg, rgba(20, 32, 60, 0.94) 0%, rgba(8, 14, 30, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(12, 26, 53, 0.94) 0%, rgba(5, 12, 26, 0.96) 100%);
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(238, 224, 188, 0.16);
   color: #F5F5F7;
   text-align: center;
@@ -465,10 +465,10 @@
   }
 
   .iconButton {
-    background: #0E1830;
+    background: #0B172F;
   }
 
   .toast {
-    background: #081022;
+    background: #071021;
   }
 }

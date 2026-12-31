@@ -9,7 +9,7 @@
   background:
     radial-gradient(ellipse 74% 46% at 50% 106%, rgba(242, 223, 170, .18) 0%, rgba(242, 223, 170, 0) 68%),
     radial-gradient(ellipse 90% 70% at 18% 4%, rgba(122, 148, 214, .16) 0%, rgba(122, 148, 214, 0) 62%),
-    radial-gradient(ellipse at 50% 40%, #222b45 0%, #0f1426 46%, #070912 100%);
+    radial-gradient(ellipse at 50% 40%, #14263F 0%, #0A1730 46%, #040813 100%);
   color: #f5f5f7;
   font-family: var(--ub-font-system);
   transition: opacity .34s ease-out, visibility 0s linear .34s;
@@ -24,7 +24,7 @@
   text-align: center;
   padding: clamp(24px, 6.4vw, 34px) clamp(28px, 9vw, 48px) clamp(22px, 5.6vw, 30px);
   border-radius: clamp(28px, 9vw, 38px);
-  background: linear-gradient(165deg, rgba(62, 72, 104, .44) 0%, rgba(20, 25, 44, .58) 48%, rgba(10, 13, 24, .66) 100%);
+  background: linear-gradient(165deg, rgba(62, 72, 104, .44) 0%, rgba(11, 22, 44, .58) 48%, rgba(5, 10, 22, .66) 100%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   backdrop-filter: blur(28px) saturate(160%);
   box-shadow:
@@ -104,5 +104,5 @@
   .mark { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .mark { -webkit-backdrop-filter: none; backdrop-filter: none; background: #111728; }
+  .mark { -webkit-backdrop-filter: none; backdrop-filter: none; background: #0B172F; }
 }

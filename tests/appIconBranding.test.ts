@@ -45,7 +45,7 @@ describe('Unblind launcher branding stays separate from the in-app drawer', () =
   })
 
   it('matches the 2027 midnight-navy splash colour to the N2 icon set', () => {
-    expect(manifest().theme_color).toBe('#081022')
-    expect(manifest().background_color).toBe('#081022')
+    expect(manifest().theme_color).toBe('#0B172F')
+    expect(manifest().background_color).toBe('#0B172F')
   })
 })

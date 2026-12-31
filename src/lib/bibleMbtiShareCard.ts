@@ -90,9 +90,9 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   if (!context) throw new Error('Canvas is unavailable')
 
   const background = context.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT)
-  background.addColorStop(0, '#0E1830')
-  background.addColorStop(0.52, '#081022')
-  background.addColorStop(1, '#050914')
+  background.addColorStop(0, '#0B172F')
+  background.addColorStop(0.52, '#071021')
+  background.addColorStop(1, '#040813')
   context.fillStyle = background
   context.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
 
@@ -103,7 +103,7 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   context.fillRect(0, 0, CARD_WIDTH, 900)
 
   roundedRect(context, 58, 58, 964, 1234, 66)
-  context.fillStyle = 'rgba(18, 28, 52, 0.92)'
+  context.fillStyle = 'rgba(11, 23, 47, 0.92)'
   context.fill()
   context.strokeStyle = 'rgba(238, 224, 188, 0.22)'
   context.lineWidth = 2
@@ -133,7 +133,7 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   context.fillRect(160, 154, 760, 760)
   context.beginPath()
   context.ellipse(540, 837, 203, 21, 0, 0, Math.PI * 2)
-  context.fillStyle = 'rgba(8, 14, 30, 0.24)'
+  context.fillStyle = 'rgba(5, 12, 26, 0.24)'
   context.fill()
   drawContainedSprite(context, characterImage, 230, 198, 620, 660)
   context.restore()
@@ -145,7 +145,7 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   roundedRect(context, 442, 866, 196, 66, 33)
   context.fillStyle = '#EEE0BC'
   context.fill()
-  context.fillStyle = '#0A1224'
+  context.fillStyle = '#071021'
   context.font = font(900, 30)
   context.fillText(result.type, 540, 909)
 

@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { officialPraiseTracks } from '@/lib/officialPraiseTracks'
-import { getHomeManittoPhase, type HomeManittoState } from '@/lib/homeManitto'
 import { OPEN_PRAISE_PLAYER_EVENT, type PraisePlayerTrack } from './praisePlayerEvents'
 import { SystemIcon } from './ui/SystemIcon'
 import styles from './HomeAppDrawer.module.css'
@@ -15,19 +14,9 @@ type HomeAppItem = {
   description: string
   /** Omitted for 오늘의 찬양, which opens the global praise player instead of navigating. */
   href?: string
-  /** Only rendered when the user's real manitto week is waiting or matched. */
-  needsManittoBadge?: boolean
 }
 
 export const homeApps: readonly HomeAppItem[] = [
-  {
-    id: 'manitto',
-    title: '마니또 만들기',
-    sub: '비공개 추첨 · 미션 체크',
-    description: '모임 참가자를 등록하고 각자의 마니또를 비공개로 추첨',
-    href: '/manitto/maker',
-    needsManittoBadge: true,
-  },
   {
     id: 'praise',
     title: '오늘의 찬양',
@@ -88,35 +77,15 @@ export const homeApps: readonly HomeAppItem[] = [
 const GRID_DIALOG_ID = 'home-app-grid-dialog'
 const GRID_TITLE_ID = 'home-app-grid-title'
 
-type ManittoBadge = 'waiting' | 'matched' | null
-
 export function HomeAppDrawer({
   tracks,
 }: {
   tracks: PraisePlayerTrack[]
 }) {
   const [gridOpen, setGridOpen] = useState(false)
-  const [manittoBadge, setManittoBadge] = useState<ManittoBadge>(null)
   const gridButtonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    let alive = true
-    fetch('/api/manitto', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((state: HomeManittoState | null) => {
-        if (!alive || !state) return
-        const phase = getHomeManittoPhase(state)
-        setManittoBadge(phase === 'matched' ? 'matched' : phase === 'waiting' ? 'waiting' : null)
-      })
-      .catch(() => {
-        // Without confirmed state the card stays unbadged instead of showing a made-up status.
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
 
   useEffect(() => {
     if (!gridOpen) return
@@ -168,7 +137,6 @@ export function HomeAppDrawer({
 
   function renderCard(app: HomeAppItem, index: number, variant: 'rail' | 'grid') {
     const descriptionId = `home-app-${variant}-${app.id}-help`
-    const badge = app.needsManittoBadge ? manittoBadge : null
     const isPraise = app.id === 'praise'
 
     return (
@@ -188,12 +156,6 @@ export function HomeAppDrawer({
           <strong>{app.title}</strong>
           <small>{app.sub}</small>
         </span>
-        {badge && (
-          <span className={styles.statusBadge} data-state={badge}>
-            <i aria-hidden="true" />
-            {badge === 'matched' ? '진행 중' : '대기 중'}
-          </span>
-        )}
         {isPraise && (
           <span className={styles.play} aria-hidden="true">
             <SystemIcon name="play" size={15} filled />
@@ -246,7 +208,7 @@ export function HomeAppDrawer({
       </div>
 
       <div className={styles.railWrap}>
-        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 9개 가로 스와이프">
+        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 8개 가로 스와이프">
           {homeApps.map((app, index) => (
             <li key={app.id}>{renderCard(app, index, 'rail')}</li>
           ))}
@@ -271,7 +233,7 @@ export function HomeAppDrawer({
           >
             <div className={styles.gridHead}>
               <h2 id={GRID_TITLE_ID} className={styles.gridTitle}>
-                언블라인드 앱 <span className={styles.gridCount}>9개</span>
+                언블라인드 앱 <span className={styles.gridCount}>8개</span>
               </h2>
               <button
                 ref={closeButtonRef}

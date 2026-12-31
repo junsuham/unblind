@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F5F1" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#081022" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B172F" />
     <title>연결 확인 | 언블라인드</title>
     <style>
       :root {
@@ -40,16 +40,16 @@
 
       @media (prefers-color-scheme: dark) {
         :root {
-          /* 2027 dark — midnight navy, champagne gold, liquid glass */
-          --offline-base: #050914;
+          /* 2027 dark — UNBLIND icon navy (#0B172F → #040813), champagne gold, liquid glass */
+          --offline-base: #040813;
           --offline-background:
             radial-gradient(ellipse 88% 62% at 16% 8%, rgba(238, 224, 188, 0.14) 0%, rgba(238, 224, 188, 0) 58%),
             radial-gradient(ellipse 76% 58% at 88% 20%, rgba(158, 125, 63, 0.16) 0%, rgba(158, 125, 63, 0) 58%),
-            radial-gradient(ellipse 85% 70% at 78% 90%, rgba(28, 44, 82, 0.55) 0%, rgba(28, 44, 82, 0) 62%),
-            radial-gradient(ellipse 70% 60% at 10% 84%, rgba(12, 22, 46, 0.72) 0%, rgba(12, 22, 46, 0) 60%),
-            linear-gradient(160deg, #0A1226 0%, #050914 52%, #081022 100%);
-          --offline-surface: rgba(18, 28, 52, 0.62);
-          --offline-surface-solid: #0E162A;
+            radial-gradient(ellipse 85% 70% at 78% 90%, rgba(11, 23, 47, 0.72) 0%, rgba(11, 23, 47, 0) 62%),
+            radial-gradient(ellipse 70% 60% at 10% 84%, rgba(6, 15, 32, 0.72) 0%, rgba(6, 15, 32, 0) 60%),
+            linear-gradient(160deg, #0B172F 0%, #040813 55%, #030712 100%);
+          --offline-surface: rgba(11, 23, 47, 0.62);
+          --offline-surface-solid: #0B172F;
           --offline-border: rgba(255, 255, 255, 0.14);
           --offline-border-strong: rgba(238, 224, 188, 0.52);
           --offline-rim: linear-gradient(140deg, rgba(255, 255, 255, 0.28) 0%, rgba(238, 224, 188, 0.14) 38%, rgba(255, 255, 255, 0.03) 62%, rgba(0, 0, 0, 0.35) 100%);
@@ -63,7 +63,7 @@
           --offline-icon-ring: rgba(238, 224, 188, 0.28);
           --offline-icon-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.7);
           --offline-button-background: linear-gradient(180deg, #F5EBCF 0%, #E2CD9C 100%);
-          --offline-button-text: #0A1224;
+          --offline-button-text: #040813;
           --offline-button-shadow: 0 10px 24px -10px rgba(238, 224, 188, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
           --offline-focus: rgba(238, 224, 188, 0.9);
         }

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { getOptionalBetaUser } from '@/lib/betaAuth'
 import { BIBLE_WORLD_SHARE_URL } from '@/lib/bibleWorldShare'
+import { resolveBibleWorldExitHref } from '@/lib/bibleWorldReturn'
 import { VERSE_2027_PAGE_PATH } from '@/lib/verse2027'
 import { Verse2027Client } from './Verse2027Client'
 
@@ -26,10 +28,17 @@ export const metadata: Metadata = {
   },
 }
 
-export default function Verse2027Page() {
+export const dynamic = 'force-dynamic'
+
+export default async function Verse2027Page({ searchParams }: { searchParams: Promise<{ returnTo?: string | string[] }> }) {
+  // Members who came in through 바이블 월드 go back to the app, never to the guest landing page.
+  const session = await getOptionalBetaUser()
+  const isGuest = !session
+  const { returnTo } = await searchParams
+  const returnHref = resolveBibleWorldExitHref({ isGuest, returnTo })
   return (
     <>
-      <Verse2027Client />
+      <Verse2027Client isGuest={isGuest} returnHref={returnHref} />
     </>
   )
 }

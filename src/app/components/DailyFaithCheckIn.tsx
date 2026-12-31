@@ -1,17 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   faithMoodOptions,
   faithWeatherOptions,
+  formatFaithCheckinHeading,
   type FaithMood,
   type FaithWeather,
 } from '@/lib/dailyFaith'
+import { officialPraiseTracks } from '@/lib/officialPraiseTracks'
+import type { PraisePlayerTrack } from './praisePlayerEvents'
+import { OPEN_PRAISE_PLAYER_EVENT } from './praisePlayerEvents'
 import { SystemIcon } from './ui/SystemIcon'
-import { Emoji3D } from './ui/Emoji3D'
 import { FaithAvatar } from './FaithAvatar'
-import { FaithWeatherIcon } from './FaithWeatherIcon'
+import { OchanchuWheelIcon } from './OchanchuWheelIcon'
 import styles from './DailyFaithCheckIn.module.css'
 
 type CheckinResult = {
@@ -19,6 +22,9 @@ type CheckinResult = {
   faith_weather: FaithWeather
   checkin_date: string
 }
+
+type Selection = { mood: FaithMood | null; weather: FaithWeather | null }
+type Toast = { text: string; error?: boolean }
 
 const moodShortLabels: Record<FaithMood, string> = {
   peaceful: '평안',
@@ -35,16 +41,18 @@ const weatherShortLabels: Record<FaithWeather, string> = {
   rainy: '비',
 }
 
-const subscribeToday = () => () => {}
-
-function getTodayLabel() {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  }).format(new Date())
+// Ticks so the KST date, weekday and heading roll over at midnight without a reload.
+function subscribeToday(onChange: () => void) {
+  const timer = window.setInterval(onChange, 30_000)
+  document.addEventListener('visibilitychange', onChange)
+  return () => {
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', onChange)
+  }
 }
+
+const getHeading = () => formatFaithCheckinHeading()
+const getServerHeading = () => ''
 
 const moodGuides: Record<FaithMood, {
   title: string
@@ -82,31 +90,43 @@ const moodGuides: Record<FaithMood, {
     title: '오늘도 혼자가 아니에요',
     description: '익명의 기도 친구를 만나거나 공동체의 기도 제목 곁에 머물러보세요.',
     actions: [
-      { label: '마니또 만나기', href: '/manitto' },
+      { label: '기도 요청하기', href: '/post/new?board=prayer' },
       { label: '익명 기도방 가기', href: '/board/prayer' },
     ],
   },
 }
 
-export function DailyFaithCheckIn({ storageScope, characterName }: { storageScope: string; characterName: string }) {
+export function DailyFaithCheckIn({
+  storageScope,
+  characterName,
+  praiseTracks = [],
+}: {
+  storageScope: string
+  characterName: string
+  praiseTracks?: PraisePlayerTrack[]
+}) {
   const [checkin, setCheckin] = useState<CheckinResult | null>(null)
-  const [mood, setMood] = useState<FaithMood | null>(null)
-  const [weather, setWeather] = useState<FaithWeather | null>(null)
+  const [selection, setSelection] = useState<Selection>({ mood: null, weather: null })
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<'mood' | 'weather' | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [error, setError] = useState('')
-  const todayLabel = useSyncExternalStore(subscribeToday, getTodayLabel, () => '')
+  const [toast, setToast] = useState<Toast | null>(null)
+  const requestSeq = useRef(0)
+  const heading = useSyncExternalStore(subscribeToday, getHeading, getServerHeading)
 
   useEffect(() => {
     let alive = true
     fetch('/api/faith-checkin')
       .then((response) => response.ok ? response.json() : null)
       .then((result) => {
-        if (alive && result?.checkin) setCheckin(result.checkin)
+        if (!alive) return
+        if (result?.checkin) {
+          setCheckin(result.checkin)
+          setSelection({ mood: result.checkin.mood, weather: result.checkin.faith_weather })
+        }
       })
       .catch(() => {
-        if (alive) setError('체크인 상태를 확인하지 못했어요. 연결 상태를 확인해주세요.')
+        if (alive) setToast({ error: true, text: '오늘의 마음을 불러오지 못했어요.' })
       })
       .finally(() => {
         if (alive) setLoading(false)
@@ -117,36 +137,82 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
     }
   }, [])
 
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2200)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
   const selectedMood = useMemo(
-    () => faithMoodOptions.find((option) => option.value === (checkin?.mood ?? mood)),
-    [checkin?.mood, mood]
+    () => faithMoodOptions.find((option) => option.value === selection.mood) ?? null,
+    [selection.mood]
   )
   const selectedWeather = useMemo(
-    () => faithWeatherOptions.find((option) => option.value === (checkin?.faith_weather ?? weather)),
-    [checkin?.faith_weather, weather]
+    () => faithWeatherOptions.find((option) => option.value === selection.weather) ?? null,
+    [selection.weather]
   )
   const guide = checkin ? moodGuides[checkin.mood] : null
 
-  async function saveCheckin() {
-    if (!mood || !weather || saving) return
-    setSaving(true)
-    setError('')
+  async function persist(next: Selection, previous: Selection, changed: 'mood' | 'weather') {
+    if (!next.mood || !next.weather) return
+    const seq = ++requestSeq.current
+    setSaving(changed)
+    setToast(null)
 
     try {
       const response = await fetch('/api/faith-checkin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mood, faithWeather: weather }),
+        body: JSON.stringify({ mood: next.mood, faithWeather: next.weather }),
       })
       const result = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(result?.error ?? '체크인을 저장하지 못했습니다.')
-      setCheckin(result.checkin)
-      setGuideOpen(true)
+      if (!response.ok || !result?.checkin) {
+        throw new Error(result?.error ?? '저장하지 못했어요.')
+      }
+      if (seq !== requestSeq.current) return
+      const saved = result.checkin as CheckinResult
+      setCheckin(saved)
+      setSelection({ mood: saved.mood, weather: saved.faith_weather })
+      const copy = changed === 'mood'
+        ? `${moodShortLabels[saved.mood]} 마음으로 저장했어요`
+        : `${weatherShortLabels[saved.faith_weather]} 날씨로 저장했어요`
+      setToast({ text: copy })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '체크인을 저장하지 못했습니다.')
+      if (seq !== requestSeq.current) return
+      // Roll back to the last confirmed choice so the screen never shows a save that failed.
+      setSelection(previous)
+      setToast({
+        error: true,
+        text: cause instanceof Error && cause.message ? cause.message : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      })
     } finally {
-      setSaving(false)
+      if (seq === requestSeq.current) setSaving(null)
     }
+  }
+
+  function chooseMood(nextMood: FaithMood) {
+    const previous = selection
+    if (previous.mood === nextMood) return
+    const next: Selection = { ...previous, mood: nextMood }
+    setSelection(next)
+    // The first save of the day needs both chips; once saved, every tap saves on its own.
+    if (next.weather) void persist(next, previous, 'mood')
+  }
+
+  function chooseWeather(nextWeather: FaithWeather) {
+    const previous = selection
+    if (previous.weather === nextWeather) return
+    const next: Selection = { ...previous, weather: nextWeather }
+    setSelection(next)
+    if (next.mood) void persist(next, previous, 'weather')
+  }
+
+  function openPraisePlayer() {
+    const playlist = praiseTracks.length ? praiseTracks : officialPraiseTracks.slice(0, 10)
+    if (!playlist.length) return
+    window.dispatchEvent(new CustomEvent(OPEN_PRAISE_PLAYER_EVENT, {
+      detail: { tracks: playlist },
+    }))
   }
 
   return (
@@ -156,46 +222,28 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
           <FaithAvatar
             key={storageScope}
             compact
-            mood={checkin?.mood ?? mood}
-            weather={checkin?.faith_weather ?? weather}
+            mood={selection.mood}
+            weather={selection.weather}
             storageScope={storageScope}
             characterName={characterName}
           />
-          <div className={styles.body} aria-busy={loading}>
+
+          <div className={styles.body} aria-busy={loading || saving !== null}>
             <div className={styles.head}>
-              <span className={styles.title}>오늘의 마음은?</span>
-              <span className={styles.date} suppressHydrationWarning>{todayLabel}</span>
+              <h2 className={styles.title} suppressHydrationWarning>{heading}</h2>
             </div>
             {loading ? (
               <div className={`${styles.skeleton} animate-pulse`} aria-hidden />
-            ) : checkin ? (
-              <button
-                type="button"
-                onClick={() => setGuideOpen(true)}
-                aria-label={`오늘 마음 ${selectedMood?.label ?? ''}, 신앙 날씨 ${selectedWeather?.label ?? ''} · 맞춤 안내 보기`}
-                className={`ub-glass-tile ${styles.saved}`}
-              >
-                <span className={styles.savedIcons} aria-hidden="true">
-                  <span className={styles.savedEmoji}>{selectedMood?.emoji}</span>
-                  <FaithWeatherIcon weather={selectedWeather?.value ?? null} />
-                </span>
-                <span className={styles.savedCopy} aria-hidden="true">
-                  <strong>{selectedMood?.label}</strong>
-                  <small>체크인 완료 · {selectedWeather?.label}</small>
-                </span>
-                <Emoji3D name="check" size={19} decorative />
-                <span className={styles.savedChevron} aria-hidden>›</span>
-              </button>
             ) : (
               <>
-                <div className="grid grid-cols-5 gap-1" role="group" aria-label="오늘의 마음">
+                <div className={styles.moods} role="group" aria-label="오늘의 마음">
                   {faithMoodOptions.map((option) => (
                     <button
                       key={option.value}
                       type="button"
                       aria-label={option.label}
-                      aria-pressed={mood === option.value}
-                      onClick={() => setMood(option.value)}
+                      aria-pressed={selection.mood === option.value}
+                      onClick={() => chooseMood(option.value)}
                       className={`${styles.chip} ${styles.moodChip}`}
                     >
                       <span className={styles.chipText} aria-hidden="true">{moodShortLabels[option.value]}</span>
@@ -203,37 +251,46 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                   ))}
                 </div>
 
-                <div className="grid grid-cols-5 gap-1">
-                  <div className="col-span-4 grid min-w-0 grid-cols-4 gap-1" role="group" aria-label="오늘의 신앙 날씨">
-                    {faithWeatherOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-label={option.label}
-                        aria-pressed={weather === option.value}
-                        onClick={() => setWeather(option.value)}
-                        className={`${styles.chip} ${styles.weatherChip}`}
-                      >
-                        <span className={styles.weatherEmoji} aria-hidden="true">{option.emoji}</span>
-                        <span className={styles.chipText} aria-hidden="true">{weatherShortLabels[option.value]}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={saving ? '기록 중…' : '오늘 체크인 남기기'}
-                    aria-busy={saving}
-                    onClick={saveCheckin}
-                    disabled={!mood || !weather || saving}
-                    className={`ub-checkin-submit grid min-w-0 place-items-center rounded-[12px] focus-visible:ring-2 focus-visible:ring-[var(--ub-color-brand)] focus-visible:ring-offset-2 ${styles.submit}`}
-                  >
-                    {saving ? <Emoji3D name="hourglass" size={17} decorative /> : <SystemIcon name="check" size={24} strokeWidth={2.4} />}
-                  </button>
+                <div className={styles.weathers} role="group" aria-label="오늘의 신앙 날씨">
+                  {faithWeatherOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-label={option.label}
+                      aria-pressed={selection.weather === option.value}
+                      onClick={() => chooseWeather(option.value)}
+                      className={`${styles.chip} ${styles.weatherChip}`}
+                    >
+                      <span className={styles.weatherEmoji} aria-hidden="true">{option.emoji}</span>
+                      <span className={styles.chipText} aria-hidden="true">{weatherShortLabels[option.value]}</span>
+                    </button>
+                  ))}
                 </div>
-                {error && <p className={styles.error} role="alert">{error}</p>}
+
+                {toast ? (
+                  <p className={styles.toast} role={toast.error ? 'alert' : 'status'} data-error={Boolean(toast.error)}>
+                    {!toast.error && <SystemIcon name="check" size={12} strokeWidth={2.6} />}
+                    <span>{toast.text}</span>
+                  </p>
+                ) : checkin && guide ? (
+                  <button type="button" onClick={() => setGuideOpen(true)} className={styles.guideLink}>
+                    <span>{selectedMood?.label} · {selectedWeather?.label}</span>
+                    <span className={styles.guideLinkAction}>오늘의 안내 <span aria-hidden="true">›</span></span>
+                  </button>
+                ) : null}
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            className={styles.praiseWheel}
+            onClick={openPraisePlayer}
+            aria-label="오찬추 · 오늘의 찬양 추천 플레이어 열기"
+            data-ochanchu-player-trigger
+          >
+            <OchanchuWheelIcon size={46} className={styles.praiseWheelArt} />
+          </button>
         </div>
       </section>
 

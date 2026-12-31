@@ -41,11 +41,11 @@ html {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ub-system-background: #050914;
-    --ub-bottom-surface: #060B18;
-    --ub-status-veil: rgba(5, 9, 20, 0.55);
-    --ub-tabbar-background: rgba(14, 22, 42, 0.66);
-    --ub-tabbar-solid: #0B1326;
+    --ub-system-background: #040813;
+    --ub-bottom-surface: #040813;
+    --ub-status-veil: rgba(4, 8, 19, 0.55);
+    --ub-tabbar-background: rgba(8, 18, 38, 0.7);
+    --ub-tabbar-solid: #0B172F;
     --ub-tabbar-active: rgba(238, 224, 188, 0.18);
     --ub-tabbar-active-border: rgba(238, 224, 188, 0.32);
     --ub-tabbar-active-ink: #EEE0BC;
@@ -385,7 +385,7 @@ img {
   padding: 28px 36px 26px;
   border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 44px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(18, 28, 52, 0.42));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(11, 23, 47, 0.42));
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   backdrop-filter: blur(28px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(238, 224, 188, 0.26), 0 30px 70px -24px rgba(0, 0, 0, 0.8);
@@ -726,19 +726,6 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 @keyframes ub-player-card-in {
   from { opacity: 0; transform: translateY(-18px) scale(0.94); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes ub-manitto-dialog-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.ub-manitto-dialog-backdrop {
-  animation: ub-player-backdrop-in 180ms ease-out both;
-}
-
-.ub-manitto-dialog {
-  animation: ub-manitto-dialog-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ub-player-backdrop {
@@ -1207,7 +1194,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
   .ub-on-brand-glass {
-    background: #0E1830;
+    background: #0B172F;
   }
 }
 
@@ -1484,10 +1471,10 @@ body:has([data-admin-wide]) .admin-ios-tabbar {
 
 @media (prefers-color-scheme: dark) {
   .admin-ios-root {
-    --admin-bg: radial-gradient(circle at 50% -12%, rgba(238, 224, 188, 0.08), transparent 30rem), linear-gradient(180deg, #081022, #050914);
-    --admin-card: rgba(18, 28, 52, 0.72);
-    --admin-card-secondary: rgba(26, 40, 70, 0.7);
-    --admin-glass-fill: linear-gradient(138deg, rgba(26, 40, 70, 0.8), rgba(12, 20, 40, 0.78));
+    --admin-bg: radial-gradient(circle at 50% -12%, rgba(238, 224, 188, 0.08), transparent 30rem), linear-gradient(180deg, #0B172F, #040813);
+    --admin-card: rgba(11, 23, 47, 0.74);
+    --admin-card-secondary: rgba(14, 30, 58, 0.72);
+    --admin-glass-fill: linear-gradient(138deg, rgba(14, 30, 58, 0.8), rgba(6, 14, 30, 0.78));
     --admin-text: #F5F5F7;
     --admin-text-secondary: #9CA6BA;
     --admin-text-tertiary: #8C97AC;
@@ -1495,7 +1482,7 @@ body:has([data-admin-wide]) .admin-ios-tabbar {
     --admin-border: rgba(255, 255, 255, 0.14);
     --admin-accent: #EEE0BC;
     --admin-accent-soft: rgba(238, 224, 188, 0.14);
-    --admin-accent-ink: #0A1224;
+    --admin-accent-ink: #040813;
     --admin-accent-track: rgba(238, 224, 188, 0.16);
     --admin-danger: #ff6961;
     --admin-danger-soft: rgba(255, 69, 58, 0.17);
@@ -1507,11 +1494,11 @@ body:has([data-admin-wide]) .admin-ios-tabbar {
   }
 
   .admin-ios-topbar {
-    background: rgba(8, 14, 30, 0.86);
+    background: rgba(5, 12, 26, 0.86);
   }
 
   .admin-ios-tabbar {
-    background: rgba(8, 14, 30, 0.88);
+    background: rgba(5, 12, 26, 0.88);
   }
 
   .admin-ios-card {

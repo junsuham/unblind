@@ -27,19 +27,20 @@ describe('private home avatar expression', () => {
     expect(prayer).not.toMatch(/\bmood\b|faithMood|bibleExpression|useFaithAvatar|storageScope/)
   })
 
-  it('keeps Korean accessible names on emoji-only home choices and actions', () => {
+  it('keeps Korean accessible names on the mood/weather chips and the my-character tile', () => {
     const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
     const home = read('../src/app/components/FaithAvatar.tsx')
     const checkin = read('../src/app/components/DailyFaithCheckIn.tsx')
     expect(checkin.match(/aria-label=\{option.label\}/g)).toHaveLength(2)
     expect(checkin).not.toMatch(/>\s*\{option.label\}\s*</)
-    expect(checkin).toContain("aria-label={saving ? '기록 중…' : '오늘 체크인 남기기'}")
-    expect(checkin).toContain('<SystemIcon name="check" size={24}')
+    // The old emoji picker buttons and the separate submit check are gone.
+    expect(home).not.toContain('🕹️')
+    expect(home).not.toContain('🖼️')
+    expect(checkin).not.toContain('오늘 체크인 남기기')
     expect(checkin).not.toContain('>📝<')
-    expect(checkin).toMatch(/grid-cols-5 gap-1">\s*<div className="col-span-4 grid/)
-    expect(home).toContain("aria-label={open ? '캐릭터 닫기' : '캐릭터 선택'}")
-    expect(home).toContain('>🕹️<')
-    expect(home).toContain("aria-label={sceneOpen ? '배경 닫기' : '배경 선택'}")
+    // My character tile opens the unified studio; the weather badge keeps its Korean name.
+    expect(home).toContain('aria-haspopup="dialog"')
+    expect(home).toContain('aria-label={`내 캐릭터 ${avatar.name} · ${scene.name} · 캐릭터와 배경 바꾸기`}')
     expect(home).toContain('aria-label={weatherNames[weather]}')
     expect(home).not.toMatch(/>\s*\{weatherNames\[weather\]\}\s*</)
   })

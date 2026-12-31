@@ -10,7 +10,6 @@ const icons: Record<string, SymbolViewProps['name']> = {
   prayer: 'hands.sparkles.fill',
   faith: 'heart.fill',
   daily: 'sun.max.fill',
-  manitto: 'gift.fill',
   praise: 'music.note.list',
 }
 
@@ -18,7 +17,6 @@ const fallbackIcons: Record<string, Emoji3DName> = {
   prayer: 'prayer',
   faith: 'hearts',
   daily: 'sun',
-  manitto: 'gift',
   praise: 'musicDisc',
 }
 
@@ -69,7 +67,6 @@ export default function TabLayout() {
       <Tabs.Screen name="prayer" options={{ title: '기도' }} />
       <Tabs.Screen name="faith" options={{ title: '신앙' }} />
       <Tabs.Screen name="daily" options={{ title: '일상' }} />
-      <Tabs.Screen name="manitto" options={{ title: '마니또' }} />
       <Tabs.Screen name="praise" options={{ title: '찬양' }} />
       <Tabs.Screen name="boards" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />

@@ -10,8 +10,8 @@ type Preferences = { push_enabled: boolean; comments_enabled: boolean; reactions
 type Block = { blocked_user_id: string; created_at: string }
 type Report = { id: string; status: string; created_at: string; resolution_note: string | null }
 
-const labels: { key: keyof Pick<Preferences, 'push_enabled' | 'comments_enabled' | 'reactions_enabled' | 'manitto_enabled' | 'system_enabled'>; label: string }[] = [
-  { key: 'push_enabled', label: '휴대폰 푸시 알림' }, { key: 'comments_enabled', label: '댓글과 답글' }, { key: 'reactions_enabled', label: '공감과 기도' }, { key: 'manitto_enabled', label: '마니또 소식' }, { key: 'system_enabled', label: '운영 안내' },
+const labels: { key: keyof Pick<Preferences, 'push_enabled' | 'comments_enabled' | 'reactions_enabled' | 'system_enabled'>; label: string }[] = [
+  { key: 'push_enabled', label: '휴대폰 푸시 알림' }, { key: 'comments_enabled', label: '댓글과 답글' }, { key: 'reactions_enabled', label: '공감과 기도' }, { key: 'system_enabled', label: '운영 안내' },
 ]
 
 export default function AccountSettings() {

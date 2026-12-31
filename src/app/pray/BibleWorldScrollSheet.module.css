@@ -2,11 +2,11 @@
 
 .sheet {
   --scroll-bg: linear-gradient(160deg, #fbf0d9 0%, #f1dfbd 62%, #e7cfa4 100%);
-  --scroll-ink: #1e2942;
+  --scroll-ink: #122443;
   --scroll-muted: #6f5226;
   --scroll-gold: #a97a2c;
   --scroll-gold-soft: rgba(169, 122, 44, 0.3);
-  --scroll-button-bg: #1e2942;
+  --scroll-button-bg: #122443;
   --scroll-button-ink: #fbf0d9;
   --scroll-button-flame: #ffd98a;
   --scroll-flame: #e0932f;
@@ -41,13 +41,13 @@
 
 @media (prefers-color-scheme: dark) {
   .sheet {
-    --scroll-bg: linear-gradient(160deg, #1d2740 0%, #141c30 58%, #0e1424 100%);
+    --scroll-bg: linear-gradient(160deg, #0E1F3C 0%, #0E1F3E 58%, #081022 100%);
     --scroll-ink: #f8ecd4;
     --scroll-muted: #d9ba80;
     --scroll-gold: #d9b46a;
     --scroll-gold-soft: rgba(217, 180, 106, 0.28);
     --scroll-button-bg: #e8c98f;
-    --scroll-button-ink: #1c2338;
+    --scroll-button-ink: #0E1F3C;
     --scroll-button-flame: #8f3608;
     --scroll-flame: #ffd98a;
   }
