@@ -480,7 +480,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
         </div>
       </header>
 
-      {showMap && <JerusalemMap player={mapPosition} running={running} destination={destination}
+      {showMap && <JerusalemMap player={mapPosition} running={running} destination={destination} character={character}
         onNavigate={navigate} onClose={()=>{ mapOpen.current = false; setShowMap(false) }}/>}
       <BibleWorldScrollSheet open={scrollOpen} space="jerusalem" onClose={() => {
         setScrollOpen(false)
@@ -489,15 +489,26 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
 
       <div className={styles.status} hidden={showMap || !!reading || inspecting}>
         {destination && <button type="button" className={styles.journey} onClick={stopJourney} aria-label="길 안내 중지">{destination.name} 가는 중<Icon name="close" /></button>}
-        {site && !destination && !nearCourt && !reading && !opening && mode !== 'loading' &&
+        {site && site.id !== 'golgotha' && !destination && !nearCourt && !reading && !opening && mode !== 'loading' &&
           <button className={styles.portal} data-site-action={site.id} type="button" onClick={()=>reflect(site)}>{site.action}</button>}
-        <span className="sr-only" role="status">{nearCourt && mode !== 'loading' ? '회당에 들어가거나 골고다로 이동할 수 있어요.' : ''}</span>
+        {site?.id === 'golgotha' && !destination && !reading && !opening && mode !== 'loading' &&
+          <div className={styles.golgothaPortal} data-golgotha-portal role="group" aria-label="골고다 체험">
+            <div className={styles.golgothaCopy}>
+              <span className={styles.golgothaEyebrow}><Icon name="cross" />성 밖 언덕 · 골고다</span>
+              <strong>골고다에 도착했어요</strong>
+              <small>십자가를 지고 언덕까지 걷는 묵상 길이 시작됩니다</small>
+            </div>
+            <div className={styles.golgothaActions}>
+              <Link className={styles.portalPrimary} data-golgotha-start href={bibleWorldCharacterHref(character, 'golgotha')} prefetch={false} scroll={false}>
+                <Icon name="cross" /><span>골고다 체험 시작</span>
+              </Link>
+              <button type="button" className={styles.portalSecondary} onClick={()=>reflect(site)}>잠시 바라보기</button>
+            </div>
+          </div>}
+        <span className="sr-only" role="status">{nearCourt && mode !== 'loading' ? '회당에 들어갈 수 있어요.' : ''}</span>
         {nearCourt && !destination && mode !== 'loading' && <nav className={styles.portalChoices} aria-label="성전 앞 광장에서 갈 수 있는 곳">
           <Link className={styles.portal} ref={churchEntry} href={bibleWorldCharacterHref(character, 'chapel')} prefetch={false} scroll={false} aria-keyshortcuts="E">
             <Icon name="church" /><span>회당</span>
-          </Link>
-          <Link className={`${styles.portal} ${styles.trailPortal}`} href={bibleWorldCharacterHref(character, 'golgotha')} prefetch={false} scroll={false}>
-            <Icon name="cross" /><span>골고다</span>
           </Link>
         </nav>}
         {!opening && mode === 'loading' && <div className={styles.hint} role="status">예루살렘을 준비하는 중</div>}
@@ -507,7 +518,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
         <small>{reading.ref}{'conjecture' in reading ? ' · 추정 위치' : ''}</small>
         <p>{reading.story}</p>
         {reading.id === 'house' || reading.id === 'golgotha'
-          ? <Link className={styles.portal} href={bibleWorldCharacterHref(character, reading.id === 'house' ? 'chapel' : 'golgotha')} prefetch={false} scroll={false}>{reading.id === 'house' ? '회당에서 기도하기' : '십자가를 지고 걷기'}</Link>
+          ? <Link className={styles.portalPrimary} href={bibleWorldCharacterHref(character, reading.id === 'house' ? 'chapel' : 'golgotha')} prefetch={false} scroll={false}>{reading.id === 'house' ? '회당에서 기도하기' : '골고다 체험 시작하기'}</Link>
           : <button type="button" className={styles.portal} onClick={stopJourney}>둘러보기</button>}
       </section>}
       <div className={styles.bottom} inert={showMap || !!reading || inspecting} hidden={!!reading || showMap || inspecting}>

@@ -142,8 +142,8 @@ function foothills() {
   const vertices:number[]=[],colors:number[]=[],indices:number[]=[]
   // The normal scene fog saturates before these ridges. Bake aerial
   // perspective into one strip per depth instead of a flat horizon.
-  const hues=['#beae95','#c3b8a7','#a8b5c3']
-  const haze=new Color('#e5d9c6')
+  const hues=['#463c56','#35324c','#272944']
+  const haze=new Color('#211e32')
   for(let row=0;row<3;row++){
     const rock=new Color(hues[row])
     const depth=-84-row*7
@@ -161,7 +161,7 @@ function foothills() {
         const base=vertices.length/3, h=.58+(hash(i,97)%130)/100, w=h*.22
         vertices.push(x-w,ridge-.08,z-.1,x-w*.76,ridge+h*.73,z-.1,x,ridge+h,z-.1,
           x+w*.82,ridge+h*.66,z-.1,x+w,ridge-.08,z-.1)
-        for(let j=0;j<5;j++)colors.push(.354+j*.013,.36+j*.01,.263+j*.017)
+        for(let j=0;j<5;j++)colors.push(.14+j*.008,.16+j*.009,.2+j*.012)
         indices.push(base,base+1,base+2,base,base+2,base+4,base+2,base+3,base+4)
         // Resume the strip with the ridge endpoints, not the tree's vertices.
         vertices.push(x,2,z+3,x,ridge,z)
@@ -182,8 +182,8 @@ function reliefImage() {
       const base=28+hash(i,10)%47, reach=12+hash(i,12)%52
       const tip=base+(hash(i,18)%51-25)
       const shade=ctx.createLinearGradient(base,123,tip,reach)
-      shade.addColorStop(0,'#665943')
-      shade.addColorStop(1,i%3?'#b9a075':'#b3ad7e')
+      shade.addColorStop(0,'#1f2134')
+      shade.addColorStop(1,i%3?'#383b52':'#34384f')
       ctx.beginPath()
       ctx.moveTo(base,125)
       ctx.quadraticCurveTo(base*.7+tip*.3,reach+22,tip,reach)
@@ -198,7 +198,7 @@ function reliefImage() {
 // underside. Several intersecting sprays replace dozens of opaque ellipsoids.
 function oliveSpray() {
   return canvas(192,144,c=>{
-    const palette=['#495637','#5a6744','#738251','#88915e','#9ba369','#b5af75']
+    const palette=['#1c2722','#24312a','#2d3a2e','#364334','#404d3a','#4b5742']
     for(let j=0;j<15;j++) {
       const angle=-2.91+j*.184, reach=40+hash(j,8)%54
       const dx=Math.cos(angle)*reach,dy=Math.sin(angle)*reach*.81
@@ -206,7 +206,7 @@ function oliveSpray() {
       c.beginPath()
       c.moveTo(96,127)
       c.quadraticCurveTo(sx+dx*.44,sy+dy*.2,sx+dx,sy+dy)
-      c.strokeStyle='#635637'
+      c.strokeStyle='#2a2319'
       c.lineWidth=1.4
       c.stroke()
       for(let k=0;k<17;k++) {
@@ -237,8 +237,8 @@ function insetImage() {
       ctx.lineTo(96-inset,128-inset)
       ctx.closePath()
       const shade=ctx.createLinearGradient(inset,10,96-inset,90)
-      shade.addColorStop(0,inset===1?'#a79984':'#352e29')
-      shade.addColorStop(1,inset===1?'#74634d':'#65503f')
+      shade.addColorStop(0,inset===1?'#2b3048':'#0b0d18')
+      shade.addColorStop(1,inset===1?'#1c2132':'#161826')
       ctx.fillStyle=shade
       ctx.fill()
     }
@@ -249,28 +249,33 @@ export function buildGolgothaScenery(scene:Scene) {
   const root=new Group()
   root.name='Golgotha · chaplain trail landscape'
   const background=scene.background, fog=scene.fog
-  const air=new Fog('#e5d9c6',17,81)
-  const sky=new Color('#d6e4eb')
+  // Dusk of Matthew 27:45 — deep indigo night closing in over a thin amber-crimson horizon.
+  const air=new Fog('#191b2c',12,70)
+  const sky=new Color('#070a17')
   scene.background=sky
   scene.fog=air
   scene.add(root)
-  root.add(new HemisphereLight('#deeaff','#be9a79',1.78))
-  const sun=new DirectionalLight('#ffe9ce',2.76)
-  // Light from above the left-hand rooftops, rather than putting the
-  // entire passage (and the player's back) in a single slab of shadow.
-  const sunAngle=new Vector3(-10,23,6)
+  root.add(new HemisphereLight('#8093c4','#33201f',1.22))
+  // Low afterglow from behind the hill: the walker walks toward the light,
+  // so people and ruins read as backlit silhouettes with warm rims.
+  const sun=new DirectionalLight('#ff9d5e',2.15)
+  const sunAngle=new Vector3(-13,16,-30)
   sun.position.copy(sunAngle)
   sun.castShadow=true
   sun.shadow.camera.left=sun.shadow.camera.bottom=-14
   sun.shadow.camera.right=sun.shadow.camera.top=14
   sun.shadow.camera.near=4
-  sun.shadow.camera.far=55
+  sun.shadow.camera.far=62
   sun.shadow.mapSize.set(1024,1024)
   sun.shadow.autoUpdate=false
   sun.shadow.bias=-.00028
   sun.shadow.normalBias=.036
-  sun.shadow.intensity=.73
+  sun.shadow.intensity=.84
   root.add(sun,sun.target)
+  // Cool skylight from the opposite side keeps form readable in shadow.
+  const fillLight=new DirectionalLight('#7286bf',.58)
+  fillLight.position.set(17,20,26)
+  root.add(fillLight,fillLight.target)
   const geometries=new Set<BufferGeometry>()
   const materials=new Set<Material>()
   const textures=new Set<CanvasTexture>()
@@ -298,7 +303,11 @@ export function buildGolgothaScenery(scene:Scene) {
   }
   function material(tint:string,key?:Surface) {
     const map=key?tileMaps[key]:null
-    const mat=new MeshStandardMaterial({color:tint,map,bumpMap:key?reliefMaps[key]:null,bumpScale:key==='earth'?.015:key==='limestone'?.052:.034,roughness:.94})
+    // Pull every wall, path and prop into the same blue-hour palette while
+    // keeping their relative albedo differences. Pure white stays neutral
+    // because vertex-coloured instancing multiplies it by its own tints.
+    const colour=tint==='#ffffff'?tint:'#'+new Color(tint).lerp(new Color('#171a2c'),.52).getHexString()
+    const mat=new MeshStandardMaterial({color:colour,map,bumpMap:key?reliefMaps[key]:null,bumpScale:key==='earth'?.015:key==='limestone'?.052:.034,roughness:.94})
     materials.add(mat)
     return mat
   }
@@ -346,18 +355,40 @@ export function buildGolgothaScenery(scene:Scene) {
 
   const skyGradient = new ShaderMaterial({
     side:BackSide, depthWrite:false, fog:false,
-    uniforms:{ horizon:{value:new Color('#f7e3ca')}, middle:{value:new Color('#b6cde7')}, zenith:{value:new Color('#6896d0')} },
+    uniforms:{
+      time:{value:0},
+      horizon:{value:new Color('#f59a58')},
+      middle:{value:new Color('#4a2a3d')},
+      zenith:{value:new Color('#060916')},
+    },
     vertexShader:`varying vec3 vSky;
       void main() { vSky = position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying vec3 vSky;
+      uniform float time;
       uniform vec3 horizon; uniform vec3 middle; uniform vec3 zenith;
+      float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y); }
+      float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*vnoise(p); p=p*2.07+vec2(3.1,1.7); a*=.5; } return v; }
       void main() {
         vec3 ray=normalize(vSky);
         float altitude=ray.y;
-        vec3 paint=mix(horizon,middle,smoothstep(-.045,.165,altitude));
-        paint=mix(paint,zenith,smoothstep(.115,.65,altitude));
-        float glow=max(0.,dot(ray,normalize(vec3(-.55,.45,-.8))));
-        paint=mix(paint,vec3(1.,.91,.75),.34*pow(glow,7.));
+        vec3 paint=mix(horizon,middle,smoothstep(-.02,.115,altitude));
+        paint=mix(paint,zenith,smoothstep(.07,.5,altitude));
+        vec3 sunDir=normalize(vec3(-.34,.11,-.93));
+        float glow=max(0.,dot(ray,sunDir));
+        // A narrow amber-crimson afterglow just over the ridge.
+        float band=exp(-pow((altitude-.03)/.06,2.));
+        paint+=vec3(1.,.5,.26)*(.38*band+.55*pow(glow,14.))*(1.-smoothstep(.2,.5,altitude));
+        // Slowly drifting dark cloud deck with ember-lit undersides.
+        float mask=smoothstep(.015,.11,altitude)*(1.-smoothstep(.42,.72,altitude));
+        if(mask>.002){
+          vec2 uv=ray.xz/(altitude+.28)*.85;
+          float cloud=smoothstep(.46,.78,fbm(uv*1.35+vec2(time*.0045,time*.0012)));
+          float under=1.-smoothstep(.06,.34,altitude);
+          vec3 cloudColor=mix(vec3(.032,.038,.072),vec3(.34,.18,.16),under*(.35+.65*glow));
+          paint=mix(paint,cloudColor,cloud*mask*.82);
+        }
         gl_FragColor=vec4(paint,1.);
         #include <colorspace_fragment>
       }`,
@@ -392,9 +423,9 @@ export function buildGolgothaScenery(scene:Scene) {
   const foliage=flat({map:texture(reliefImage()),alphaTest:.5,side:DoubleSide})
   const softShade=flat({map:texture(canvas(64,64,ctx=>{
     const shade=ctx.createRadialGradient(32,32,1,32,32,31)
-    shade.addColorStop(0,'#47332265')
-    shade.addColorStop(.43,'#47332244')
-    shade.addColorStop(1,'#47332200')
+    shade.addColorStop(0,'#04050dc2')
+    shade.addColorStop(.43,'#04050d78')
+    shade.addColorStop(1,'#04050d00')
     ctx.fillStyle=shade
     ctx.fillRect(0,0,64,64)
   })),transparent:true,depthWrite:false})
@@ -611,15 +642,15 @@ export function buildGolgothaScenery(scene:Scene) {
   const lineup:readonly {
     t:number;lateral:number;turn:number;look:GolgothaPerson
   }[]=[
-    {t:.105,lateral:-2.43,turn:-.28,look:{pose:'direct',headwear:'helmet',cloth:'#744d41',trim:'#ad8b62',skin:'#d1a17b',hair:'#594138',height:1.062,build:1.09,beard:true}},
-    {t:.171,lateral:2.41,turn:.36,look:{pose:'watch',headwear:'helmet',cloth:'#604b43',trim:'#a78a67',skin:'#c49a74',hair:'#4c392f',height:1.02,shield:true}},
-    {t:.258,lateral:-2.48,turn:-.36,look:{pose:'call',headwear:'bare',cloth:'#8d7562',trim:'#ad9273',skin:'#d2a67d',hair:'#5c4236',height:1.009,build:1.03,beard:true}},
-    {t:.266,lateral:2.50,turn:.39,look:{pose:'comfort',headwear:'veil',cloth:'#617a7b',trim:'#ad9b88',skin:'#cea283',hair:'#51463a',height:.963,build:.93}},
-    {t:.284,lateral:-2.93,turn:-.75,look:{pose:'listen',headwear:'wrap',cloth:'#9d8270',trim:'#b0a295',skin:'#bd977c',hair:'#827365',height:.981,age:'older',beard:true}},
-    {t:.301,lateral:2.91,turn:.46,look:{pose:'listen',headwear:'bare',cloth:'#7c836b',trim:'#b09c81',skin:'#c69573',hair:'#685146',height:.877,build:.88,age:'young'}},
-    {t:.339,lateral:-2.92,turn:-.50,look:{pose:'comfort',headwear:'veil',cloth:'#8e7b68',trim:'#b8a68c',skin:'#ceaa8e',hair:'#817363',height:.91,age:'older'}},
-    {t:.464,lateral:2.68,turn:.44,look:{pose:'ready',headwear:'wrap',cloth:'#9c8d73',trim:'#ad996f',skin:'#b78d70',hair:'#52443a',height:1.022,build:1.04,beard:true}},
-    {t:.491,lateral:-2.71,turn:-.51,look:{pose:'watch',headwear:'helmet',cloth:'#79615a',trim:'#a48762',skin:'#cda37e',hair:'#51413b',height:1.033,build:1.05}},
+    {t:.105,lateral:-2.43,turn:-.28,look:{pose:'direct',headwear:'helmet',cloth:'#523931',trim:'#7d6448',skin:'#b08564',hair:'#33251f',height:1.062,build:1.09,beard:true}},
+    {t:.171,lateral:2.41,turn:.36,look:{pose:'watch',headwear:'helmet',cloth:'#443731',trim:'#75614a',skin:'#a47e5e',hair:'#2c211c',height:1.02,shield:true}},
+    {t:.258,lateral:-2.48,turn:-.36,look:{pose:'call',headwear:'bare',cloth:'#655347',trim:'#7d6a52',skin:'#b58a67',hair:'#3a2a22',height:1.009,build:1.03,beard:true}},
+    {t:.266,lateral:2.50,turn:.39,look:{pose:'comfort',headwear:'veil',cloth:'#3d4d52',trim:'#7d7264',skin:'#b08668',hair:'#352d26',height:.963,build:.93}},
+    {t:.284,lateral:-2.93,turn:-.75,look:{pose:'listen',headwear:'wrap',cloth:'#6d5b4f',trim:'#82796b',skin:'#a27962',hair:'#574b42',height:.981,age:'older',beard:true}},
+    {t:.301,lateral:2.91,turn:.46,look:{pose:'listen',headwear:'bare',cloth:'#4c5443',trim:'#7e715d',skin:'#aa7f61',hair:'#44352d',height:.877,build:.88,age:'young'}},
+    {t:.339,lateral:-2.92,turn:-.50,look:{pose:'comfort',headwear:'veil',cloth:'#5f5347',trim:'#857a66',skin:'#b08f75',hair:'#594f45',height:.91,age:'older'}},
+    {t:.464,lateral:2.68,turn:.44,look:{pose:'ready',headwear:'wrap',cloth:'#6c6250',trim:'#7c6c4e',skin:'#9b7660',hair:'#3a2e28',height:1.022,build:1.04,beard:true}},
+    {t:.491,lateral:-2.71,turn:-.51,look:{pose:'watch',headwear:'helmet',cloth:'#53443f',trim:'#725f47',skin:'#ab8464',hair:'#352a26',height:1.033,build:1.05}},
   ]
   const occupied:{x:number;z:number;space:number}[]=[]
   lineup.forEach(({t,lateral,turn,look},index)=>{
@@ -778,8 +809,9 @@ export function buildGolgothaScenery(scene:Scene) {
     crowdCount: lineup.length+crowdCount,
     groundHeight(x:number,z:number) { return terrainY(x,z)+.085 },
     animate(time:number,reducedMotion:boolean,eye:Vector3) {
-      // Sections already absorbed by the haze do not need color or depth
+      // Sections already absorbed by the haze do not need colour or depth
       // submissions. The section radius avoids popping at either edge.
+      skyGradient.uniforms.time.value = reducedMotion ? 0 : time
       for(const crowd of crowds) {
         const bounds=crowd.geometry.boundingSphere!
         crowd.visible=bounds.center.distanceToSquared(eye)<(air.far*.82+bounds.radius)**2

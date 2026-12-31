@@ -6,11 +6,12 @@ export function BibleWorldEntry({ visible }: { visible: boolean }) {
     <div className={styles.mark} aria-hidden="true">
       {/* This small vector should paint without a remote image optimization request. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/bible-world-emblem-v1.svg" alt="" width="112" height="112" draggable={false} fetchPriority="high" />
-      <p className={styles.wordmark}>BIBLE WORLD</p>
+      <img className={styles.emblem} src="/brand/bible-world-emblem-v2.svg" alt="" width="112" height="112" draggable={false} fetchPriority="high" />
+      {/* Outlined Liberation Serif Regular (+0.05em tracking): renders identically on iOS/Android/desktop without a web font. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={styles.wordmark} src="/brand/bible-world-wordmark-2027.svg" alt="BIBLE WORLD" width="1459" height="147" draggable={false} fetchPriority="high" />
       <span className={styles.korean}>{BIBLE_WORLD_NAME}</span>
       <span className={styles.rule} />
-      <small className={styles.chapter}>예루살렘 · Ver. 1.0</small>
     </div>
   </div>
 }

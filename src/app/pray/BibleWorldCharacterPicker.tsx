@@ -20,7 +20,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
       <section className={styles.selection}>
         <header className={styles.header}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/bible-world-emblem-v1.svg" width="80" height="80" alt="" draggable={false} fetchPriority="high" data-picker-emblem />
+          <img src="/brand/bible-world-emblem-v2.svg" width="80" height="80" alt="" draggable={false} fetchPriority="high" data-picker-emblem />
           <p className={styles.brand}>{BIBLE_WORLD_NAME}</p>
           <h1 id="world-character-title">캐릭터 선택</h1>
           <BibleWorldPresencePill />

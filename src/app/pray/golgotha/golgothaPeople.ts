@@ -34,17 +34,19 @@ const finishes: readonly Finish[]=['cloth','skin','leather','bronze','hair']
 const tile=48
 const tau=2*Math.PI
 const tone=(color:string,to:string,amount:number)=>`#${new Color(color).lerp(new Color(to),amount).getHexString()}`
+// Dusk palette: muted earth, indigo and undyed linen so the crowd belongs to
+// the gathering dark instead of glowing against it.
 const crowdLooks = [
-  {cloth:'#a27360',trim:'#d3b591',skin:'#c99a76',hair:'#554238',hood:1,pose:0},
-  {cloth:'#53787b',trim:'#b8b8a9',skin:'#dda986',hair:'#725847',hood:1,pose:1},
-  {cloth:'#985952',trim:'#c5a47f',skin:'#c99773',hair:'#46352e',hood:0,pose:1},
-  {cloth:'#697856',trim:'#c3aa86',skin:'#b98463',hair:'#4a3b31',hood:2,pose:2},
-  {cloth:'#96715d',trim:'#bca782',skin:'#d4aa8c',hair:'#a89682',hood:0,pose:2},
-  {cloth:'#848575',trim:'#cfb990',skin:'#bd967a',hair:'#635041',hood:2,pose:0},
-  {cloth:'#745765',trim:'#c2a599',skin:'#d0a383',hair:'#625148',hood:1,pose:2},
-  {cloth:'#ab885e',trim:'#d2c2a5',skin:'#cda586',hair:'#c7b9a4',hood:2,pose:1},
-  {cloth:'#666059',trim:'#9c886b',skin:'#b48b70',hair:'#483a33',hood:0,pose:0},
-  {cloth:'#9e6852',trim:'#b49381',skin:'#d5aa8b',hair:'#6f5948',hood:1,pose:0},
+  {cloth:'#5b4a44',trim:'#8a7a66',skin:'#a87c62',hair:'#2a2220',hood:1,pose:0},
+  {cloth:'#33454f',trim:'#7e8790',skin:'#b58a6c',hair:'#3a2e28',hood:1,pose:1},
+  {cloth:'#5a3b39',trim:'#8a7561',skin:'#a87d63',hair:'#241c19',hood:0,pose:1},
+  {cloth:'#3c4638',trim:'#867662',skin:'#9a7058',hair:'#261f1b',hood:2,pose:2},
+  {cloth:'#5d453b',trim:'#837662',skin:'#b08469',hair:'#6e6258',hood:0,pose:2},
+  {cloth:'#4a4c47',trim:'#8f8268',skin:'#9e7a63',hair:'#3a2f28',hood:2,pose:0},
+  {cloth:'#463948',trim:'#847070',skin:'#ab8368',hair:'#3b2f2b',hood:1,pose:2},
+  {cloth:'#6a5643',trim:'#938670',skin:'#ab8469',hair:'#8b8071',hood:2,pose:1},
+  {cloth:'#3c3835',trim:'#6c6252',skin:'#96735c',hair:'#2a211d',hood:0,pose:0},
+  {cloth:'#61443b',trim:'#7c6a60',skin:'#b2886c',hair:'#45362c',hood:1,pose:0},
 ] as const
 
 function texture() {
@@ -112,7 +114,25 @@ function linenVeil() {
 
 export function createGolgothaPeople() {
   const map=texture()
-  const actorMat=new MeshStandardMaterial({vertexColors:true,map,roughness:.88})
+  // One shared standard material carries a cheap warm fresnel rim so every
+  // robe and head picks up the low afterglow from behind the hill.
+  const actorMat=new MeshStandardMaterial({vertexColors:true,map,roughness:.82})
+  actorMat.onBeforeCompile=(shader)=>{
+    shader.uniforms.uRimColor={value:new Color('#ffad6b')}
+    shader.uniforms.uRimDir={value:new Vector3(-.34,.16,-.93).normalize()}
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nuniform vec3 uRimColor;\nuniform vec3 uRimDir;')
+      .replace('#include <dithering_fragment>',`{
+        vec3 rimN=normalize(vNormal);
+        vec3 rimV=normalize(vViewPosition);
+        float rimEdge=pow(1.-saturate(dot(rimN,rimV)),2.4);
+        vec3 rimViewDir=normalize((viewMatrix*vec4(uRimDir,0.)).xyz);
+        float rimLit=saturate(dot(rimN,rimViewDir)*.6+.42);
+        gl_FragColor.rgb+=uRimColor*rimEdge*rimLit*.58;
+      }
+      #include <dithering_fragment>`)
+  }
+  actorMat.customProgramCacheKey=()=>'golgotha-people-dusk-rim-v1'
   const box=new BoxGeometry(1,1,1)
   const shape=new SphereGeometry(.5,13,8)
   const round=new SphereGeometry(.5,9,6)
@@ -382,10 +402,15 @@ export function createGolgothaPeople() {
     function poseFigure(time:number,reducedMotion:boolean) {
       const ease=reducedMotion?0:Math.sin(time*.91+index*.80)*.025
       const sway=reducedMotion?0:Math.cos(time*.74+index)*.012
+      // Slower layers: a resting breath, a weight shift and a wandering gaze.
+      const breath=reducedMotion?0:Math.sin(time*.86+index*1.27)
+      const shift=reducedMotion?0:Math.sin(time*.37+index*1.93)*.035
+      const look=reducedMotion?0:Math.sin(time*.29+index*2.17)
       const base=older?.09:0
-      torso.rotation.set(base+(pose==='comfort'?.074:pose==='ready'?.075:pose==='call'?-.032:0)+ease*.32,0,sway*.39)
+      torso.position.y=breath*.006
+      torso.rotation.set(base+(pose==='comfort'?.074:pose==='ready'?.075:pose==='call'?-.032:0)+ease*.32+breath*.01,0,sway*.39+shift*.07+breath*.006)
       head.rotation.set(pose==='comfort'?.16:pose==='listen'?.065:pose==='call'?-.055:0,
-        Math.sin(index*2.4)*.16+sway*3.2,older?.039:pose==='call'?-.06:sway)
+        Math.sin(index*2.4)*.16+sway*3.2+look*(pose==='watch'?.13:.08),older?.039:pose==='call'?-.06:sway+shift*.05)
       for(const {side,shoulder,elbow} of arms) {
         let lean: number=side * .075, reach=.047, bend=-.17
         if(pose==='direct'&&side===1){ lean=1.24; reach=-.15; bend=-.39 }
@@ -394,8 +419,8 @@ export function createGolgothaPeople() {
         if(pose==='comfort'){ lean=-side*.42; reach=-.23; bend=-1.45 }
         if(pose==='listen'&&side===-1){ lean=.36; reach=-.32; bend=-1.16 }
         if(pose==='ready'){ lean=-side*.24; reach=-.49; bend=-.91 }
-        shoulder.rotation.set(reach+(pose==='direct'?0:ease),0,lean+sway)
-        elbow.rotation.x=bend
+        shoulder.rotation.set(reach+(pose==='direct'?0:ease)+breath*.014*(side===1?1:.55),0,lean+sway+shift*.09*side+breath*.01*side)
+        elbow.rotation.x=bend+breath*.03
       }
     }
     // Bake the same pose, palette and accessories into one reduced mesh for

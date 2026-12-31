@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" fill="none">
+  <defs>
+    <linearGradient id="bwGlass" x1="20" y1="10" x2="92" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#485570"/>
+      <stop offset=".42" stop-color="#1c2338"/>
+      <stop offset="1" stop-color="#070a16"/>
+    </linearGradient>
+    <radialGradient id="bwDawn" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(56 88) rotate(90) scale(36 48)">
+      <stop stop-color="#f2dfaa" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bwSheen" x1="20" y1="8" x2="66" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".36"/>
+      <stop offset=".46" stop-color="#ffffff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bwShade" x1="56" y1="50" x2="56" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="bwStreak" x1="30" y1="8" x2="20" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bwRim" x1="14" y1="8" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".22" stop-color="#dbe6ff" stop-opacity=".46"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset=".78" stop-color="#f2dfaa" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="bwInnerRim" x1="56" y1="8" x2="56" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset=".42" stop-color="#ffffff" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".3"/>
+    </linearGradient>
+    <radialGradient id="bwHalo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(56 50) rotate(90) scale(36)">
+      <stop stop-color="#f2dfaa" stop-opacity=".32"/>
+      <stop offset=".55" stop-color="#f2dfaa" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bwBloom" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(56 47) scale(17 27)">
+      <stop stop-color="#fff4d2" stop-opacity=".36"/>
+      <stop offset=".5" stop-color="#f8e6b8" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bwCore" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(56 49.6) rotate(90) scale(9)">
+      <stop stop-color="#fff8e2" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#f8e6b8" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bwGold" x1="24" y1="34" x2="90" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".34" stop-color="#fbf4e2"/>
+      <stop offset=".68" stop-color="#f2dfaa"/>
+      <stop offset="1" stop-color="#c9a66a"/>
+    </linearGradient>
+    <linearGradient id="bwGoldSoft" x1="30" y1="40" x2="84" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f9f0da" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#d9b77c" stop-opacity=".36"/>
+    </linearGradient>
+    <linearGradient id="bwPages" x1="56" y1="38" x2="56" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbf0d0" stop-opacity=".46"/>
+      <stop offset=".55" stop-color="#f2dfaa" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="bwBack" x1="18" y1="42" x2="94" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#f2dfaa" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="bwSpine" x1="56" y1="50" x2="56" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffaf0"/>
+      <stop offset=".38" stop-color="#f6e6ba"/>
+      <stop offset="1" stop-color="#c9a66a"/>
+    </linearGradient>
+    <clipPath id="bwClip">
+      <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#bwClip)">
+    <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z" fill="url(#bwGlass)"/>
+    <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z" fill="url(#bwDawn)"/>
+    <path d="M36 4h15L28 108h-15z" fill="url(#bwStreak)"/>
+    <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z" fill="url(#bwSheen)"/>
+    <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z" fill="url(#bwShade)"/>
+    <circle cx="56" cy="50" r="36" fill="url(#bwHalo)"/>
+    <!-- N2 '열린 말씀' — dawn light rising from the open book -->
+    <circle cx="56" cy="47" r="27" fill="url(#bwBloom)"/>
+    <!-- second glass leaf layer peeking behind the front pages -->
+    <path d="M56 52.4C48.4 47.2 37.6 43.2 26.4 42.2C19.8 41.6 15.4 45.4 15.4 51.4V78.4C15.4 83.4 18.4 86.6 23.4 87.4C35 88.8 46.6 91.4 56 95.8" fill="url(#bwBack)" stroke="url(#bwGoldSoft)" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M56 52.4C48.4 47.2 37.6 43.2 26.4 42.2C19.8 41.6 15.4 45.4 15.4 51.4V78.4C15.4 83.4 18.4 86.6 23.4 87.4C35 88.8 46.6 91.4 56 95.8" transform="translate(112 0) scale(-1 1)" fill="url(#bwBack)" stroke="url(#bwGoldSoft)" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- front pages -->
+    <path d="M56 49.6C47.6 44.2 37.4 40.4 27.8 38.8C22 37.8 17.8 41.4 17.8 46.8V70.4C17.8 74.8 20.4 77.8 24.6 78.8C35.8 81.4 46.8 85.4 56 91.4" fill="url(#bwPages)" stroke="url(#bwGold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M56 49.6C47.6 44.2 37.4 40.4 27.8 38.8C22 37.8 17.8 41.4 17.8 46.8V70.4C17.8 74.8 20.4 77.8 24.6 78.8C35.8 81.4 46.8 85.4 56 91.4" transform="translate(112 0) scale(-1 1)" fill="url(#bwPages)" stroke="url(#bwGold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M50.6 51.4C44 46.8 36 43.8 29 42.4" stroke="#ffffff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+    <path d="M50.6 51.4C44 46.8 36 43.8 29 42.4" transform="translate(112 0) scale(-1 1)" stroke="#ffffff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+    <path d="M24.6 58.6C32.4 59.2 41.2 61.6 49 65.4" stroke="#f7e9c4" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M24.6 58.6C32.4 59.2 41.2 61.6 49 65.4" transform="translate(112 0) scale(-1 1)" stroke="#f7e9c4" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M24.6 65.4C32.4 66 41.2 68.4 49 72.2" stroke="#f7e9c4" stroke-opacity=".28" stroke-width="1" stroke-linecap="round"/>
+    <path d="M24.6 65.4C32.4 66 41.2 68.4 49 72.2" transform="translate(112 0) scale(-1 1)" stroke="#f7e9c4" stroke-opacity=".28" stroke-width="1" stroke-linecap="round"/>
+    <!-- spine seam and the dawn light at the crevice -->
+    <path d="M56 50.6V91.6" stroke="#f2dfaa" stroke-opacity=".30" stroke-width="6.4" stroke-linecap="round"/>
+    <path d="M56 51V91.4" stroke="url(#bwSpine)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="56" cy="49.6" r="9" fill="url(#bwCore)"/>
+    <circle cx="56" cy="49.4" r="2.2" fill="#fff8e4"/>
+  </g>
+  <path d="M106.0 56.0L105.9 75.7L105.6 82.0L105.1 86.5L104.4 90.0L103.5 93.0L102.4 95.5L101.1 97.7L99.5 99.5L97.7 101.1L95.5 102.4L93.0 103.5L90.0 104.4L86.5 105.1L82.0 105.6L75.7 105.9L56.0 106.0L36.3 105.9L30.0 105.6L25.5 105.1L22.0 104.4L19.0 103.5L16.5 102.4L14.3 101.1L12.5 99.5L10.9 97.7L9.6 95.5L8.5 93.0L7.6 90.0L6.9 86.5L6.4 82.0L6.1 75.7L6.0 56.0L6.1 36.3L6.4 30.0L6.9 25.5L7.6 22.0L8.5 19.0L9.6 16.5L10.9 14.3L12.5 12.5L14.3 10.9L16.5 9.6L19.0 8.5L22.0 7.6L25.5 6.9L30.0 6.4L36.3 6.1L56.0 6.0L75.7 6.1L82.0 6.4L86.5 6.9L90.0 7.6L93.0 8.5L95.5 9.6L97.7 10.9L99.5 12.5L101.1 14.3L102.4 16.5L103.5 19.0L104.4 22.0L105.1 25.5L105.6 30.0L105.9 36.3Z" stroke="url(#bwRim)" stroke-width="1.4"/>
+  <path d="M103.4 56.0L103.3 74.7L103.0 80.7L102.6 84.9L101.9 88.3L101.1 91.1L100.0 93.5L98.8 95.5L97.3 97.3L95.5 98.8L93.5 100.0L91.1 101.1L88.3 101.9L84.9 102.6L80.7 103.0L74.7 103.3L56.0 103.4L37.3 103.3L31.3 103.0L27.1 102.6L23.7 101.9L20.9 101.1L18.5 100.0L16.5 98.8L14.7 97.3L13.2 95.5L12.0 93.5L10.9 91.1L10.1 88.3L9.4 84.9L9.0 80.7L8.7 74.7L8.6 56.0L8.7 37.3L9.0 31.3L9.4 27.1L10.1 23.7L10.9 20.9L12.0 18.5L13.2 16.5L14.7 14.7L16.5 13.2L18.5 12.0L20.9 10.9L23.7 10.1L27.1 9.4L31.3 9.0L37.3 8.7L56.0 8.6L74.7 8.7L80.7 9.0L84.9 9.4L88.3 10.1L91.1 10.9L93.5 12.0L95.5 13.2L97.3 14.7L98.8 16.5L100.0 18.5L101.1 20.9L101.9 23.7L102.6 27.1L103.0 31.3L103.3 37.3Z" stroke="url(#bwInnerRim)" stroke-width=".8"/>
+</svg>
