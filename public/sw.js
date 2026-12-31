@@ -1,4 +1,4 @@
-const WORKER_VERSION = '80'
+const WORKER_VERSION = '81'
 const CACHE_NAME = `unblind-static-v${WORKER_VERSION}`
 const OUTBOX_DB = 'unblind-offline-outbox-v1'
 const OUTBOX_STORE = 'mutations'

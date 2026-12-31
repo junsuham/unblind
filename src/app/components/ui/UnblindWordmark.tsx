@@ -10,7 +10,8 @@ type UnblindWordmarkProps = {
 }
 
 /**
- * Flat, solid-ink UNBLIND wordmark rendered as real type.
+ * Flat, solid-ink UNBLIND wordmark rendered as real type in the 2027 Regular serif
+ * wordmark stack (see .ub-wordmark in globals.css, +0.05em tracking).
  * The relief PNGs rely on soft alpha, which reads as hollow metal once filtered
  * for dark mode; text stays crisp at every density and follows --ub-text-primary.
  */

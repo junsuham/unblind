@@ -922,18 +922,21 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 /*
- * Flat typography wordmark for the header capsule and login screen. Solid ink fills the
+ * 2027 serif typography wordmark for the header capsule and login screen. Solid ink fills the
  * whole stroke, so it stays sharp at any pixel density and in light and dark mode without
- * image filters (the relief PNG's soft alpha read as hollow metal when inverted).
+ * image filters (the relief PNG's soft alpha read as hollow metal when inverted). Regular
+ * serif (Times New Roman, with Liberation Serif as the metric-identical web fallback) and
+ * tight +0.05em tracking match the outlined /brand/unblind-wordmark-2027-*.svg asset.
  */
 .ub-wordmark {
   display: inline-block;
   color: var(--ub-text-primary);
-  font-family: var(--ub-font-system);
-  font-weight: 700;
+  font-family: "Times New Roman", "Liberation Serif", Times, Georgia, serif;
+  font-weight: 400;
   font-style: normal;
   font-synthesis: none;
   line-height: 1;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -942,18 +945,18 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-wordmark--bar {
   font-size: 20px;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.05em;
 }
 
 .ub-wordmark--compact {
   font-size: 15px;
-  letter-spacing: 0.055em;
+  letter-spacing: 0.05em;
 }
 
 .ub-wordmark--hero {
   font-size: 31px;
-  letter-spacing: 0.085em;
-  padding-left: 0.085em;
+  letter-spacing: 0.05em;
+  padding-left: 0.05em;
 }
 
 .ub-admin-brand-divider {

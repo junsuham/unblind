@@ -20,10 +20,10 @@ export const BIBLE_WORLD_OG_IMAGE_ALT = '따뜻한 햇살이 드는 1세기 회�
 export const BIBLE_WORLD_HERO_IMAGE_PATH = '/bible-world/share/synagogue-hero.jpg'
 /** 9:16 portrait crop of the same 1st-century synagogue scene for phones and portrait viewports. */
 export const BIBLE_WORLD_HERO_PORTRAIT_IMAGE_PATH = '/bible-world/share/synagogue-hero-vertical.webp'
-/** UNBLIND 2027 wordmark (1060×160, transparent SVG, ivory #F5F5F7 fills; no CSS filter needed). */
+/** UNBLIND 2027 serif wordmark (964×149, transparent SVG outlines, ivory #F5F5F7 fills; no CSS filter needed). */
 export const BIBLE_WORLD_BRAND_WORDMARK_PATH = '/brand/unblind-wordmark-2027-light.svg'
-export const BIBLE_WORLD_BRAND_WORDMARK_WIDTH = 1060
-export const BIBLE_WORLD_BRAND_WORDMARK_HEIGHT = 160
+export const BIBLE_WORLD_BRAND_WORDMARK_WIDTH = 964
+export const BIBLE_WORLD_BRAND_WORDMARK_HEIGHT = 149
 export const BIBLE_WORLD_LAMPS_IMAGE_PATH = '/bible-world/share/synagogue-lamps.jpg'
 /** Reuses the journey art already shipped for the Jerusalem temple steps (no new asset weight). */
 export const BIBLE_WORLD_PICKER_BACKGROUND_PATH = '/bible-world/journey-v2/temple.webp'

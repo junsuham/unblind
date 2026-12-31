@@ -138,12 +138,19 @@ describe('바이블 월드 public share URL helpers', () => {
     expect(portrait.readUInt16LE(28) & 0x3fff).toBe(1344)
     expect(statSync(portraitPath).size).toBeLessThanOrEqual(220_000)
 
-    // UNBLIND 2027 wordmark (transparent SVG outline, 1060×160, ivory #F5F5F7) ships with the app.
+    // UNBLIND 2027 serif wordmark (transparent SVG outlines, Liberation Serif Regular +0.05em, 964×149, ivory #F5F5F7) ships with the app.
     expect(BIBLE_WORLD_BRAND_WORDMARK_PATH).toBe('/brand/unblind-wordmark-2027-light.svg')
     const wordmark = readFileSync(new URL('../public/brand/unblind-wordmark-2027-light.svg', import.meta.url), 'utf8')
     expect(wordmark).toContain('<svg')
-    expect(wordmark).toContain('viewBox="0 0 1060 160"')
+    expect(wordmark).toContain('viewBox="0 0 964 149"')
     expect(wordmark).toContain('fill="#F5F5F7"')
+    // Outlined paths only: no live text or font dependency, so every platform draws the same serif masthead.
+    expect(wordmark).not.toContain('<text')
+    expect(wordmark).not.toContain('font-family')
+    const wordmarkDark = readFileSync(new URL('../public/brand/unblind-wordmark-2027-dark.svg', import.meta.url), 'utf8')
+    expect(wordmarkDark).toContain('viewBox="0 0 964 149"')
+    expect(wordmarkDark).toContain('fill="#0E121D"')
+    expect(wordmarkDark).not.toContain('fill="#F5F5F7"')
   })
 })
 

@@ -74,8 +74,9 @@ describe('app shell bottom tab bar', () => {
     const wordmark = globalStyles.match(/\.ub-wordmark\s*\{([\s\S]*?)\}/)?.[1]
     expect(wordmark).toBeDefined()
     expect(wordmark).toContain('color: var(--ub-text-primary);')
-    expect(wordmark).toContain('font-family: var(--ub-font-system);')
-    expect(wordmark).toContain('font-weight: 700;')
+    expect(wordmark).toContain('font-family: "Times New Roman", "Liberation Serif", Times, Georgia, serif;')
+    expect(wordmark).toContain('font-weight: 400;')
+    expect(wordmark).toContain('letter-spacing: 0.05em;')
     expect(globalStyles).not.toContain('filter: brightness(0) invert(1);')
     expect(globalStyles).not.toContain('.ub-logo-surface .ub-brand-logo')
     expect(globalStyles).toContain('.ub-wordmark--hero')
