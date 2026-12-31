@@ -11,15 +11,15 @@
   --v-ink-faint: rgba(196, 204, 224, 0.72);
   --v-gold: #e7d3a4;
   --v-gold-strong: #f6e7bf;
-  --v-glass: rgba(20, 28, 52, 0.56);
+  --v-glass: rgba(11, 23, 47, 0.56);
   --v-glass-soft: rgba(255, 255, 255, 0.07);
   --v-glass-rim: rgba(238, 224, 188, 0.34);
-  --v-chip: rgba(20, 30, 56, 0.5);
+  --v-chip: rgba(11, 24, 48, 0.5);
   --v-chip-selected: linear-gradient(160deg, rgba(246, 231, 191, 0.26), rgba(201, 164, 94, 0.16));
   --v-rim-line: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 32%, rgba(255, 255, 255, 0.02) 66%, rgba(238, 224, 188, 0.42) 100%);
   --v-shadow: 0 24px 52px -22px rgba(0, 0, 0, 0.86), 0 4px 14px rgba(0, 0, 0, 0.32);
   --v-focus: #f6e7bf;
-  --v-card-bg: linear-gradient(165deg, rgba(32, 44, 74, 0.62) 0%, rgba(18, 28, 54, 0.66) 48%, rgba(8, 14, 30, 0.72) 100%);
+  --v-card-bg: linear-gradient(165deg, rgba(14, 28, 58, 0.62) 0%, rgba(11, 23, 47, 0.66) 48%, rgba(5, 12, 26, 0.72) 100%);
   --v-card-border: rgba(238, 224, 188, 0.5);
   --v-card-glow: rgba(238, 224, 188, 0.16);
   --v-card-hi: rgba(255, 255, 255, 0.24);
@@ -51,7 +51,7 @@
 
 .page[data-skin='light'] {
   --v-ink: #16233f;
-  --v-ink-soft: rgba(38, 52, 82, 0.78);
+  --v-ink-soft: rgba(16, 30, 58, 0.78);
   --v-ink-faint: rgba(72, 86, 116, 0.72);
   --v-gold: #8c6d31;
   --v-gold-strong: #7a5b22;
@@ -92,7 +92,7 @@
 @media (prefers-color-scheme: light) {
   .page:not([data-skin]) {
     --v-ink: #16233f;
-    --v-ink-soft: rgba(38, 52, 82, 0.78);
+    --v-ink-soft: rgba(16, 30, 58, 0.78);
     --v-ink-faint: rgba(72, 86, 116, 0.72);
     --v-gold: #8c6d31;
     --v-gold-strong: #7a5b22;
@@ -135,7 +135,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: #0a1226;
+  background: #0B172F;
 }
 
 .backdrop img {
@@ -459,7 +459,7 @@
   inset: 0;
   border-radius: 22px;
   border: 1px solid rgba(238, 224, 188, 0.5);
-  background: linear-gradient(165deg, rgba(40, 52, 86, 0.72), rgba(12, 20, 40, 0.86));
+  background: linear-gradient(165deg, rgba(16, 32, 64, 0.72), rgba(6, 14, 30, 0.86));
   box-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 26px -8px rgba(238, 224, 188, 0.34);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
@@ -790,7 +790,7 @@
   padding: 10px 16px;
   border-radius: 16px;
   border: 1px solid var(--v-glass-rim);
-  background: rgba(8, 14, 30, 0.9);
+  background: rgba(5, 12, 26, 0.9);
   color: #f5f5f7;
   font-size: 0.82rem;
   font-weight: 650;
@@ -850,6 +850,6 @@
   .shuffleCard,
   .secondary { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .page[data-skin='dark'] :is(.card, .back, .input, .themeChip, .secondary) { background: #101a32; }
+  .page[data-skin='dark'] :is(.card, .back, .input, .themeChip, .secondary) { background: #0B172F; }
   .page[data-skin='light'] :is(.card, .back, .input, .themeChip, .secondary) { background: #f6f5f1; }
 }

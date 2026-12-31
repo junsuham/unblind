@@ -1,72 +1,241 @@
-/* Compact daily faith check-in card (v4): square avatar tile on the left,
-   title/date + mood/weather chips on the right. */
+/* Home character window (A안 · Apple Music widget unified, slim):
+   [square character cover] [date + CD | ♪ track | progress + ⏮ ▶ ⏭]
+   [7 moods in one line — no weather, no guide, no persistent saved line] */
 
 .card {
   --checkin-active-bg: var(--ub-color-brand);
   --checkin-active-ink: var(--ub-color-brand-ink);
   margin-block-end: var(--ub-space-4);
-  padding: 10px 12px;
-  border-radius: 26px;
+  padding: 10px;
+  border-radius: 24px;
   color: var(--ub-text-primary);
 }
 
-.row {
+.top {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
-  column-gap: 11px;
-  row-gap: 3px;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 10px;
   align-items: center;
+  min-width: 0;
 }
 
-.body {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
+.player {
   display: grid;
-  gap: 5px;
+  gap: 2px;
   min-width: 0;
 }
 
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
+  min-height: 30px;
 }
 
 .title {
-  color: var(--ub-text-primary);
-  font-size: 12.5px;
-  font-weight: 770;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.date {
+  flex: 1 1 auto;
   overflow: hidden;
-  color: var(--ub-text-secondary);
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.3;
+  margin: 0;
+  color: var(--ub-text-primary);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.skeleton {
-  height: 76px;
-  border-radius: 14px;
+/* ── mini CD button (ochanchu_btn_A_cd_disc) ── */
+.cdButton {
+  --cd-base-1: #FFFFFF;
+  --cd-base-2: #FBFBF8;
+  --cd-base-3: #F2F1EC;
+  --cd-base-4: #EAE8E1;
+  --cd-gloss-1: rgba(255, 255, 255, 0.85);
+  --cd-gloss-2: rgba(255, 255, 255, 0);
+  --cd-rim-1: rgba(13, 21, 40, 0.13);
+  --cd-rim-2: rgba(13, 21, 40, 0.12);
+  --cd-disc-1: #3A4C72;
+  --cd-disc-2: #1B2A4A;
+  --cd-disc-3: #0D1528;
+  --cd-gold-1: #E4CB8E;
+  --cd-gold-2: #B08A3E;
+  --cd-gold-3: #7A5B1E;
+  --cd-sheen: rgba(255, 255, 255, 0.55);
+  --cd-groove-light: rgba(255, 255, 255, 0.16);
+  --cd-groove-dark: rgba(0, 0, 0, 0.35);
+  --cd-bottom-shadow: rgba(13, 21, 40, 0.08);
+  --cd-disc-edge: rgba(255, 255, 255, 0.22);
+  --cd-arc: rgba(255, 255, 255, 0.42);
+  --cd-label-stroke: rgba(255, 255, 255, 0.35);
+  --cd-inner-stroke: rgba(60, 40, 0, 0.30);
+  --cd-hole: #0D1528;
+  --cd-triangle: #B08A3E;
+  display: grid;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 4px 8px rgba(13, 21, 40, 0.18));
+  transition: transform 0.14s ease, filter 0.18s ease;
+}
+
+.cdButton:active { transform: scale(0.93); }
+.cdButton:focus-visible { outline: 2px solid var(--ub-focus-ring); outline-offset: 2px; }
+
+@media (prefers-color-scheme: dark) {
+  .cdButton {
+    --cd-base-1: #22376A;
+    --cd-base-2: #13254A;
+    --cd-base-3: #0B1A35;
+    --cd-base-4: #071022;
+    --cd-gloss-1: rgba(255, 255, 255, 0.20);
+    --cd-gloss-2: rgba(255, 255, 255, 0);
+    --cd-rim-1: rgba(255, 255, 255, 0.46);
+    --cd-rim-2: rgba(255, 255, 255, 0.13);
+    --cd-disc-1: #FFFFFF;
+    --cd-disc-2: #DDE5F1;
+    --cd-disc-3: #A9B7CE;
+    --cd-gold-1: #FBF3DC;
+    --cd-gold-2: #E8D6A6;
+    --cd-gold-3: #C3A369;
+    --cd-sheen: rgba(255, 255, 255, 0.70);
+    --cd-groove-light: rgba(255, 255, 255, 0.38);
+    --cd-groove-dark: rgba(40, 58, 92, 0.22);
+    --cd-bottom-shadow: rgba(0, 0, 0, 0.35);
+    --cd-disc-edge: rgba(255, 255, 255, 0.55);
+    --cd-arc: rgba(255, 255, 255, 0.85);
+    --cd-label-stroke: rgba(255, 255, 255, 0.55);
+    --cd-inner-stroke: rgba(60, 40, 0, 0.30);
+    --cd-hole: #0B1932;
+    --cd-triangle: #E8D6A6;
+    filter: drop-shadow(0 4px 9px rgba(0, 0, 0, 0.42));
+  }
+}
+
+.cdArt { display: block; }
+
+/* ── now-playing line ── */
+.trackRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  block-size: 18px;
+  color: var(--ub-text-primary);
+}
+
+.note {
+  flex: none;
+  color: var(--ub-color-brand-label);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.trackText {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trackTitle { font-weight: 740; }
+.trackArtist { color: var(--ub-text-secondary); font-weight: 600; }
+
+.playRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  block-size: 30px;
+  min-width: 0;
+}
+
+.progress {
+  flex: 1 1 auto;
+  min-width: 20px;
+  block-size: 3px;
+  overflow: hidden;
+  border-radius: 999px;
   background: var(--ub-surface-muted);
 }
+
+.progressFill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ub-color-brand), var(--ub-color-brand-label));
+  transition: width 0.25s linear;
+}
+
+.transport {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+}
+
+.control {
+  display: grid;
+  inline-size: 26px;
+  block-size: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ub-text-secondary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.control:active { transform: scale(0.92); }
+.control:focus-visible { outline: 2px solid var(--ub-focus-ring); outline-offset: 1px; }
+
+.playButton {
+  inline-size: 30px;
+  block-size: 30px;
+  background: var(--ub-color-brand);
+  color: var(--ub-color-brand-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 14px -8px rgba(4, 8, 19, 0.5);
+}
+
+/* ── 7 moods, always one line ── */
+.moods {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.moods::-webkit-scrollbar { display: none; }
 
 .chip {
   position: relative;
   display: inline-flex;
+  flex: 1 1 40px;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 0;
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 3px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -82,14 +251,13 @@
 }
 
 .moodChip {
-  min-height: 30px;
-  padding: 0 2px;
   border: 1px solid var(--ub-glass-tile-border);
   background: var(--ub-glass-tile);
   color: var(--ub-text-secondary);
   font-size: 11px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
+  font-weight: 740;
+  letter-spacing: -0.04em;
+  line-height: 1;
   box-shadow: var(--ub-tile-shadow);
 }
 
@@ -97,116 +265,69 @@
   border-color: rgba(255, 255, 255, 0.38);
   background: var(--checkin-active-bg);
   color: var(--checkin-active-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 14px -8px rgba(60, 20, 10, 0.45);
-}
-
-.weatherChip {
-  min-height: 30px;
-  padding: 0 3px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ub-text-secondary);
-  font-size: 10.5px;
-  font-weight: 680;
-  letter-spacing: -0.02em;
-}
-
-.weatherEmoji {
-  flex: none;
-  font-size: 11px;
-  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 6px 14px -8px rgba(4, 8, 19, 0.5);
 }
 
 .chipText {
   display: inline-block;
   overflow: hidden;
+  max-inline-size: 100%;
   text-overflow: ellipsis;
 }
 
-.weatherChip[aria-pressed='true'] {
-  border-color: var(--ub-glass-tile-selected-border);
-  background: var(--ub-surface-brand-soft);
-  color: var(--ub-color-brand-label);
-}
-
-.submit {
-  position: relative;
-  min-height: 32px;
-  border-radius: 12px;
-}
-
-.saved {
+/* ── transient toast (does not take layout height) ── */
+.toast {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 50px;
-  padding: 5px 8px 5px 10px;
-  border-radius: 15px;
-  color: var(--ub-text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.saved:focus-visible {
-  outline: 2px solid var(--ub-focus-ring);
-  outline-offset: 2px;
-}
-
-.savedIcons {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-}
-
-.savedEmoji {
-  font-size: 20px;
-  line-height: 1;
-}
-
-.savedCopy {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  min-width: 0;
-}
-
-.savedCopy strong {
-  overflow: hidden;
-  color: var(--ub-text-primary);
-  font-size: 12px;
-  font-weight: 750;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.savedCopy small {
-  overflow: hidden;
-  color: var(--ub-text-secondary);
-  font-size: 10.5px;
-  font-weight: 620;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.savedChevron {
-  flex: none;
-  color: var(--ub-text-tertiary);
-  font-size: 18px;
-  line-height: 1;
-}
-
-.error {
+  gap: 5px;
+  max-inline-size: calc(100vw - 40px);
   margin: 0;
-  color: var(--ub-danger-text);
-  font-size: 11px;
-  line-height: 1.4;
+  padding: 7px 13px;
+  border: 1px solid var(--ub-glass-border);
+  border-radius: 999px;
+  background: var(--ub-surface-card-strong-solid);
+  box-shadow: var(--ub-shadow-soft);
+  color: var(--ub-text-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: toast-in 0.18s ease-out both;
+}
+
+.toast span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast[data-error='true'] { color: var(--ub-danger-text); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 359px) {
+  .card { padding: 8px; }
+  .top { grid-template-columns: 68px minmax(0, 1fr); column-gap: 8px; }
+  .title { font-size: 11.5px; }
+  .trackText { font-size: 10.5px; }
+  .moodChip { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip { transition: none; }
-  .chip:active { transform: none; }
+  .chip,
+  .control,
+  .cdButton,
+  .progressFill { transition: none; }
+  .chip:active,
+  .control:active,
+  .cdButton:active { transform: none; }
+  .toast { animation: none; }
 }

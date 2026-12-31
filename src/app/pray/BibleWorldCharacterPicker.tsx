@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { BIBLE_WORLD_CHARACTERS, BIBLE_WORLD_NAME, bibleWorldCharacterHref } from '@/lib/bibleWorld'
+import { bibleWorldExitLabel, resolveBibleWorldExitHref } from '@/lib/bibleWorldReturn'
 import { BIBLE_WORLD_PICKER_BACKGROUND_PATH } from '@/lib/bibleWorldShare'
 import { BibleWorldPresencePill } from './BibleWorldPresencePill'
 import styles from './BibleWorldCharacterPicker.module.css'
@@ -8,7 +9,8 @@ function Arrow({ back = false }: { back?: boolean }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? 'M19 12H5m7 7-7-7 7-7' : 'M5 12h14m-7 7 7-7-7-7'} /></svg>
 }
 
-export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boolean }) {
+export function BibleWorldCharacterPicker({ isGuest = false, returnTo }: { isGuest?: boolean; returnTo?: string | null }) {
+  const exitHref = resolveBibleWorldExitHref({ isGuest, returnTo })
   return <main className={styles.picker} data-world-character-picker data-world-guest={isGuest ? '' : undefined} aria-labelledby="world-character-title">
     <div className={styles.backdrop} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -16,7 +18,7 @@ export function BibleWorldCharacterPicker({ isGuest = false }: { isGuest?: boole
     </div>
     <div className={styles.scrim} aria-hidden="true" />
     <div className={styles.page}>
-      <Link href={isGuest ? '/bible-world' : '/'} className={styles.back} aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}><Arrow back /></Link>
+      <Link href={exitHref} className={styles.back} aria-label={bibleWorldExitLabel(isGuest)}><Arrow back /></Link>
       <section className={styles.selection}>
         <header className={styles.header}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,17 +1,17 @@
 /* 바이블 월드 Step 3 — 회당 '등잔 · 돌' 시트 (미니멀, Pretendard Variable, --ub-* 리퀴드 글래스) */
 
 .sheet {
-  --offering-ink: #1c2a4a;
+  --offering-ink: #102141;
   --offering-muted: #6b5636;
   --offering-rule: rgba(90, 68, 36, 0.22);
-  --offering-button-bg: #1c2a4a;
+  --offering-button-bg: #102141;
   --offering-button-ink: #fbf3df;
   --offering-button-flame: #ffd98a;
   --offering-done-bg: #1f4d3a;
   --offering-done-ink: #f1fbf3;
   --offering-chip-bg: #efe2c6;
   --offering-chip-ink: #34260f;
-  --offering-chip-active-bg: #1c2a4a;
+  --offering-chip-active-bg: #102141;
   --offering-chip-active-ink: #fbf3df;
   --offering-badge-bg: #f3e4c0;
   --offering-badge-ink: #5a3c12;
@@ -51,14 +51,14 @@
     --offering-muted: #d9ba80;
     --offering-rule: rgba(217, 180, 106, 0.24);
     --offering-button-bg: #e8c98f;
-    --offering-button-ink: #1c2338;
+    --offering-button-ink: #0E1F3C;
     --offering-button-flame: #8f3608;
     --offering-done-bg: #8fd0ac;
     --offering-done-ink: #0c2a1c;
     --offering-chip-bg: #2f2a20;
     --offering-chip-ink: #f2e4c8;
     --offering-chip-active-bg: #e8c98f;
-    --offering-chip-active-ink: #1c2338;
+    --offering-chip-active-ink: #0E1F3C;
     --offering-badge-bg: #3a2e1c;
     --offering-badge-ink: #ffe2b0;
   }

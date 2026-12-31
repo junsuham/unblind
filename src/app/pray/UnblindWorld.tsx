@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PrayerRoomChat, usePrayerRoomLive } from '@/app/components/PrayerRoomLive'
 import { BIBLE_WORLD_ENTRY_MIN_MS, BIBLE_WORLD_LOAD_LIMIT_MS, BIBLE_WORLD_NAME, bibleWorldCharacterHref, type BibleWorldCharacter } from '@/lib/bibleWorld'
+import { bibleWorldExitLabel, resolveBibleWorldExitHref } from '@/lib/bibleWorldReturn'
 import { whenLaunchSplashDone } from '@/lib/launchSplash'
 import { atTempleCourt, atVerseChest, createWorldPlayer, isWorldWalkable, planWorldWalk, stepWorldPlayer, stepWorldWalk, WORLD_BOUNDS, WORLD_COURT_APPROACH, WORLD_SOUTH_GATE, WORLD_VERSE_CHEST, type WorldArrival, type WorldPoint } from '@/lib/unblindWorld'
 import { VERSE_2027_PAGE_PATH } from '@/lib/verse2027'
@@ -62,8 +63,9 @@ function VillageChat({ character, viewer }: { character: BibleWorldCharacter; vi
   return <PrayerRoomChat live={live} space="마을" defaultCollapsed />
 }
 
-export function UnblindWorld({ character, characterName, viewer, arrival = 'village' }: { character: BibleWorldCharacter; characterName: string; viewer: string | null; arrival?: WorldArrival }) {
+export function UnblindWorld({ character, characterName, viewer, arrival = 'village', returnTo }: { character: BibleWorldCharacter; characterName: string; viewer: string | null; arrival?: WorldArrival; returnTo?: string | null }) {
   const isGuest = viewer === null
+  const exitHref = resolveBibleWorldExitHref({ isGuest, returnTo })
   const [mode, setMode] = useState<'loading' | '3d' | '2d'>('loading')
   const [renderGeneration, setRenderGeneration] = useState(0)
   const showEntry = arrival === 'village'
@@ -485,7 +487,7 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
 
       <header className={styles.hud} inert={opening || showMap}>
         <div className={styles.titleBlock}>
-          <Link className={styles.control} href={isGuest ? '/bible-world' : '/'} aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}><Icon name="back" /></Link>
+          <Link className={styles.control} href={exitHref} aria-label={bibleWorldExitLabel(isGuest)}><Icon name="back" /></Link>
           <div className={styles.title}><h1>{BIBLE_WORLD_NAME}</h1><span>{nearCourt ? '성전 앞 광장' : site?.name ?? '예루살렘'}</span></div>
         </div>
         <div className={styles.actions}>

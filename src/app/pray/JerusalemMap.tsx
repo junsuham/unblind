@@ -63,7 +63,7 @@ function Landmarks({ selected, player, onPick }: { selected?: JerusalemSite; pla
         if (e.key==='Enter'||e.key===' ') {e.preventDefault(); onPick(site)}
       }:undefined}>
       <rect fill="transparent" x={x-5.65} y={artY-5.1} width="11.3" height="10.3" pointerEvents="all"/>
-      <rect className={styles.marker} x={x-width/2} y={y-3} rx="1.23" width={width} height="5.05" fill={active?(site.id==='golgotha'?'#141a2c':'#16483e'):'transparent'}/>
+      <rect className={styles.marker} x={x-width/2} y={y-3} rx="1.23" width={width} height="5.05" fill={active?(site.id==='golgotha'?'#0E1F3E':'#16483e'):'transparent'}/>
       {site.id==='golgotha' && <g transform={`translate(${x-width/2-2.9} ${y})`} stroke={active?'#f2dfaa':'#8a3d22'} strokeWidth=".66" strokeLinecap="round" pointerEvents="none"><path d="M0 -2.05V2.05M-1.3 -.72H1.3"/></g>}
       <text textAnchor="middle" x={x} y={y+.55} fill={active?(site.id==='golgotha'?'#f2dfaa':'#fff5d7'):'#362419'} fontSize="3.04" fontWeight="800" letterSpacing="-.08"
         stroke={active?'none':'#fff2d1'} strokeWidth=".96" strokeLinejoin="round" paintOrder="stroke">{name}</text>

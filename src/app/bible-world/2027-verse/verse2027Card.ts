@@ -124,7 +124,7 @@ export function drawVerse2027Card(ctx: CanvasRenderingContext2D, input: VerseCar
     ctx.drawImage(input.background, 0, 0, W, H)
   } else {
     const fallback = ctx.createLinearGradient(0, 0, 0, H)
-    if (skin === 'dark') { fallback.addColorStop(0, '#0b1428'); fallback.addColorStop(.55, '#0e1a33'); fallback.addColorStop(1, '#0a1226') }
+    if (skin === 'dark') { fallback.addColorStop(0, '#0B172F'); fallback.addColorStop(.55, '#0E1F3E'); fallback.addColorStop(1, '#0B172F') }
     else { fallback.addColorStop(0, '#f4f7fc'); fallback.addColorStop(.55, '#e6edf7'); fallback.addColorStop(1, '#dfe8f5') }
     ctx.fillStyle = fallback
     ctx.fillRect(0, 0, W, H)

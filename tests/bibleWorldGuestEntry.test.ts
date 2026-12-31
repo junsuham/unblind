@@ -142,7 +142,7 @@ describe('바이블 월드 3개 입장 페이지 — 게스트 허용, 나머지
     expect(worldPage).toContain("import { getOptionalBetaUser } from '@/lib/betaAuth'")
     expect(worldPage).not.toContain('requireBetaUser')
     expect(worldPage).toContain('const session = await getOptionalBetaUser()')
-    expect(worldPage).toContain('isGuest={!session}')
+    expect(worldPage).toContain('isGuest={isGuest}')
     expect(worldPage).toContain('session ? worldViewer(session.user.id) : null')
     expect(worldPage).toContain('BIBLE_WORLD_GUEST_NAME')
     expect(BIBLE_WORLD_GUEST_NAME).toBe('나그네')
@@ -171,7 +171,6 @@ describe('바이블 월드 3개 입장 페이지 — 게스트 허용, 나머지
       '../src/app/gratitude/page.tsx',
       '../src/app/mbti/page.tsx',
       '../src/app/escape/page.tsx',
-      '../src/app/manitto/page.tsx',
       '../src/app/admin/page.tsx',
     ]) {
       const source = read(path)
@@ -284,8 +283,8 @@ describe('게스트 UI — 401 API 없이 자연스럽게 로그인으로 안내
     const world = read('../src/app/pray/UnblindWorld.tsx')
     expect(world).toContain('viewer: string | null')
     expect(world).toContain("const isGuest = viewer === null")
-    expect(world).toContain("href={isGuest ? '/bible-world' : '/'}")
-    expect(world).toContain("aria-label={isGuest ? '소개 페이지로 돌아가기' : '홈으로 돌아가기'}")
+    expect(world).toContain('resolveBibleWorldExitHref({ isGuest, returnTo })')
+    expect(world).toContain('href={exitHref} aria-label={bibleWorldExitLabel(isGuest)}')
 
     const scene = read('../src/app/pray/PrayerRoomScene.tsx')
     expect(scene).toContain('viewer: string | null')

@@ -62,13 +62,13 @@ describe('2027 midnight navy / champagne gold light & dark theme', () => {
 
   it('paints the dark app surface as midnight navy with faint champagne dawn glows', () => {
     const gradient = token(darkBlock, '--ub-app-background')
-    for (const stop of ['rgba(238, 224, 188, 0.14)', 'rgba(158, 125, 63, 0.16)', 'rgba(28, 44, 82, 0.55)', 'rgba(12, 22, 46, 0.72)', '#0A1226', '#050914', '#081022']) {
+    for (const stop of ['rgba(238, 224, 188, 0.14)', 'rgba(158, 125, 63, 0.16)', 'rgba(11, 23, 47, 0.72)', 'rgba(6, 15, 32, 0.72)', '#0B172F', '#040813', '#030712']) {
       expect(gradient).toContain(stop)
     }
     expect(gradient.match(/radial-gradient\(/g)).toHaveLength(4)
     expect(gradient).toContain('linear-gradient(160deg')
     expect(gradient).not.toContain('url(')
-    expect(token(darkBlock, '--ub-surface-app')).toBe('#050914')
+    expect(token(darkBlock, '--ub-surface-app')).toBe('#040813')
   })
 
   it('follows the device color scheme for the app frame, login hero and browser chrome', () => {
@@ -77,7 +77,7 @@ describe('2027 midnight navy / champagne gold light & dark theme', () => {
       '{ media: "(prefers-color-scheme: light)", color: "#F6F5F1" }',
     )
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: dark)", color: "#081022" }',
+      '{ media: "(prefers-color-scheme: dark)", color: "#0B172F" }',
     )
     expect(globalStyles).toContain('color-scheme: light dark;')
     expect(globalStyles).toMatch(/\.ub-app-frame\s*\{[^}]*background: var\(--ub-app-background\);/)
@@ -88,13 +88,14 @@ describe('2027 midnight navy / champagne gold light & dark theme', () => {
     expect(globalStyles).toContain('background: var(--ub-login-background-image) no-repeat !important;')
     expect(globalStyles).toContain('background-color: var(--ub-login-background) !important;')
     expect(token(lightBlock, '--ub-login-background')).toBe('#F3EFE4')
-    expect(token(darkBlock, '--ub-login-background')).toBe('#060B18')
+    expect(token(darkBlock, '--ub-login-background')).toBe('#050A17')
     const lightLogin = token(lightBlock, '--ub-login-background-image')
     expect(lightLogin).toContain('#EFE6CE')
     expect(lightLogin).toContain('rgba(16, 27, 54, 0.14)')
     const darkLogin = token(darkBlock, '--ub-login-background-image')
     expect(darkLogin).toContain('rgba(238, 224, 188, 0.18)')
-    expect(darkLogin).toContain('#081022')
+    expect(darkLogin).toContain('#0B172F')
+    expect(darkLogin).toContain('#040813')
   })
 
   it('uses deep midnight-navy inks on the light canvas so text keeps WCAG AA contrast', () => {
@@ -114,8 +115,8 @@ describe('2027 midnight navy / champagne gold light & dark theme', () => {
   })
 
   it('keeps dark-scheme text readable over the brightest champagne glow', () => {
-    // Composite of rgba(238,224,188,0.14) over the #0A1226 base: the brightest spot of the dark canvas.
-    const brightestGlow = '#272a30'
+    // Composite of rgba(238,224,188,0.14) over the #0B172F icon-navy base: the brightest spot of the dark canvas.
+    const brightestGlow = '#2b3343'
     expect(contrast(token(darkBlock, '--ub-text-on-brand-primary'), brightestGlow)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(token(darkBlock, '--ub-text-on-brand-accent'), brightestGlow)).toBeGreaterThanOrEqual(4.5)
 
@@ -132,11 +133,11 @@ describe('2027 midnight navy / champagne gold light & dark theme', () => {
     expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5)
 
     expect(token(darkBlock, '--ub-color-brand')).toBe('#EEE0BC')
-    expect(token(darkBlock, '--ub-color-brand-ink')).toBe('#0A1224')
+    expect(token(darkBlock, '--ub-color-brand-ink')).toBe('#040813')
     expect(contrast(token(darkBlock, '--ub-color-brand-ink'), token(darkBlock, '--ub-color-brand'))).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(token(darkBlock, '--ub-text-primary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(token(darkBlock, '--ub-text-secondary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(token(darkBlock, '--ub-text-tertiary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-primary'), '#0B172F')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-secondary'), '#0B172F')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-tertiary'), '#0B172F')).toBeGreaterThanOrEqual(4.5)
   })
 
   it('keeps light card text readable on the white glass and dark card text on navy glass', () => {

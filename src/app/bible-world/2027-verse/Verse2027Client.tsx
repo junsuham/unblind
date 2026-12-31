@@ -10,6 +10,7 @@ import {
   type Verse2027, type Verse2027State, type VerseSkin, type VerseTheme,
 } from '@/lib/verse2027'
 import { renderVerse2027CardBlob, verseCardFontSize } from './verse2027Card'
+import { BIBLE_WORLD_LANDING_PATH, bibleWorldExitLabel } from '@/lib/bibleWorldReturn'
 import styles from './verse-2027.module.css'
 
 type Phase = 'loading' | 'pick' | 'shuffle' | 'reveal' | 'result'
@@ -74,7 +75,7 @@ function CardArt({ verse, skin, name }: { verse: Verse2027; skin: VerseSkin; nam
   )
 }
 
-export function Verse2027Client() {
+export function Verse2027Client({ isGuest = true, returnHref = BIBLE_WORLD_LANDING_PATH }: { isGuest?: boolean; returnHref?: string } = {}) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [state, setState] = useState<Verse2027State | null>(null)
   // 스킨은 스마트폰의 시스템 모드(prefers-color-scheme)만 따른다. 하이드레이션 전에는 null 이다.
@@ -241,7 +242,7 @@ export function Verse2027Client() {
       </div>
 
       <header className={styles.topBar}>
-        <Link className={styles.back} href="/bible-world" prefetch={false} aria-label="바이블 월드로 돌아가기">
+        <Link className={styles.back} href={returnHref} prefetch={false} aria-label={bibleWorldExitLabel(isGuest)}>
           <BackIcon />
         </Link>
         <p className={styles.brandLockup}>

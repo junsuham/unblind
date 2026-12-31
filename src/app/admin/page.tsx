@@ -270,7 +270,6 @@ export default async function AdminDashboardPage() {
     recentReportsResult,
     activeTrackResult,
     bannedWordsResult,
-    manittoResult,
     bibleWorldLive,
   ] = await Promise.all([
     supabaseAdmin
@@ -333,11 +332,6 @@ export default async function AdminDashboardPage() {
       .from('banned_words')
       .select('*', { count: 'exact', head: true })
       .eq('is_active', true),
-    supabaseAdmin
-      .from('manitto_settings')
-      .select('is_active')
-      .eq('id', 1)
-      .maybeSingle<{ is_active: boolean }>(),
     readBibleWorldLive(),
   ])
 
@@ -376,7 +370,6 @@ export default async function AdminDashboardPage() {
 
   const activeTrackCount = activeTrackResult.count ?? 0
   const bannedWordsCount = bannedWordsResult.count ?? 0
-  const manittoActive = Boolean(manittoResult.data?.is_active)
 
   const priority: PriorityItem[] = []
 
@@ -795,22 +788,6 @@ export default async function AdminDashboardPage() {
               </>
             }
             subtitle={`활성 곡 ${activeTrackCount}곡`}
-          />
-          <QuickTile
-            href="/admin/manitto"
-            icon="gift"
-            title="마니또"
-            subtitle={
-              manittoActive ? '현재 참여 기간입니다.' : '현재 운영하지 않습니다.'
-            }
-            badge={
-              <span
-                className="admin-dash-badge"
-                data-tone={manittoActive ? 'success' : 'neutral'}
-              >
-                {manittoActive ? 'ON' : 'OFF'}
-              </span>
-            }
           />
           <QuickTile
             href="/admin/account"

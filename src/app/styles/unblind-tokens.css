@@ -32,7 +32,7 @@
   /* Launch splash: the 2027 N2 open-book icon lives on midnight navy in both color schemes. */
   --ub-splash-background:
     radial-gradient(ellipse 80% 52% at 50% 20%, rgba(238, 224, 188, 0.22) 0%, rgba(238, 224, 188, 0) 62%),
-    linear-gradient(170deg, #0A1226 0%, #081022 48%, #050914 100%);
+    linear-gradient(170deg, #0B172F 0%, #071021 48%, #040813 100%);
   --ub-login-ornament: rgba(16, 27, 54, 0.06);
   --ub-surface-logo: var(--ub-color-brand);
 
@@ -195,36 +195,37 @@
     --ub-color-brand: #EEE0BC;
     --ub-color-brand-rgb: 238, 224, 188;
     --ub-color-brand-action: #EEE0BC;
-    --ub-color-brand-ink: #0A1224;
+    --ub-color-brand-ink: #040813;
     --ub-color-brand-label: #E7D3A4;
     --ub-color-gold: #EEE0BC;
     --ub-action-gradient: linear-gradient(180deg, #F5EBCF 0%, #E2CD9C 100%);
     --ub-action-glow: 0 10px 24px -10px rgba(238, 224, 188, 0.32);
 
     --ub-surface-logo: #EEE0BC;
-    --ub-surface-app: #050914;
-    /* Midnight navy with faint champagne dawn glows. Brightest glow composite is ~#272A30 (luminance ~0.02). */
+    --ub-surface-app: #040813;
+    /* UNBLIND 2027 icon navy — sampled from public/icons/icon-512-v8.png (#0B172F top → #040813 bottom)
+       with faint champagne dawn glows. Brightest glow composite is ~#2B3343 (luminance ~0.035). */
     --ub-app-background:
       radial-gradient(ellipse 88% 62% at 16% 8%, rgba(238, 224, 188, 0.14) 0%, rgba(238, 224, 188, 0) 58%),
       radial-gradient(ellipse 76% 58% at 88% 20%, rgba(158, 125, 63, 0.16) 0%, rgba(158, 125, 63, 0) 58%),
-      radial-gradient(ellipse 85% 70% at 78% 90%, rgba(28, 44, 82, 0.55) 0%, rgba(28, 44, 82, 0) 62%),
-      radial-gradient(ellipse 70% 60% at 10% 84%, rgba(12, 22, 46, 0.72) 0%, rgba(12, 22, 46, 0) 60%),
-      linear-gradient(160deg, #0A1226 0%, #050914 52%, #081022 100%);
-    --ub-login-background: #060B18;
+      radial-gradient(ellipse 85% 70% at 78% 90%, rgba(11, 23, 47, 0.72) 0%, rgba(11, 23, 47, 0) 62%),
+      radial-gradient(ellipse 70% 60% at 10% 84%, rgba(6, 15, 32, 0.72) 0%, rgba(6, 15, 32, 0) 60%),
+      linear-gradient(160deg, #0B172F 0%, #040813 55%, #030712 100%);
+    --ub-login-background: #050A17;
     --ub-login-background-image:
       radial-gradient(ellipse 92% 56% at 50% 0%, rgba(238, 224, 188, 0.18) 0%, rgba(238, 224, 188, 0) 60%),
-      radial-gradient(ellipse 68% 52% at 12% 18%, rgba(28, 44, 82, 0.75) 0%, rgba(28, 44, 82, 0) 62%),
+      radial-gradient(ellipse 68% 52% at 12% 18%, rgba(17, 34, 68, 0.75) 0%, rgba(17, 34, 68, 0) 62%),
       radial-gradient(ellipse 72% 58% at 88% 86%, rgba(158, 125, 63, 0.18) 0%, rgba(158, 125, 63, 0) 60%),
-      linear-gradient(165deg, #0A1226 0%, #060B18 52%, #081022 100%);
+      linear-gradient(165deg, #0B172F 0%, #050A17 52%, #040813 100%);
     --ub-login-ornament: rgba(238, 224, 188, 0.07);
 
-    --ub-surface-card: rgba(18, 28, 52, 0.62);
-    --ub-surface-card-strong: rgba(20, 32, 60, 0.72);
-    --ub-surface-card-solid: rgba(14, 22, 42, 0.94);
-    --ub-surface-card-strong-solid: rgba(18, 28, 52, 0.92);
-    --ub-surface-reading: #0C1529;
+    --ub-surface-card: rgba(11, 23, 47, 0.62);
+    --ub-surface-card-strong: rgba(12, 26, 53, 0.74);
+    --ub-surface-card-solid: rgba(8, 18, 38, 0.95);
+    --ub-surface-card-strong-solid: rgba(11, 23, 47, 0.94);
+    --ub-surface-reading: #0B172F;
     --ub-surface-glass: rgba(255, 255, 255, 0.06);
-    --ub-surface-glass-strong: rgba(18, 28, 52, 0.68);
+    --ub-surface-glass-strong: rgba(11, 23, 47, 0.72);
     --ub-glass-pill: rgba(255, 255, 255, 0.08);
     --ub-glass-tile: rgba(255, 255, 255, 0.06);
     --ub-glass-tile-border: rgba(255, 255, 255, 0.14);
@@ -245,14 +246,14 @@
     --ub-surface-muted: rgba(255, 255, 255, 0.07);
     --ub-surface-pressed: rgba(255, 255, 255, 0.14);
     --ub-surface-brand-soft: rgba(238, 224, 188, 0.14);
-    --ub-liquid-fill: linear-gradient(138deg, rgba(28, 42, 76, 0.56), rgba(12, 20, 40, 0.5) 72%, rgba(10, 16, 34, 0.46));
-    --ub-liquid-fill-strong: linear-gradient(138deg, rgba(32, 48, 86, 0.68), rgba(16, 26, 50, 0.6) 72%, rgba(12, 20, 40, 0.56));
-    --ub-liquid-fill-soft: linear-gradient(138deg, rgba(36, 52, 92, 0.44), rgba(14, 24, 46, 0.4));
+    --ub-liquid-fill: linear-gradient(138deg, rgba(18, 36, 68, 0.56), rgba(8, 19, 40, 0.5) 72%, rgba(6, 14, 30, 0.46));
+    --ub-liquid-fill-strong: linear-gradient(138deg, rgba(20, 40, 76, 0.68), rgba(11, 23, 47, 0.62) 72%, rgba(8, 18, 38, 0.58));
+    --ub-liquid-fill-soft: linear-gradient(138deg, rgba(22, 42, 80, 0.44), rgba(8, 19, 40, 0.42));
     --ub-liquid-specular: rgba(238, 224, 188, 0.24);
     --ub-liquid-bottom-highlight: rgba(0, 0, 0, 0.3);
     --ub-liquid-sheen: linear-gradient(166deg, rgba(238, 224, 188, 0.1), transparent 40%);
-    --ub-editor-surface: #070D1C;
-    --ub-editor-chrome: rgba(14, 22, 42, 0.9);
+    --ub-editor-surface: #040813;
+    --ub-editor-chrome: rgba(8, 18, 38, 0.9);
     --ub-editor-text: #F5F5F7;
     --ub-editor-muted: rgba(245, 245, 247, 0.72);
     --ub-editor-placeholder: rgba(245, 245, 247, 0.45);
@@ -308,13 +309,13 @@
 
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
-    --ub-surface-card: #101A30;
-    --ub-surface-card-strong: #0C1528;
-    --ub-surface-glass: #101A30;
-    --ub-surface-glass-strong: #0C1528;
-    --ub-surface-reading: #0C1528;
-    --ub-glass-pill: #14203A;
-    --ub-glass-tile: #14203A;
+    --ub-surface-card: #0B172F;
+    --ub-surface-card-strong: #071021;
+    --ub-surface-glass: #0B172F;
+    --ub-surface-glass-strong: #071021;
+    --ub-surface-reading: #071021;
+    --ub-glass-pill: #102240;
+    --ub-glass-tile: #102240;
     --ub-text-secondary: rgba(245, 245, 247, 0.9);
     --ub-separator: rgba(255, 255, 255, 0.42);
     --ub-glass-border: rgba(238, 224, 188, 0.52);
@@ -335,9 +336,9 @@
 
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
   :root {
-    --ub-surface-glass: rgba(14, 22, 42, 0.94);
-    --ub-surface-glass-strong: rgba(18, 28, 52, 0.94);
-    --ub-glass-pill: rgba(22, 34, 62, 0.94);
-    --ub-glass-tile: rgba(22, 34, 62, 0.94);
+    --ub-surface-glass: rgba(8, 18, 38, 0.94);
+    --ub-surface-glass-strong: rgba(11, 23, 47, 0.94);
+    --ub-glass-pill: rgba(14, 30, 58, 0.94);
+    --ub-glass-tile: rgba(14, 30, 58, 0.94);
   }
 }

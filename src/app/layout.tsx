@@ -49,7 +49,7 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F6F5F1" },
-    { media: "(prefers-color-scheme: dark)", color: "#081022" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B172F" },
   ],
 };
 

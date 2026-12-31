@@ -104,19 +104,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const engagementByPost = indexPostEngagement(
     Array.isArray(engagementRows) ? engagementRows as PostEngagement[] : null
   )
+  const praisePlaylist = (praiseTracks ?? []).map((track) => ({
+    id: track.youtube_id,
+    title: track.title,
+    artist: track.artist,
+  }))
 
   return (
     <AppShell bottomBar={<BottomTabBar active="home" />}>
       <h1 className="sr-only">언블라인드 홈</h1>
-      <DailyFaithCheckIn storageScope={user.id} characterName={profile.nickname || generateBiblicalNickname(user.id)} />
-
-      <HomeAppDrawer
-        tracks={(praiseTracks ?? []).map((track) => ({
-          id: track.youtube_id,
-          title: track.title,
-          artist: track.artist,
-        }))}
+      <DailyFaithCheckIn
+        storageScope={user.id}
+        characterName={profile.nickname || generateBiblicalNickname(user.id)}
+        praiseTracks={praisePlaylist}
       />
+
+      <HomeAppDrawer />
 
       <HomeBibleVerse />
 
