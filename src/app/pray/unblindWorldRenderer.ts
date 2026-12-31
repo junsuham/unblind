@@ -1,8 +1,9 @@
-import { CanvasTexture, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
+import { CanvasTexture, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RingGeometry, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three'
 import { jerusalemHeight, type JerusalemSite } from '@/lib/jerusalem'
 import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import { bibleWorldRenderSize, createWorldFrameBudget } from '@/lib/bibleWorldRender'
-import { blocksWorldView, isWorldWalkable, WORLD_SOUTH_GATE, WORLD_WALK_SPEED, WORLD_RUN_SPEED, type WorldPlayer, type WorldPoint } from '@/lib/unblindWorld'
+import { blocksWorldView, isWorldWalkable, WORLD_SOUTH_GATE, WORLD_VERSE_CHEST, WORLD_WALK_SPEED, WORLD_RUN_SPEED, type WorldPlayer, type WorldPoint } from '@/lib/unblindWorld'
+import { VERSE_CHEST_CENTER, VERSE_CHEST_LABEL_ANCHOR, VERSE_CHEST_LID_TOP } from './verseChest'
 import { createBibleWorldAvatarPool } from './bibleWorldAvatarPool'
 import type { AuthoredBibleWorldAvatar } from './chapelArtAssets'
 import { buildUnblindWorldScenery } from './unblindWorldScenery'
@@ -79,6 +80,9 @@ export function createUnblindWorldRenderer(canvas: HTMLCanvasElement, character:
   const doorPlane = new Plane(new Vector3(0, 0, 1), -(WORLD_SOUTH_GATE.z + .085))
   const ray = new Raycaster()
   const ndc = new Vector2()
+  // 말씀카드함과 그 위 3D 글씨를 직접 탭했는지 판별하는 두 구체.
+  const chestSphere = new Sphere(new Vector3(WORLD_VERSE_CHEST.x, jerusalemHeight(WORLD_VERSE_CHEST.x, WORLD_VERSE_CHEST.z) + .62, WORLD_VERSE_CHEST.z), .95)
+  const chestLabelSphere = new Sphere(new Vector3(VERSE_CHEST_LABEL_ANCHOR.x, VERSE_CHEST_LABEL_ANCHOR.y, VERSE_CHEST_LABEL_ANCHOR.z), 1.15)
   const budget = createWorldFrameBudget()
   let width = 0, height = 0, density = 1, low = false
   // A second lens on the same scene. Don't move the player's camera or
@@ -243,7 +247,7 @@ export function createUnblindWorldRenderer(canvas: HTMLCanvasElement, character:
           avatar.update({ heading: player.heading, pose: visit === 'garden' ? 'pray' : 'stand', speed: player.speed, time: now / 1000, delta: animationTime, reducedMotion })
         }
         animationTime = 0
-        scenery.animate(now/1000,reducedMotion,visit)
+        scenery.animate(now/1000,reducedMotion,visit,view.position.x,view.position.z)
         webgl.render(scene, view)
         if (webgl.getContext().isContextLost()) return false
         changed = false
@@ -271,6 +275,34 @@ export function createUnblindWorldRenderer(canvas: HTMLCanvasElement, character:
       }
       const point = { x: hit.x, z: hit.z }
       return isWorldWalkable(point) && hasLineOfSight(hit) ? point : null
+    },
+
+    isVerseChestTarget(left: number, top: number) {
+      if (!initialized) return false
+      castFromScreen(left, top)
+      return Boolean(ray.ray.intersectSphere(chestSphere, hit) || ray.ray.intersectSphere(chestLabelSphere, hit))
+    },
+
+    /** 검증용: 말씀카드함과 그 위 3D 글씨를 현재 카메라로 2D 투영한 화면 좌표(CSS px). */
+    verseChestScreen() {
+      if (!initialized) return null
+      const screenOf = (x: number, y: number, z: number) => {
+        projected.set(x, y, z).project(view)
+        return { x: (projected.x + 1) * width / 2, y: (1 - projected.y) * height / 2 }
+      }
+      const anchor = VERSE_CHEST_LABEL_ANCHOR
+      const chest = screenOf(VERSE_CHEST_CENTER.x, VERSE_CHEST_CENTER.y, VERSE_CHEST_CENTER.z)
+      const label = screenOf(anchor.x, anchor.y, anchor.z)
+      const labelTop = screenOf(anchor.x, anchor.y + anchor.height / 2, anchor.z)
+      const labelBottom = screenOf(anchor.x, anchor.y - anchor.height / 2, anchor.z)
+      const lidTop = screenOf(VERSE_CHEST_CENTER.x, VERSE_CHEST_LID_TOP, VERSE_CHEST_CENTER.z)
+      const r = (value: number) => Math.round(value * 10) / 10
+      return {
+        width, height,
+        chest: { x: r(chest.x), y: r(chest.y) },
+        label: { x: r(label.x), y: r(label.y) },
+        labelTopY: r(labelTop.y), labelBottomY: r(labelBottom.y), lidTopY: r(lidTop.y),
+      }
     },
 
     isDoorTarget(left: number, top: number) {

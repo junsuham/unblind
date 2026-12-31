@@ -29,6 +29,8 @@ export const WORLD_RETURN_ROUTE = '/pray?from=chapel'
 export type WorldArrival = 'village' | 'chapel' | 'tomb'
 // Outer stone course of the lathed fountain, before player clearance.
 export const WORLD_LANDMARK = { id: 'fountain', x: -3.34, z: 1.65, radius: 1.81 } as const
+// 2027 말씀카드함: 입장 직후 눈앞 오른쪽 남쪽 광장에 놓되, 중앙 길(x=0)은 그대로 비워 둔다.
+export const WORLD_VERSE_CHEST = { x: 1.3, z: 9.0, radius: .7, reach: 3.4, nearReach: 3.85 } as const
 export const WORLD_PAVING = {
   main: { x: 0, z: -1.45, width: 6.3, depth: 63 },
   square: { x: 0, z: -4.55, width: 32, depth: 8.9 },
@@ -120,6 +122,7 @@ const village = createWalkSurface({
 ], [
   ...WORLD_TREES.map(({ x, z, size }) => ({ x, z, radius: size * .34 + WORLD_PLAYER_RADIUS })),
   ...[WORLD_LANDMARK, ...WORLD_MARKET.pots].map(({ x, z, radius }) => ({ x, z, radius: radius + WORLD_PLAYER_RADIUS })),
+  { x: WORLD_VERSE_CHEST.x, z: WORLD_VERSE_CHEST.z, radius: WORLD_VERSE_CHEST.radius + WORLD_PLAYER_RADIUS },
   ...[-1, 1].map((side) => ({
     x: WORLD_SOUTH_GATE.x + side * 3.19, z: WORLD_SOUTH_GATE.z + .11, radius: .23 + WORLD_PLAYER_RADIUS,
   })),
@@ -144,6 +147,12 @@ export function atTempleCourt(point: WorldPoint, alreadyNear = false) {
   return z > 0 && x <= (alreadyNear ? 2.7 : 2.3) && Math.hypot(x, z) <= (alreadyNear ? 3.8 : 3.4) && isWorldWalkable(point)
 }
 
+/** 말씀카드함에 다가가면 프롬프트가 열린다. 경계에서 깜빡이지 않게 alreadyNear에 여유를 둔다. */
+export function atVerseChest(point: WorldPoint, alreadyNear = false) {
+  const reach = alreadyNear ? WORLD_VERSE_CHEST.nearReach : WORLD_VERSE_CHEST.reach
+  return Math.hypot(point.x - WORLD_VERSE_CHEST.x, point.z - WORLD_VERSE_CHEST.z) <= reach && isWorldWalkable(point)
+}
+
 export const isWorldWalkable = village.contains
 export const canCrossWorldSegment = village.clear
 
@@ -165,6 +174,9 @@ export function blocksWorldView(x: number, y: number, z: number, clearance = 0) 
     const r = (y - ground > t.size * 2.1 ? 1.12 : .34) * t.size + clearance
     if ((x - t.x) ** 2 + (z - t.z) ** 2 < r * r) return true
   }
+  // The olive-wood verse chest sits low on the southern square; the camera can pass above it.
+  const chest = WORLD_VERSE_CHEST
+  if (y < ground + 1.45 + clearance && Math.abs(x - chest.x) < .72 + clearance && Math.abs(z - chest.z) < .56 + clearance) return true
   // Allow for the four arcing streams and their spray above the low rim.
   const fountainRadius = y <= .73 + clearance ? WORLD_LANDMARK.radius : y <= 1.55 + clearance ? 1.21 : .43
   if (y < 1.92 + clearance && (x - WORLD_LANDMARK.x) ** 2 + (z - WORLD_LANDMARK.z) ** 2 <
