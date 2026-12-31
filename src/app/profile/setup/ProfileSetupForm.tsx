@@ -6,7 +6,7 @@ import { occupationLabels, type Occupation } from '@/lib/profile'
 import { getMissionRoomGatePath, type MissionRoomReturn } from '@/lib/missionRoomReturn'
 
 type ChurchResult = { id: string; name: string; address: string; roadAddress: string; phone: string; placeUrl: string }
-type Props = { referenceAge: number; next?: MissionRoomReturn }
+type Props = { referenceAge: number; referenceYear: number; next?: MissionRoomReturn }
 const steps = ['연령 확인', '정보 수집 동의', '교회 선택', '가입 요청'] as const
 const cardClass = 'rounded-[var(--ub-radius-xl)] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-card)] p-5 text-[var(--ub-text-primary)] shadow-[var(--ub-shadow-card)] backdrop-blur-2xl'
 
@@ -27,7 +27,7 @@ function StepProgress({ current }: { current: number }) {
   )
 }
 
-export default function ProfileSetupForm({ referenceAge, next }: Props) {
+export default function ProfileSetupForm({ referenceAge, referenceYear, next }: Props) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [consented, setConsented] = useState(false)
@@ -88,7 +88,7 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
       <h2 className="mt-2 text-[20px] font-semibold tracking-[-0.3px]">가입 가능한 연령이에요</h2>
       <div className="mt-5 rounded-[18px] border border-[var(--ub-control-border)] bg-[var(--ub-surface-input)] px-4 py-4">
         <span className="ios-caption text-[var(--ub-text-tertiary)]">Google 계정 연령 확인 완료</span>
-        <p className="mt-1 text-[19px] font-semibold">2026년도 기준 {referenceAge}세</p>
+        <p className="mt-1 text-[19px] font-semibold">{referenceYear}년도 기준 {referenceAge}세</p>
       </div>
       <p className="mt-3 ios-secondary">직접 입력한 생년월일은 받지 않습니다. 확인 결과는 가입 심사에만 사용되며 다른 사용자에게 공개되지 않습니다.</p>
       <button type="button" onClick={() => go(2)} className="mt-6 min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-4 ios-title text-[var(--ub-color-brand-ink)]">다음</button>
