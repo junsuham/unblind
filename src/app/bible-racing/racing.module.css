@@ -1,33 +1,33 @@
 .frame {
-  --race-ink: var(--ub-text-primary, #1c110e);
-  --race-ink-2: var(--ub-text-secondary, #3a251f);
-  --race-ink-3: var(--ub-text-tertiary, #553830);
-  --race-glass: var(--ub-surface-card, rgba(255, 250, 247, .56));
-  --race-glass-strong: var(--ub-surface-card-strong, rgba(255, 252, 250, .68));
-  --race-pill: var(--ub-glass-pill, rgba(255, 255, 255, .48));
-  --race-tile: var(--ub-glass-tile, rgba(255, 255, 255, .4));
-  --race-tile-border: var(--ub-glass-tile-border, rgba(255, 255, 255, .66));
-  --race-selected: var(--ub-glass-tile-selected, rgba(228, 83, 48, .16));
-  --race-selected-border: var(--ub-glass-tile-selected-border, rgba(228, 83, 48, .42));
-  --race-border: var(--ub-glass-border, rgba(255, 255, 255, .72));
-  --race-spec: var(--ub-glass-spec, inset 0 1.5px 0 rgba(255, 255, 255, .88), inset 0 -1px 0 rgba(255, 255, 255, .22));
-  --race-shadow: var(--ub-glass-shadow, 0 22px 48px -20px rgba(102, 28, 10, .26), 0 4px 12px rgba(102, 28, 10, .08));
-  --race-shadow-soft: var(--ub-glass-shadow-soft, 0 14px 34px -18px rgba(102, 28, 10, .22), 0 3px 10px rgba(102, 28, 10, .06));
+  --race-ink: var(--ub-text-primary, #0D1528);
+  --race-ink-2: var(--ub-text-secondary, #4E586B);
+  --race-ink-3: var(--ub-text-tertiary, #5E6879);
+  --race-glass: var(--ub-surface-card, rgba(255, 255, 255, .78));
+  --race-glass-strong: var(--ub-surface-card-strong, rgba(255, 255, 255, .86));
+  --race-pill: var(--ub-glass-pill, rgba(255, 255, 255, .66));
+  --race-tile: var(--ub-glass-tile, rgba(255, 255, 255, .56));
+  --race-tile-border: var(--ub-glass-tile-border, rgba(13, 21, 40, .1));
+  --race-selected: var(--ub-glass-tile-selected, rgba(16, 27, 54, .1));
+  --race-selected-border: var(--ub-glass-tile-selected-border, rgba(16, 27, 54, .34));
+  --race-border: var(--ub-glass-border, rgba(13, 21, 40, .1));
+  --race-spec: var(--ub-glass-spec, inset 0 1.5px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(13, 21, 40, .05));
+  --race-shadow: var(--ub-glass-shadow, 0 22px 48px -20px rgba(13, 21, 40, .18), 0 4px 12px rgba(13, 21, 40, .06));
+  --race-shadow-soft: var(--ub-glass-shadow-soft, 0 14px 34px -18px rgba(13, 21, 40, .14), 0 3px 10px rgba(13, 21, 40, .05));
   --race-blur: var(--ub-glass-blur, blur(24px) saturate(195%));
   --race-blur-soft: blur(14px) saturate(170%);
-  --race-brand: var(--ub-color-brand, #e45330);
-  --race-brand-label: var(--ub-color-brand-label, #b93b1d);
-  --race-focus: var(--ub-focus-ring, rgba(183, 55, 31, .9));
+  --race-brand: var(--ub-color-brand, #101B36);
+  --race-brand-label: var(--ub-color-brand-label, #7A5B1E);
+  --race-focus: var(--ub-focus-ring, rgba(16, 27, 54, .88));
   --race-danger-bg: var(--ub-danger-soft, rgba(255, 59, 48, .12));
   --race-danger-border: var(--ub-danger-border, rgba(255, 59, 48, .25));
   --race-danger-ink: var(--ub-danger-text, #b42318);
-  --race-input-bg: var(--ub-surface-input, rgba(255, 255, 255, .6));
+  --race-input-bg: var(--ub-surface-input, rgba(255, 255, 255, .78));
 
   min-height: 100svh;
   max-width: none;
   padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  background-color: var(--ub-surface-app, #f4f0ed);
-  background-image: var(--ub-app-background, radial-gradient(ellipse at 50% 0%, #ffb18e, #e45330 60%, #f4b699));
+  background-color: var(--ub-surface-app, #F6F5F1);
+  background-image: var(--ub-app-background, linear-gradient(160deg, #FAF9F6 0%, #F6F5F1 46%, #EFECE4 100%));
   background-repeat: no-repeat;
   color: var(--race-ink);
   font: inherit;
@@ -84,7 +84,7 @@
 .optionBody small { color: var(--race-ink-2); font-size: .79rem; }
 .optionBody::after { content: ''; position: absolute; top: 12px; right: 10px; width: 12px; height: 12px; border: 1px solid var(--race-ink-3); border-radius: 50%; background: var(--race-pill); }
 .optionInput:checked + .optionBody { border-color: var(--race-brand); background: var(--race-selected); box-shadow: 0 0 0 1.5px var(--race-brand) inset, var(--race-spec); }
-.optionInput:checked + .optionBody::after { border-color: #fff; background: var(--race-brand); box-shadow: inset 0 0 0 2px #fff7f2; }
+.optionInput:checked + .optionBody::after { border-color: #fff; background: var(--race-brand); box-shadow: inset 0 0 0 2px var(--ub-color-brand-ink, #F6F5F1); }
 .optionInput:focus-visible + .optionBody { outline: 2px solid var(--race-focus); outline-offset: 2px; }
 .mapOption { grid-template-rows: auto auto 1fr; padding: 5px 5px 8px; gap: 4px; }
 .mapOption strong, .mapOption small { padding-inline: 5px; }
@@ -116,9 +116,9 @@
   box-shadow: var(--race-spec); -webkit-backdrop-filter: var(--race-blur-soft); backdrop-filter: var(--race-blur-soft);
 }
 .primary {
-  border: 1px solid rgba(255, 255, 255, .26);
-  background: linear-gradient(180deg, #d04822 0%, #b2371a 100%); color: #fffaf6;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 12px 24px -12px rgba(126, 34, 12, .7);
+  border: 1px solid var(--race-tile-border);
+  background: var(--ub-action-gradient, linear-gradient(180deg, #1A2A4E 0%, #101B36 100%)); color: var(--ub-color-brand-ink, #F6F5F1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), var(--ub-action-glow, 0 10px 22px -10px rgba(13, 21, 40, .48));
 }
 .button:active:not(:disabled), .primary:active:not(:disabled), .control:active:not(:disabled) { transform: translateY(1px); }
 .button:disabled, .primary:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
@@ -149,25 +149,25 @@
 .rankIcons { font-size: .78rem; letter-spacing: -.06em; white-space: nowrap; }
 .progress {
   display: block; width: 100%; height: 7px; border: 0; border-radius: 999px; overflow: hidden;
-  -webkit-appearance: none; appearance: none; background: var(--race-tile); accent-color: var(--racer, #e45330);
+  -webkit-appearance: none; appearance: none; background: var(--race-tile); accent-color: var(--racer, var(--ub-color-brand));
 }
 .progress::-webkit-progress-bar { background: var(--race-tile); border-radius: 999px; }
-.progress::-webkit-progress-value { background: var(--racer, #e45330); border-radius: 999px; }
-.progress::-moz-progress-bar { background: var(--racer, #e45330); border-radius: 999px; }
+.progress::-webkit-progress-value { background: var(--racer, var(--ub-color-brand)); border-radius: 999px; }
+.progress::-moz-progress-bar { background: var(--racer, var(--ub-color-brand)); border-radius: 999px; }
 .alert { padding: 9px 12px; color: var(--race-danger-ink); background: var(--race-danger-bg); border: 1px solid var(--race-danger-border); border-radius: 12px; margin-block: 8px; font-size: .9rem; }
 .footer { margin-block: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; color: var(--race-ink-2); font-size: .83rem; }
 .field { display: block; margin-block: 0 12px; color: var(--race-ink-2); font-size: .87rem; font-weight: 800; }
 .field input { display: block; width: 100%; min-height: 45px; background: var(--race-input-bg); color: var(--race-ink); border: 1px solid var(--race-tile-border); border-radius: 12px; margin-block-start: 4px; padding-inline: 11px; font-size: 1rem; }
 .steer { position: relative; min-height: 41px; display: grid; place-items: end center; font-size: .8rem; color: var(--race-ink); margin-top: 7px; }
 .steer::before { content: ''; position: absolute; top: 10px; left: 50%; width: min(245px, 100%); transform: translateX(-50%); height: 8px; border-radius: 8px; background: var(--race-tile); border: 1px solid var(--race-tile-border); }
-.needle { position: absolute; top: 4px; left: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--race-brand); border: 2px solid #fffaf6; box-shadow: 0 2px 6px rgba(120, 30, 10, .35); }
+.needle { position: absolute; top: 4px; left: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--race-brand); border: 2px solid var(--ub-color-brand-ink, #F6F5F1); box-shadow: 0 2px 6px rgba(var(--ub-color-brand-rgb), .35); }
 .control {
   flex: 1 1 0; min-height: clamp(46px, 10svh, 65px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   border: 1px solid var(--race-tile-border); background: var(--race-glass-strong); color: var(--race-ink);
   box-shadow: var(--race-spec), var(--race-shadow-soft); font-size: 1rem;
   -webkit-backdrop-filter: var(--race-blur-soft); backdrop-filter: var(--race-blur-soft);
 }
-.control[data-held=true] { color: #fffaf6; background: linear-gradient(180deg, #d04822, #b2371a); border-color: #ffb381; box-shadow: inset 0 2px 6px rgba(80, 16, 4, .35); }
+.control[data-held=true] { color: var(--ub-color-brand-ink, #F6F5F1); background: var(--ub-action-gradient, linear-gradient(180deg, #1A2A4E 0%, #101B36 100%)); border-color: var(--ub-color-brand-label, #7A5B1E); box-shadow: inset 0 2px 6px rgba(var(--ub-color-brand-rgb), .35); }
 .settings { color: var(--race-ink-2); font-size: .84rem; margin: 9px 0; }
 .settings label { display: flex; gap: 8px; align-items: center; margin-block: 5px; }
 
@@ -206,7 +206,7 @@
 .myProgress { display: flex; align-items: center; gap: 8px; }
 .myProgressLabel, .miniFlag { flex: 0 0 auto; font-size: .76rem; font-weight: 800; color: var(--race-ink-2); white-space: nowrap; }
 .myProgressRail { position: relative; flex: 1 1 auto; height: 8px; border-radius: 999px; background: var(--race-tile); border: 1px solid var(--race-tile-border); }
-.myProgressRail i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -7px; border-radius: 50%; background: var(--race-brand); border: 2px solid #fffaf6; box-shadow: 0 2px 6px rgba(120, 30, 10, .4); transition: left .18s linear; }
+.myProgressRail i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -7px; border-radius: 50%; background: var(--race-brand); border: 2px solid var(--ub-color-brand-ink, #F6F5F1); box-shadow: 0 2px 6px rgba(var(--ub-color-brand-rgb), .4); transition: left .18s linear; }
 
 /* Immersive playing mode (host countdown/racing): only the 3D scene and standings fill the screen. */
 .frame[data-immersive] {

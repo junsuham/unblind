@@ -113,7 +113,7 @@
   line-height: 1.3;
   word-break: keep-all;
 }
-.primary { background: var(--ub-color-brand-action); color: white; }
+.primary { background: var(--ub-color-brand-action); color: var(--ub-color-brand-ink); }
 .secondary { background: var(--ub-surface-brand-soft); color: var(--ub-color-brand-label); }
 .card button:not(:disabled) { cursor: pointer; }
 .card button:disabled { opacity: .48; cursor: not-allowed; }
@@ -253,7 +253,7 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.storyChip[data-complete='true'] { background: var(--ub-color-brand-action); color: white; }
+.storyChip[data-complete='true'] { background: var(--ub-color-brand-action); color: var(--ub-color-brand-ink); }
 
 .lateBlock {
   display: grid;
@@ -385,7 +385,7 @@
   height: 38px;
   border-radius: 999px;
   background: var(--ub-color-brand-action);
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 20px;
   font-weight: 900;
   line-height: 1;

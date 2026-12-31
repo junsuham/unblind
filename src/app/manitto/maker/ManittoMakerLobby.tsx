@@ -87,7 +87,7 @@ export default function ManittoMakerLobby() {
               <label className="block text-[12px] font-semibold">안내 메시지 <span className="font-normal text-[var(--ub-text-tertiary)]">선택</span><textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} rows={2} placeholder="예: 이번 주에는 서로를 위해 이름을 불러 기도해요" className="mt-1 block w-full resize-none rounded-[14px] border border-[var(--ub-control-border)] bg-[var(--ub-surface-input)] px-3 py-3 text-[16px] outline-none focus:border-[var(--ub-color-brand)]" /></label>
             </div>
           </details>
-          <button type="submit" disabled={pending || !hostName.trim() || title.trim().length < 2} className="min-h-12 w-full rounded-[15px] bg-[var(--ub-color-brand-action)] px-4 text-[15px] font-bold text-white disabled:opacity-50">{pending ? '만드는 중…' : '다음 · 참가자 등록'}</button>
+          <button type="submit" disabled={pending || !hostName.trim() || title.trim().length < 2} className="min-h-12 w-full rounded-[15px] bg-[var(--ub-color-brand-action)] px-4 text-[15px] font-bold text-[var(--ub-color-brand-ink)] disabled:opacity-50">{pending ? '만드는 중…' : '다음 · 참가자 등록'}</button>
         </form>
         <p className="mt-3 text-[11px] leading-[17px] text-[var(--ub-text-tertiary)]">2~50명 · 배정 결과는 각자만 확인 · 30일 후 자동 만료</p>
       </section>

@@ -167,7 +167,7 @@ export function HomeManittoFinder({
             <button
               type="button"
               onClick={() => router.push('/manitto')}
-              className="mt-5 min-h-12 w-full rounded-[16px] bg-[var(--ub-color-brand)] text-[15px] font-bold text-white active:scale-[0.99]"
+              className="mt-5 min-h-12 w-full rounded-[16px] bg-[var(--ub-color-brand)] text-[15px] font-bold text-[var(--ub-color-brand-ink)] active:scale-[0.99]"
             >
               활동 시작
             </button>

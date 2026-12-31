@@ -207,7 +207,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
                   key={value}
                   href={getBoardHref(board, { sort: value, stage: prayerFilter })}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-11 items-center gap-1.5 rounded-[11px] px-3 py-1.5 text-sm font-semibold ${active ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm' : 'text-[var(--ub-text-secondary)] active:bg-[var(--ub-surface-pressed)]'}`}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-[11px] px-3 py-1.5 text-sm font-semibold ${active ? 'bg-[var(--ub-color-brand-action)] text-[var(--ub-color-brand-ink)] shadow-sm' : 'text-[var(--ub-text-secondary)] active:bg-[var(--ub-surface-pressed)]'}`}
                 >
                   {active && <SystemIcon name="check" size={15} className="shrink-0" />}
                   {label}
@@ -231,7 +231,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${
                     active
-                      ? 'bg-[var(--ub-color-brand-action)] text-white shadow-sm'
+                      ? 'bg-[var(--ub-color-brand-action)] text-[var(--ub-color-brand-ink)] shadow-sm'
                       : 'ub-liquid-inset text-[var(--ub-text-secondary)] active:bg-[var(--ub-surface-pressed)]'
                   }`}
                 >

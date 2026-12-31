@@ -267,7 +267,7 @@ export default async function FaithJourneyPage() {
           <p className="mt-1 text-[13px] leading-[19px] text-[var(--ub-text-secondary)]">{nextStep.description}</p>
           <Link
             href={nextStep.href}
-            className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-white"
+            className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-[var(--ub-color-brand-ink)]"
           >
             {nextStep.action}
             <SystemIcon name="next" size={15} />

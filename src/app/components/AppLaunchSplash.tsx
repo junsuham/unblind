@@ -50,8 +50,19 @@ export function AppLaunchSplash() {
   if (!visible) return null
 
   return (
-    <div className={`ub-launch-splash fixed inset-0 z-[300] flex items-center justify-center bg-[#e45330] px-8 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] ${leaving ? 'ub-launch-splash-leaving' : ''}`} aria-label="언블라인드 시작 화면">
-      <Image src="/brand/unblind-slogan-relief-v5.png" alt="Was Blind, Now See" width={172} height={172} preload unoptimized className="ub-brand-logo ub-launch-splash-logo h-[172px] w-[172px] object-contain" />
+    <div className={`ub-launch-splash fixed inset-0 z-[300] flex items-center justify-center px-8 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] ${leaving ? 'ub-launch-splash-leaving' : ''}`} aria-label="언블라인드 시작 화면">
+      <div className="ub-launch-splash-glass flex flex-col items-center gap-5">
+        <Image
+          src="/icons/icon-192-v8.png"
+          alt=""
+          width={172}
+          height={172}
+          preload
+          unoptimized
+          className="ub-launch-splash-logo h-[172px] w-[172px] rounded-[38px] object-contain"
+        />
+        <span className="ub-wordmark ub-wordmark--splash ub-launch-splash-wordmark">UNBLIND</span>
+      </div>
     </div>
   )
 }

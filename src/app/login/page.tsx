@@ -121,9 +121,9 @@ export default function LoginPage() {
   const isSubmitting = pendingProvider !== null || passkeyPending
 
   return (
-    <main className="ub-login-hero relative flex min-h-[100dvh] flex-col overflow-hidden px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(22px+env(safe-area-inset-top))] text-white">
-      <div aria-hidden className="pointer-events-none absolute -right-24 top-[22%] h-80 w-80 rounded-full border-[48px] border-black/5" />
-      <div aria-hidden className="pointer-events-none absolute -left-24 bottom-[12%] h-72 w-72 rotate-12 rounded-[72px] border-[44px] border-black/5" />
+    <main className="ub-login-hero relative flex min-h-[100dvh] flex-col overflow-hidden px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(22px+env(safe-area-inset-top))] text-[var(--ub-text-on-brand-primary)]">
+      <div aria-hidden className="ub-login-ornament pointer-events-none absolute -right-24 top-[22%] h-80 w-80 rounded-full border-[48px]" />
+      <div aria-hidden className="ub-login-ornament pointer-events-none absolute -left-24 bottom-[12%] h-72 w-72 rotate-12 rounded-[72px] border-[44px]" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-[430px] flex-1 flex-col">
         <div className="flex justify-center pt-[3vh]">

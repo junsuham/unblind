@@ -257,7 +257,7 @@ export default async function AdminReportsPage() {
                     </h2>
                   </div>
 
-                  <span className="rounded-full bg-[#ffe2d2] px-3 py-1 text-xs font-medium text-stone-600">
+                  <span className="rounded-full bg-[var(--admin-accent-track)] px-3 py-1 text-xs font-medium text-stone-600">
                     {statusLabels[report.status] ?? report.status}
                   </span>
                 </div>
@@ -271,7 +271,7 @@ export default async function AdminReportsPage() {
                   </p>
                 </div>}
 
-                <div className="rounded-2xl bg-[#fff7f2] p-4">
+                <div className="rounded-2xl bg-[var(--admin-card-secondary)] p-4">
                   {chat && (chatEvidence ? (
                     <>
                       <p className="mb-2 text-xs font-medium text-stone-600">

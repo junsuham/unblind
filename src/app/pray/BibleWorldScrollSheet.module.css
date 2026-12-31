@@ -369,10 +369,10 @@
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
-  border: 1px solid var(--ub-color-brand-action);
+  border: 1px solid var(--scroll-button-bg);
   border-radius: 14px;
-  background: var(--ub-color-brand-action);
-  color: #fffaf6;
+  background: var(--scroll-button-bg);
+  color: var(--scroll-button-ink);
   font-size: 14px;
   font-weight: 800;
   line-height: 1.3;

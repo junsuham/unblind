@@ -75,7 +75,7 @@ export default function SupportRequestActions({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 rounded-[12px] bg-[var(--admin-accent)] px-4 text-[15px] font-bold text-white disabled:opacity-60"
+          className="min-h-11 rounded-[12px] bg-[var(--admin-accent)] px-4 text-[15px] font-bold text-[var(--admin-accent-ink)] disabled:opacity-60"
         >
           {pending ? '저장 중…' : '저장'}
         </button>

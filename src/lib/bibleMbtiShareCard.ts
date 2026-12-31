@@ -90,27 +90,27 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   if (!context) throw new Error('Canvas is unavailable')
 
   const background = context.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT)
-  background.addColorStop(0, '#2a1712')
-  background.addColorStop(0.52, '#130f0e')
-  background.addColorStop(1, '#080707')
+  background.addColorStop(0, '#0E1830')
+  background.addColorStop(0.52, '#081022')
+  background.addColorStop(1, '#050914')
   context.fillStyle = background
   context.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
 
   const glow = context.createRadialGradient(540, 280, 40, 540, 280, 690)
-  glow.addColorStop(0, 'rgba(228, 83, 48, 0.48)')
-  glow.addColorStop(1, 'rgba(228, 83, 48, 0)')
+  glow.addColorStop(0, 'rgba(238, 224, 188, 0.3)')
+  glow.addColorStop(1, 'rgba(238, 224, 188, 0)')
   context.fillStyle = glow
   context.fillRect(0, 0, CARD_WIDTH, 900)
 
   roundedRect(context, 58, 58, 964, 1234, 66)
-  context.fillStyle = 'rgba(35, 31, 30, 0.92)'
+  context.fillStyle = 'rgba(18, 28, 52, 0.92)'
   context.fill()
-  context.strokeStyle = 'rgba(255, 255, 255, 0.16)'
+  context.strokeStyle = 'rgba(238, 224, 188, 0.22)'
   context.lineWidth = 2
   context.stroke()
 
   context.textAlign = 'center'
-  context.fillStyle = '#f27652'
+  context.fillStyle = '#EEE0BC'
   context.font = font(800, 24)
   context.fillText('MY BIBLE CHARACTER TYPE INDICATOR', 540, 116)
 
@@ -133,7 +133,7 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   context.fillRect(160, 154, 760, 760)
   context.beginPath()
   context.ellipse(540, 837, 203, 21, 0, 0, Math.PI * 2)
-  context.fillStyle = 'rgba(74, 39, 26, 0.2)'
+  context.fillStyle = 'rgba(8, 14, 30, 0.24)'
   context.fill()
   drawContainedSprite(context, characterImage, 230, 198, 620, 660)
   context.restore()
@@ -143,32 +143,32 @@ export async function createBibleMbtiShareImage(result: BibleMbtiResult) {
   context.stroke()
 
   roundedRect(context, 442, 866, 196, 66, 33)
-  context.fillStyle = '#e45330'
+  context.fillStyle = '#EEE0BC'
   context.fill()
-  context.fillStyle = '#ffffff'
+  context.fillStyle = '#0A1224'
   context.font = font(900, 30)
   context.fillText(result.type, 540, 909)
 
-  context.fillStyle = '#b7aaa5'
+  context.fillStyle = '#9CA6BA'
   context.font = font(700, 24)
   context.fillText('나와 닮은 성경 인물', 540, 982)
 
-  context.fillStyle = '#ffffff'
+  context.fillStyle = '#F5F5F7'
   context.font = font(900, 72)
   context.fillText(result.character.name, 540, 1060)
 
-  context.fillStyle = '#f27652'
+  context.fillStyle = '#E7D3A4'
   context.font = font(800, 30)
   context.fillText(result.character.tagline, 540, 1112, 840)
 
-  context.fillStyle = '#d4cbc7'
+  context.fillStyle = '#C9D2E6'
   context.font = font(700, 25)
   context.fillText(result.character.traits.join('  ·  '), 540, 1170, 880)
 
-  context.fillStyle = '#817571'
+  context.fillStyle = '#8C97AC'
   context.font = font(700, 21)
   context.fillText(`성향 선명도 ${result.similarity}%`, 540, 1220)
-  context.fillStyle = '#e9e2df'
+  context.fillStyle = '#F5F5F7'
   context.font = font(900, 25)
   context.fillText('UNBLIND', 540, 1262)
 

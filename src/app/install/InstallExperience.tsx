@@ -247,7 +247,7 @@ function InAppBanner({
         className="rounded-[24px] bg-[var(--ub-surface-card-strong)] p-4 text-[var(--ub-text-primary)] backdrop-blur-[24px] backdrop-saturate-[1.95]"
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ub-color-brand)] text-white shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)] shadow-sm">
             <SystemIcon name="external" size={21} />
           </span>
           <div className="min-w-0 flex-1">
@@ -354,7 +354,7 @@ function IosInstallCard() {
             key={step.title}
             className="flex items-center gap-2.5 rounded-[18px] border border-[var(--ub-separator)] bg-[var(--ub-surface-muted)] p-2"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-[var(--ub-color-brand-ink)]">
               {index + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -440,7 +440,7 @@ function AndroidInstallCard({ inAppBrowser }: { inAppBrowser: InAppBrowserKind }
         </p>
         <ol className="mt-2 space-y-2" aria-label="안드로이드 수동 설치 단계">
           <li className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-[var(--ub-color-brand-ink)]">
               1
             </span>
             <p className="min-w-0 flex-1 break-keep text-[13px] font-semibold leading-[18px]">
@@ -449,7 +449,7 @@ function AndroidInstallCard({ inAppBrowser }: { inAppBrowser: InAppBrowserKind }
             <AndroidMenuGlyph />
           </li>
           <li className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[12px] font-bold text-[var(--ub-color-brand-ink)]">
               2
             </span>
             <p className="min-w-0 flex-1 break-keep text-[13px] font-semibold leading-[18px]">

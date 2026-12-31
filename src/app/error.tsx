@@ -46,7 +46,7 @@ export default function ErrorPage({ error, unstable_retry }: ErrorPageProps) {
         <button
           type="button"
           onClick={unstable_retry}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[#ff4b00] px-5 text-[17px] font-semibold text-white shadow-sm active:scale-[0.99]"
+          className="ub-button-primary flex min-h-[52px] w-full items-center justify-center rounded-[16px] px-5 text-[17px] font-semibold active:scale-[0.99]"
         >
           다시 시도하기
         </button>

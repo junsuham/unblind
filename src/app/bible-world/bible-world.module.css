@@ -8,15 +8,15 @@
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-  color: #fff7ee;
+  color: #F5F5F7;
   color-scheme: dark;
-  background: #0a0705;
+  background: #050914;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* The share page is a landing surface, not an app launch: skip the orange splash. */
+/* The share page is a landing surface, not an app launch: skip the launch splash. */
 :global(body):has(.page) :global(.ub-launch-splash) {
   display: none;
 }
@@ -27,7 +27,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: #1a120d;
+  background: #0a1226;
   pointer-events: none;
 }
 
@@ -67,16 +67,16 @@
   background:
     linear-gradient(
       180deg,
-      rgba(8, 6, 4, 0.72) 0%,
-      rgba(8, 6, 4, 0.3) 9%,
-      rgba(8, 6, 4, 0) 22%,
-      rgba(8, 6, 4, 0) 42%,
-      rgba(10, 7, 5, 0.32) 58%,
-      rgba(10, 7, 5, 0.72) 74%,
-      rgba(10, 7, 5, 0.92) 88%,
-      rgba(9, 6, 4, 0.97) 100%
+      rgba(5, 9, 20, 0.72) 0%,
+      rgba(5, 9, 20, 0.3) 9%,
+      rgba(5, 9, 20, 0) 22%,
+      rgba(5, 9, 20, 0) 42%,
+      rgba(6, 11, 24, 0.32) 58%,
+      rgba(6, 11, 24, 0.72) 74%,
+      rgba(6, 11, 24, 0.92) 88%,
+      rgba(5, 9, 20, 0.97) 100%
     ),
-    radial-gradient(120% 60% at 50% 34%, rgba(255, 222, 170, 0.08), rgba(255, 222, 170, 0) 70%);
+    radial-gradient(120% 60% at 50% 34%, rgba(238, 224, 188, 0.1), rgba(238, 224, 188, 0) 70%);
 }
 
 /* ---------- Top bar ---------- */
@@ -112,7 +112,7 @@
 }
 
 .page :is(a, button):focus-visible {
-  outline: 2px solid #ffd39f;
+  outline: 2px solid #EEE0BC;
   outline-offset: 3px;
 }
 
@@ -133,13 +133,13 @@
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 1px solid rgba(255, 240, 220, 0.24);
+  border: 1px solid rgba(238, 224, 188, 0.24);
   border-radius: 50%;
-  background: rgba(20, 14, 11, 0.46);
+  background: rgba(10, 18, 36, 0.5);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
   box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  color: #fff7ee;
+  color: #F5F5F7;
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
@@ -154,7 +154,7 @@
 
 @media (hover: hover) {
   .iconButton:hover {
-    background: rgba(34, 24, 19, 0.68);
+    background: rgba(16, 28, 54, 0.72);
   }
 }
 
@@ -175,7 +175,7 @@
 
 .eyebrow {
   margin: 0;
-  color: #ffc896;
+  color: #EEE0BC;
   font-size: clamp(0.82rem, 2.6vw, 0.95rem);
   font-weight: 780;
   letter-spacing: 0.06em;
@@ -185,7 +185,7 @@
 
 .headline {
   margin: 0;
-  color: #fffdf9;
+  color: #F5F5F7;
   font-size: clamp(2.05rem, 8.6vw, 4.4rem);
   font-weight: 900;
   letter-spacing: -0.045em;
@@ -205,9 +205,9 @@
   margin-top: 4px;
   padding: 0 26px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #a2270a 0%, #7f1c07 100%);
-  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 214, 180, 0.24);
-  color: #fffaf4;
+  background: linear-gradient(135deg, #F5EBCF 0%, #E2CD9C 55%, #C9A96A 100%);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.78), 0 0 28px rgba(238, 224, 188, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: #0A1224;
   font-size: 1.04rem;
   font-weight: 820;
   letter-spacing: -0.02em;
@@ -237,7 +237,7 @@
 
 .hint {
   margin: 0;
-  color: rgba(255, 246, 236, 0.88);
+  color: rgba(245, 245, 247, 0.88);
   font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -255,13 +255,13 @@
   max-width: min(320px, calc(100% - 28px));
   margin: 0;
   padding: 10px 15px;
-  border: 1px solid rgba(255, 240, 220, 0.2);
+  border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 16px;
-  background: rgba(18, 13, 10, 0.88);
+  background: rgba(10, 18, 36, 0.9);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.7);
-  color: #fff7ee;
+  color: #F5F5F7;
   font-size: 0.8125rem;
   font-weight: 650;
   line-height: 1.35;
@@ -291,7 +291,7 @@
   place-items: center;
   padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
     max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-  background: rgba(6, 4, 3, 0.72);
+  background: rgba(5, 9, 20, 0.72);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   animation: fadeIn 0.18s ease;
@@ -303,11 +303,11 @@
   gap: 12px;
   width: min(100%, 340px);
   padding: 18px 20px 20px;
-  border: 1px solid rgba(255, 232, 206, 0.18);
+  border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 28px;
-  background: linear-gradient(180deg, rgba(38, 27, 22, 0.94) 0%, rgba(20, 14, 11, 0.96) 100%);
-  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  color: #fff7ee;
+  background: linear-gradient(180deg, rgba(20, 32, 60, 0.94) 0%, rgba(8, 14, 30, 0.96) 100%);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(238, 224, 188, 0.16);
+  color: #F5F5F7;
   text-align: center;
   animation: dialogIn 0.2s ease;
 }
@@ -322,7 +322,7 @@
 
 .qrTitle {
   margin: 0;
-  color: #fff7ee;
+  color: #F5F5F7;
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -335,10 +335,10 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid rgba(255, 232, 206, 0.18);
+  border: 1px solid rgba(238, 224, 188, 0.22);
   border-radius: 50%;
-  background: rgba(255, 244, 230, 0.08);
-  color: #fff7ee;
+  background: rgba(255, 255, 255, 0.08);
+  color: #F5F5F7;
   cursor: pointer;
 }
 
@@ -359,7 +359,7 @@
 
 .qrUrl {
   margin: 0;
-  color: #ffd0a6;
+  color: #E7D3A4;
   font-size: 0.82rem;
   font-weight: 650;
   line-height: 1.4;
@@ -373,10 +373,10 @@
   gap: 7px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid rgba(255, 232, 206, 0.22);
+  border: 1px solid rgba(238, 224, 188, 0.24);
   border-radius: 999px;
-  background: rgba(255, 244, 230, 0.06);
-  color: #fff7ee;
+  background: rgba(255, 255, 255, 0.06);
+  color: #F5F5F7;
   font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.25;
@@ -465,10 +465,10 @@
   }
 
   .iconButton {
-    background: #1c1410;
+    background: #0E1830;
   }
 
   .toast {
-    background: #120d0a;
+    background: #081022;
   }
 }

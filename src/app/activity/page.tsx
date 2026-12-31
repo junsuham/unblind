@@ -84,7 +84,7 @@ export default async function ActivityPage() {
           href="/journey"
           className="flex min-h-[76px] items-center gap-3 rounded-[18px] bg-[linear-gradient(135deg,var(--ub-surface-card-strong),var(--ub-surface-brand-soft))] px-4 shadow-sm active:bg-[var(--ub-surface-pressed)]"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ub-color-brand)] text-white">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]">
             <SystemIcon name="leaf" size={22} />
           </span>
           <span className="min-w-0 flex-1">

@@ -218,7 +218,7 @@ export default async function AdminCommentsPage({
                   </span>
                 </div>
 
-                <div className="rounded-2xl bg-[#fff7f2] p-4 text-sm leading-6 text-stone-600">
+                <div className="rounded-2xl bg-[var(--admin-card-secondary)] p-4 text-sm leading-6 text-stone-600">
                   <p>
                     <span className="font-medium text-black">
                       원글:

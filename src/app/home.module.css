@@ -50,9 +50,9 @@
 
 .sortLink[aria-current='page'] {
   background: var(--ub-color-brand);
-  color: white;
+  color: var(--ub-color-brand-ink);
   font-weight: 750;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 18px -10px rgba(184, 52, 22, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 18px -10px rgba(var(--ub-color-brand-rgb), 0.45);
 }
 
 .sortCheck {

@@ -97,7 +97,7 @@ function CheckRow({
       <span
         className={
           checked
-            ? 'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand-action)] text-white'
+            ? 'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand-action)] text-[var(--ub-color-brand-ink)]'
             : 'mt-0.5 h-5 w-5 shrink-0 rounded-full border border-[var(--ub-editor-line)] bg-[var(--ub-surface-card)]'
         }
       >

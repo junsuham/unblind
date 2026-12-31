@@ -30,7 +30,7 @@
   background: var(--ub-text-secondary);
 }
 .collapsedDot[data-state='ready'] { background: #2f995b; box-shadow: 0 0 0 3px rgba(47, 153, 91, 0.2); }
-.collapsedDot[data-state='retry'] { background: #c16a1c; }
+.collapsedDot[data-state='retry'] { background: var(--ub-warning); }
 .collapsedDot[data-state='unavailable'] { background: var(--ub-danger-text); }
 .collapsedLabel {
   flex: 1;
@@ -203,7 +203,7 @@
 }
 
 .connectionDot[data-state='ready'] { background: #2f995b; }
-.connectionDot[data-state='retry'] { background: #c16a1c; }
+.connectionDot[data-state='retry'] { background: var(--ub-warning); }
 .connectionDot[data-state='unavailable'] { background: var(--ub-danger-text); }
 
 .compose input {

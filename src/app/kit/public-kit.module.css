@@ -1,16 +1,16 @@
 .page {
-  --kit-bg: #faf5ef;
-  --kit-text: #251b17;
-  --kit-muted: #65534c;
-  --kit-ink: #862d1e;
-  --kit-line: #e9dcd3;
-  --kit-card: #fffdfb;
-  --kit-soft: #f5ece4;
-  --kit-tint: #ffeadf;
-  --kit-tint-line: #f2bcab;
-  --kit-cta: #ea593a;
-  --kit-button-text: #1e110d;
-  --kit-shadow: 0 5px 18px rgb(76 35 14 / 6%);
+  --kit-bg: #F6F5F1;
+  --kit-text: #0D1528;
+  --kit-muted: #4E586B;
+  --kit-ink: #7A5B1E;
+  --kit-line: rgba(13, 21, 40, 0.12);
+  --kit-card: rgba(255, 255, 255, 0.8);
+  --kit-soft: #EFECE6;
+  --kit-tint: #EFE6CE;
+  --kit-tint-line: rgba(158, 125, 63, 0.36);
+  --kit-cta: #101B36;
+  --kit-button-text: #F6F5F1;
+  --kit-shadow: 0 5px 18px rgb(13 21 40 / 6%);
   min-height: 100vh;
   min-height: 100dvh;
   padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
@@ -25,18 +25,18 @@
 
 @media (prefers-color-scheme: dark) {
   .page {
-    --kit-bg: #171310;
-    --kit-text: #fff8f1;
-    --kit-muted: #c6b3a7;
-    --kit-ink: #ffac98;
-    --kit-line: #4c3b32;
-    --kit-card: #231c18;
-    --kit-soft: #30251f;
-    --kit-tint: #41271f;
-    --kit-tint-line: #a95640;
-    --kit-cta: #ff875f;
-    --kit-button-text: #221209;
-    --kit-shadow: 0 5px 20px rgb(0 0 0 / 14%);
+    --kit-bg: #050914;
+    --kit-text: #F5F5F7;
+    --kit-muted: #9CA6BA;
+    --kit-ink: #E7D3A4;
+    --kit-line: rgba(255, 255, 255, 0.14);
+    --kit-card: rgba(18, 28, 52, 0.72);
+    --kit-soft: rgba(255, 255, 255, 0.06);
+    --kit-tint: rgba(238, 224, 188, 0.12);
+    --kit-tint-line: rgba(238, 224, 188, 0.34);
+    --kit-cta: #EEE0BC;
+    --kit-button-text: #0A1224;
+    --kit-shadow: 0 5px 20px rgb(0 0 0 / 22%);
   }
 }
 
