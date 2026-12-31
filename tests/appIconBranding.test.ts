@@ -44,8 +44,8 @@ describe('Unblind launcher branding stays separate from the in-app drawer', () =
     expect(serviceWorkerSource).not.toContain('apple-touch-icon-v6.png')
   })
 
-  it('keeps the existing brand theme colour while swapping only the 2027 icon set', () => {
-    expect(manifest().theme_color).toBe('#e45330')
-    expect(manifest().background_color).toBe('#e45330')
+  it('matches the 2027 midnight-navy splash colour to the N2 icon set', () => {
+    expect(manifest().theme_color).toBe('#081022')
+    expect(manifest().background_color).toBe('#081022')
   })
 })

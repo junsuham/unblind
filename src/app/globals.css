@@ -10,15 +10,15 @@
 
 :root {
   color-scheme: light dark;
-  --ub-system-background: #e45330;
-  --ub-bottom-surface: #f5ae93;
-  /* Soft status-bar veil for installed PWAs; a light translucent fade so the app gradient, never a black strip, sits behind the clock. */
-  --ub-status-veil: rgba(243, 129, 91, 0.34);
-  --ub-tabbar-background: rgba(255, 252, 250, 0.66);
-  --ub-tabbar-solid: #fffaf7;
-  --ub-tabbar-active: rgba(228, 83, 48, 0.16);
-  --ub-tabbar-active-border: rgba(255, 255, 255, 0.58);
-  --ub-tabbar-active-ink: #8f2710;
+  --ub-system-background: #F6F5F1;
+  --ub-bottom-surface: #EFECE6;
+  /* Soft status-bar veil for installed PWAs; a light translucent fade so the app canvas, never a black strip, sits behind the clock. */
+  --ub-status-veil: rgba(246, 245, 241, 0.6);
+  --ub-tabbar-background: rgba(255, 255, 255, 0.72);
+  --ub-tabbar-solid: #FBFAF7;
+  --ub-tabbar-active: rgba(16, 27, 54, 0.1);
+  --ub-tabbar-active-border: rgba(16, 27, 54, 0.16);
+  --ub-tabbar-active-ink: #101B36;
   /* Bible World live presence badge: warm emerald pill, gold pulsing dot. */
   --ub-tabbar-presence-bg: linear-gradient(135deg, #1b9e77 0%, #0e7559 100%);
   --ub-tabbar-presence-ink: #fffdf7;
@@ -41,14 +41,14 @@ html {
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ub-system-background: #240f0b;
-    --ub-bottom-surface: #2b120f;
-    --ub-status-veil: rgba(42, 17, 12, 0.35);
-    --ub-tabbar-background: rgba(36, 24, 21, 0.62);
-    --ub-tabbar-solid: #1e1412;
-    --ub-tabbar-active: rgba(255, 120, 86, 0.22);
-    --ub-tabbar-active-border: rgba(255, 200, 180, 0.26);
-    --ub-tabbar-active-ink: #ffb59f;
+    --ub-system-background: #050914;
+    --ub-bottom-surface: #060B18;
+    --ub-status-veil: rgba(5, 9, 20, 0.55);
+    --ub-tabbar-background: rgba(14, 22, 42, 0.66);
+    --ub-tabbar-solid: #0B1326;
+    --ub-tabbar-active: rgba(238, 224, 188, 0.18);
+    --ub-tabbar-active-border: rgba(238, 224, 188, 0.32);
+    --ub-tabbar-active-ink: #EEE0BC;
     --ub-tabbar-presence-bg: linear-gradient(135deg, #3acfa0 0%, #17906d 100%);
     --ub-tabbar-presence-ink: #05231a;
     --ub-tabbar-presence-dot: #fff0c4;
@@ -74,13 +74,17 @@ html:has(.ub-login-hero),
 body:has(.ub-login-hero),
 html.ub-login-active,
 html.ub-login-active body {
-  background: var(--ub-app-background) no-repeat !important;
+  background: var(--ub-login-background-image) no-repeat !important;
   background-color: var(--ub-login-background) !important;
 }
 
 .ub-login-hero {
   background-color: var(--ub-login-background);
-  background-image: var(--ub-app-background);
+  background-image: var(--ub-login-background-image);
+}
+
+.ub-login-ornament {
+  border-color: var(--ub-login-ornament);
 }
 
 button,
@@ -361,6 +365,8 @@ img {
 
 .ub-launch-splash {
   z-index: 1000 !important;
+  background: var(--ub-splash-background);
+  color: #F5F5F7;
   opacity: 1;
   transform: scale(1);
   animation: ub-launch-failsafe 2200ms steps(1, end) forwards;
@@ -373,6 +379,16 @@ img {
 .ub-launch-splash-logo {
   animation: ub-launch-logo-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: opacity, transform;
+}
+
+.ub-launch-splash-glass {
+  padding: 28px 36px 26px;
+  border: 1px solid rgba(238, 224, 188, 0.22);
+  border-radius: 44px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(18, 28, 52, 0.42));
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(238, 224, 188, 0.26), 0 30px 70px -24px rgba(0, 0, 0, 0.8);
 }
 
 .ub-launch-splash-leaving {
@@ -450,7 +466,12 @@ body:has(.ub-app-frame) {
 
 html:has(.ub-launch-splash:not(.ub-launch-splash-leaving)),
 body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
-  background: var(--ub-color-brand);
+  background: var(--ub-splash-background);
+}
+
+.ub-wordmark.ub-launch-splash-wordmark {
+  color: #F5F5F7;
+  text-shadow: 0 0 24px rgba(238, 224, 188, 0.35);
 }
 
 /* Floating liquid glass capsule tab bar — hovers above the gradient instead of a flat bottom strip. */
@@ -507,7 +528,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 .ub-app-tabbar-link[aria-current='page'] {
   border-color: var(--ub-tabbar-active-border);
   background: var(--ub-tabbar-active);
-  box-shadow: var(--ub-glass-spec), 0 6px 14px -8px rgba(184, 52, 22, 0.45);
+  box-shadow: var(--ub-glass-spec), 0 6px 14px -8px rgba(var(--ub-color-brand-rgb), 0.45);
 }
 
 .ub-app-tabbar-label {
@@ -915,12 +936,6 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   color: var(--ub-text-primary);
 }
 
-.ub-brand-logo {
-  opacity: 1;
-  /* Deep ink for the launch slogan artwork; the in-app wordmark is real type (see .ub-wordmark). */
-  filter: brightness(0);
-}
-
 /*
  * 2027 serif typography wordmark for the header capsule and login screen. Solid ink fills the
  * whole stroke, so it stays sharp at any pixel density and in light and dark mode without
@@ -957,6 +972,12 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   font-size: 31px;
   letter-spacing: 0.05em;
   padding-left: 0.05em;
+}
+
+.ub-wordmark--splash {
+  font-size: 26px;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
 }
 
 .ub-admin-brand-divider {
@@ -1012,12 +1033,13 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-button-primary {
   border: 1px solid transparent;
-  background: var(--ub-color-brand-action);
-  color: #fff;
+  background: var(--ub-action-gradient);
+  color: var(--ub-color-brand-ink);
+  box-shadow: var(--ub-action-glow);
 }
 
 .ub-button-primary:active {
-  filter: brightness(0.9);
+  filter: brightness(0.92);
 }
 
 @media (hover: hover) {
@@ -1026,7 +1048,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   .ub-button-primary:hover { filter: brightness(0.94); }
 }
 
-/* Orange remains the accent; translucent depth belongs to the surfaces. */
+/* Translucent depth belongs to the surfaces; the accent stays on actions and labels. */
 .ub-liquid-card {
   border: 1px solid var(--ub-glass-border);
   border-radius: var(--ub-radius-lg);
@@ -1063,7 +1085,7 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   position: relative;
   border: 1px solid var(--ub-glass-tile-border);
   background: var(--ub-glass-tile);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -6px rgba(102, 28, 10, 0.16);
+  box-shadow: var(--ub-tile-shadow);
   -webkit-backdrop-filter: blur(14px) saturate(170%);
   backdrop-filter: blur(14px) saturate(170%);
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
@@ -1082,9 +1104,9 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .ub-checkin-submit {
   border: 1px solid var(--ub-glass-tile-selected-border);
-  background: linear-gradient(180deg, #f06644 0%, #d44220 100%);
-  color: #fff;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.44), 0 10px 22px -10px rgba(184, 52, 22, 0.62);
+  background: var(--ub-action-gradient);
+  color: var(--ub-color-brand-ink);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.3), var(--ub-action-glow);
   transition: transform 0.14s ease, filter 0.18s ease;
 }
 
@@ -1109,10 +1131,10 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 .ub-login-provider {
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  background-image: linear-gradient(166deg, rgba(255, 255, 255, 0.9), transparent 44%), linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(255, 246, 241, 0.94) 100%);
-  color: #191919;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(102, 28, 10, 0.08), 0 16px 32px -14px rgba(92, 24, 0, 0.42);
+  border: 1px solid rgba(13, 21, 40, 0.1);
+  background-image: linear-gradient(166deg, rgba(255, 255, 255, 0.94), transparent 44%), linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(246, 245, 241, 0.96) 100%);
+  color: #0D1528;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(13, 21, 40, 0.06), 0 16px 32px -14px rgba(13, 21, 40, 0.32);
 }
 
 .ub-login-provider:active {
@@ -1121,29 +1143,30 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 }
 
 @media (prefers-color-scheme: dark) {
-  .ub-glass-tile {
-    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.22), 0 4px 10px -6px rgba(0, 0, 0, 0.3);
-  }
-
   .ub-glass-tile[aria-pressed='true'],
   .ub-glass-tile[data-selected='true'] {
-    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.26), var(--ub-glass-tile-selected-glow);
+    box-shadow: inset 0 1px 0 rgba(238, 224, 188, 0.24), var(--ub-glass-tile-selected-glow);
+  }
+
+  .ub-login-provider {
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 16px 32px -14px rgba(0, 0, 0, 0.6);
   }
 }
 
 .ub-on-brand-glass {
-  border: 1px solid rgba(255, 255, 255, 0.46);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 10px 24px rgba(77, 25, 11, 0.12);
+  border: 1px solid rgba(13, 21, 40, 0.12);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 24px rgba(13, 21, 40, 0.08);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
 }
 
 @media (prefers-color-scheme: dark) {
   .ub-on-brand-glass {
-    border-color: rgba(255, 228, 214, 0.3);
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
-    box-shadow: inset 0 1px 0 rgba(255, 234, 222, 0.28), 0 10px 24px rgba(0, 0, 0, 0.28);
+    border-color: rgba(238, 224, 188, 0.22);
+    background: linear-gradient(145deg, rgba(238, 224, 188, 0.12), rgba(255, 255, 255, 0.05));
+    box-shadow: inset 0 1px 0 rgba(238, 224, 188, 0.24), 0 10px 24px rgba(0, 0, 0, 0.32);
   }
 }
 
@@ -1178,36 +1201,38 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   .ub-header-control { background: var(--ub-surface-glass); box-shadow: none; }
 
   .ub-on-brand-glass {
-    background: #fff4ef;
+    background: #FAF9F6;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
   .ub-on-brand-glass {
-    background: #2e201c;
+    background: #0E1830;
   }
 }
 
 /* Administrator surfaces follow iOS grouped-list conventions. */
 .admin-ios-root {
-  --admin-bg: radial-gradient(circle at 50% -12%, rgba(228, 83, 48, 0.1), transparent 28rem), linear-gradient(180deg, #f6f3f2, #eeeaeb);
-  --admin-card: rgba(255, 255, 255, 0.84);
-  --admin-card-secondary: rgba(250, 247, 246, 0.62);
-  --admin-glass-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.65));
-  --admin-text: #000000;
-  --admin-text-secondary: rgba(60, 60, 67, 0.68);
-  --admin-text-tertiary: rgba(60, 60, 67, 0.46);
-  --admin-separator: rgba(60, 60, 67, 0.16);
-  --admin-border: rgba(60, 60, 67, 0.12);
-  --admin-accent: #ff4b00;
-  --admin-accent-soft: rgba(255, 75, 0, 0.12);
+  --admin-bg: radial-gradient(circle at 50% -12%, rgba(16, 27, 54, 0.08), transparent 28rem), linear-gradient(180deg, #F6F5F1, #EFECE6);
+  --admin-card: rgba(255, 255, 255, 0.82);
+  --admin-card-secondary: rgba(246, 245, 241, 0.68);
+  --admin-glass-fill: linear-gradient(138deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+  --admin-text: #0D1528;
+  --admin-text-secondary: #4E586B;
+  --admin-text-tertiary: #5E6879;
+  --admin-separator: rgba(13, 21, 40, 0.14);
+  --admin-border: rgba(13, 21, 40, 0.12);
+  --admin-accent: #101B36;
+  --admin-accent-soft: rgba(16, 27, 54, 0.1);
+  --admin-accent-ink: #F6F5F1;
+  --admin-accent-track: rgba(16, 27, 54, 0.12);
   --admin-danger: #ff3b30;
   --admin-danger-soft: rgba(255, 59, 48, 0.12);
-  --admin-warning: #c65300;
-  --admin-warning-soft: rgba(255, 149, 0, 0.14);
+  --admin-warning: #8A6A1F;
+  --admin-warning-soft: rgba(158, 125, 63, 0.14);
   --admin-success: #248a3d;
   --admin-success-soft: rgba(52, 199, 89, 0.13);
-  --admin-pressed: rgba(60, 60, 67, 0.09);
+  --admin-pressed: rgba(13, 21, 40, 0.08);
   min-height: 100vh;
   background: var(--admin-bg);
   color: var(--admin-text);
@@ -1228,23 +1253,25 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
 
 .admin-ios-topbar {
   border-bottom-width: 0.5px;
-  background: #f9f9f9;
+  background: rgba(246, 245, 241, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
 }
 
 .admin-ios-tabbar {
   border-top-width: 0.5px;
-  background: rgba(249, 249, 249, 0.86);
+  background: rgba(250, 249, 246, 0.86);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   backdrop-filter: saturate(180%) blur(24px);
-  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 -10px 32px rgba(13, 21, 40, 0.06);
 }
 
 .admin-ios-card {
-  border: 1px solid var(--ub-glass-border);
+  border: 1px solid var(--admin-border);
   background: var(--admin-glass-fill);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 8px 28px rgba(37, 30, 28, 0.08);
-  -webkit-backdrop-filter: blur(20px) saturate(155%);
-  backdrop-filter: blur(20px) saturate(155%);
+  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 8px 28px rgba(13, 21, 40, 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
 }
 
 .admin-ios-inset {
@@ -1258,9 +1285,9 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   border: 1px solid var(--admin-border);
   border-radius: 22px;
   background: var(--admin-card);
-  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 8px 24px rgba(37, 30, 28, 0.07);
-  -webkit-backdrop-filter: blur(20px) saturate(155%);
-  backdrop-filter: blur(20px) saturate(155%);
+  box-shadow: inset 0 1px 0 var(--ub-liquid-specular), 0 8px 24px rgba(13, 21, 40, 0.07);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
   color: var(--admin-text);
   transition: border-color 0.16s ease, transform 0.16s ease;
 }
@@ -1393,6 +1420,14 @@ a.admin-dash-tile:active {
   transition: width 0.24s ease;
 }
 
+.admin-dash-track {
+  background: var(--admin-accent-track);
+}
+
+.admin-dash-bar {
+  background: var(--admin-accent);
+}
+
 .admin-dash-meter[data-tone='success'] > span {
   background: var(--admin-success);
 }
@@ -1447,38 +1482,36 @@ body:has([data-admin-wide]) .admin-ios-tabbar {
   border-color: var(--admin-border) !important;
 }
 
-.admin-ios-root [class*="bg-[#fff7f2]"] {
-  background-color: var(--admin-card-secondary) !important;
-}
-
 @media (prefers-color-scheme: dark) {
   .admin-ios-root {
-    --admin-bg: radial-gradient(circle at 50% -12%, rgba(228, 83, 48, 0.16), transparent 30rem), linear-gradient(180deg, #181311, #100d0c);
-    --admin-card: rgba(39, 36, 35, 0.87);
-    --admin-card-secondary: rgba(55, 50, 48, 0.75);
-    --admin-glass-fill: linear-gradient(138deg, rgba(62, 55, 52, 0.84), rgba(31, 28, 27, 0.79));
-    --admin-text: #ffffff;
-    --admin-text-secondary: rgba(235, 235, 245, 0.68);
-    --admin-text-tertiary: rgba(235, 235, 245, 0.46);
-    --admin-separator: rgba(84, 84, 88, 0.62);
-    --admin-border: rgba(84, 84, 88, 0.5);
-    --admin-accent: #ff7a45;
-    --admin-accent-soft: rgba(255, 122, 69, 0.16);
+    --admin-bg: radial-gradient(circle at 50% -12%, rgba(238, 224, 188, 0.08), transparent 30rem), linear-gradient(180deg, #081022, #050914);
+    --admin-card: rgba(18, 28, 52, 0.72);
+    --admin-card-secondary: rgba(26, 40, 70, 0.7);
+    --admin-glass-fill: linear-gradient(138deg, rgba(26, 40, 70, 0.8), rgba(12, 20, 40, 0.78));
+    --admin-text: #F5F5F7;
+    --admin-text-secondary: #9CA6BA;
+    --admin-text-tertiary: #8C97AC;
+    --admin-separator: rgba(255, 255, 255, 0.12);
+    --admin-border: rgba(255, 255, 255, 0.14);
+    --admin-accent: #EEE0BC;
+    --admin-accent-soft: rgba(238, 224, 188, 0.14);
+    --admin-accent-ink: #0A1224;
+    --admin-accent-track: rgba(238, 224, 188, 0.16);
     --admin-danger: #ff6961;
     --admin-danger-soft: rgba(255, 69, 58, 0.17);
-    --admin-warning: #ffb340;
-    --admin-warning-soft: rgba(255, 159, 10, 0.16);
+    --admin-warning: #E7C57A;
+    --admin-warning-soft: rgba(238, 224, 188, 0.12);
     --admin-success: #30d158;
     --admin-success-soft: rgba(48, 209, 88, 0.16);
     --admin-pressed: rgba(235, 235, 245, 0.1);
   }
 
   .admin-ios-topbar {
-    background: #1c1c1e;
+    background: rgba(8, 14, 30, 0.86);
   }
 
   .admin-ios-tabbar {
-    background: rgba(28, 28, 30, 0.88);
+    background: rgba(8, 14, 30, 0.88);
   }
 
   .admin-ios-card {

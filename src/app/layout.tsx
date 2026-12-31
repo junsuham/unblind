@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    // Keep the orange header edge-to-edge. The bottom system area is matched
-    // separately through themeColor and the root safe-area background.
+    // Keep the 2027 midnight-navy / warm-alabaster canvas edge-to-edge. The bottom
+    // system area is matched separately through themeColor and the root safe-area background.
     statusBarStyle: "black-translucent",
     title: "언블라인드",
   },
@@ -48,8 +48,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3815b" },
-    { media: "(prefers-color-scheme: dark)", color: "#34140e" },
+    { media: "(prefers-color-scheme: light)", color: "#F6F5F1" },
+    { media: "(prefers-color-scheme: dark)", color: "#081022" },
   ],
 };
 

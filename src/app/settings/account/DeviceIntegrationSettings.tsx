@@ -217,7 +217,7 @@ export default function DeviceIntegrationSettings() {
       <div className="border-t border-[var(--ub-separator)] p-4">
         <div className="flex items-start justify-between gap-3">
           <div><p className="text-[14px] font-semibold">Face ID·지문 패스키</p><p className="mt-1 text-[11px] text-[var(--ub-text-secondary)]">{capabilityLabel(passkeySupported)} · 등록 {passkeys.length}개</p></div>
-          <button type="button" onClick={registerPasskey} disabled={!passkeySupported || Boolean(pending)} className="min-h-11 rounded-full bg-[var(--ub-color-brand)] px-3 text-[12px] font-bold text-white disabled:opacity-40">{pending === 'passkey' ? '등록 중…' : '패스키 추가'}</button>
+          <button type="button" onClick={registerPasskey} disabled={!passkeySupported || Boolean(pending)} className="min-h-11 rounded-full bg-[var(--ub-color-brand)] px-3 text-[12px] font-bold text-[var(--ub-color-brand-ink)] disabled:opacity-40">{pending === 'passkey' ? '등록 중…' : '패스키 추가'}</button>
         </div>
         {passkeys.map((passkey) => <div key={passkey.id} className="mt-2 flex min-h-11 items-center justify-between rounded-[13px] bg-[var(--ub-surface-muted)] px-3"><span className="truncate text-[12px] text-[var(--ub-text-secondary)]">{passkey.friendly_name || '등록된 패스키'}</span><button type="button" disabled={pending === passkey.id} onClick={() => void removePasskey(passkey.id)} className="min-h-11 px-2 text-[12px] font-semibold text-[var(--ub-danger-text)]">삭제</button></div>)}
       </div>

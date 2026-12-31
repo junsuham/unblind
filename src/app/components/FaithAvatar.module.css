@@ -113,7 +113,7 @@
   background: var(--ub-glass-tile);
   -webkit-backdrop-filter: blur(14px) saturate(170%);
   backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -6px rgba(102, 28, 10, 0.16);
+  box-shadow: var(--ub-tile-shadow);
   font-size: 22px;
   line-height: 1;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
@@ -206,7 +206,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--ub-color-brand);
-  color: white;
+  color: var(--ub-color-brand-ink);
   font-size: 10px;
   line-height: 1;
 }
@@ -223,7 +223,7 @@
 .selectionDetails { display: grid; flex: 1 1 94px; gap: 2px; min-width: 0; padding-left: 2px; }
 .selectionDetails strong { color: var(--ub-text-primary); font-size: 13px; }
 .selectionDetails span { color: var(--ub-text-secondary); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
-.applyButton { flex: 0 1 auto; min-height: 40px; border-radius: 9px; padding: 6px 9px; background: var(--ub-color-brand); color: white; font-size: 11px; font-weight: 800; }
+.applyButton { flex: 0 1 auto; min-height: 40px; border-radius: 9px; padding: 6px 9px; background: var(--ub-color-brand); color: var(--ub-color-brand-ink); font-size: 11px; font-weight: 800; }
 .applyButton:disabled { background: var(--ub-surface-card-strong); color: var(--ub-text-secondary); }
 .notice { font-weight: 700; }
 .notice[data-error='true'] { color: var(--ub-danger-text); }

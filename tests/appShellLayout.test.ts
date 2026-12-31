@@ -138,28 +138,28 @@ describe('app shell bottom tab bar', () => {
   it('keeps the iOS bottom safe area and tab bar on one continuous surface', () => {
     expect(rootLayout).toContain('statusBarStyle: "black-translucent"')
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: light)", color: "#f3815b" }',
+      '{ media: "(prefers-color-scheme: light)", color: "#F6F5F1" }',
     )
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: dark)", color: "#34140e" }',
+      '{ media: "(prefers-color-scheme: dark)", color: "#081022" }',
     )
-    expect(manifest).toContain("theme_color: '#e45330'")
-    expect(globalStyles).toContain('--ub-system-background: #e45330;')
-    expect(globalStyles).toContain('--ub-system-background: #240f0b;')
+    expect(manifest).toContain("theme_color: '#081022'")
+    expect(globalStyles).toContain('--ub-system-background: #F6F5F1;')
+    expect(globalStyles).toContain('--ub-system-background: #050914;')
     expect(globalStyles).not.toContain('--ub-system-background: #120908;')
-    expect(globalStyles).toContain('--ub-bottom-surface: #f5ae93;')
-    expect(globalStyles).toContain('--ub-bottom-surface: #2b120f;')
+    expect(globalStyles).toContain('--ub-bottom-surface: #EFECE6;')
+    expect(globalStyles).toContain('--ub-bottom-surface: #060B18;')
     expect(globalStyles).toContain(
-      '--ub-tabbar-background: rgba(255, 252, 250, 0.66);',
+      '--ub-tabbar-background: rgba(255, 255, 255, 0.72);',
     )
     expect(globalStyles).toContain(
-      '--ub-tabbar-background: rgba(36, 24, 21, 0.62);',
+      '--ub-tabbar-background: rgba(14, 22, 42, 0.66);',
     )
     expect(globalStyles).toMatch(
       /html:has\(\.ub-app-frame\),[\s\S]*?body:has\(\.ub-app-frame\)[\s\S]*?background: var\(--ub-app-background\) no-repeat;[\s\S]*?background-color: var\(--ub-system-background\);/,
     )
-    expect(globalStyles).toContain('--ub-status-veil: rgba(243, 129, 91, 0.34);')
-    expect(globalStyles).toContain('--ub-status-veil: rgba(42, 17, 12, 0.35);')
+    expect(globalStyles).toContain('--ub-status-veil: rgba(246, 245, 241, 0.6);')
+    expect(globalStyles).toContain('--ub-status-veil: rgba(5, 9, 20, 0.55);')
     expect(globalStyles).not.toContain('--ub-status-veil: rgba(16, 13, 12, 0.92);')
     const standaloneBlock = globalStyles.match(/@media \(display-mode: standalone\) \{([\s\S]*?)\n\}/)?.[1]
     expect(standaloneBlock).toBeDefined()
@@ -264,12 +264,12 @@ describe('app shell bottom tab bar', () => {
   })
 
   it('keeps translucent glass surfaces and uses opaque fallbacks only for reduced transparency', () => {
-    expect(tokenStyles).toContain('--ub-surface-card: rgba(255, 250, 247, 0.56);')
-    expect(tokenStyles).toContain('--ub-surface-card-strong: rgba(255, 252, 250, 0.68);')
-    expect(tokenStyles).toContain('--ub-surface-glass: rgba(255, 255, 255, 0.46);')
-    expect(tokenStyles).toContain('--ub-surface-card: rgba(30, 20, 18, 0.48);')
-    expect(tokenStyles).toContain('--ub-surface-card-strong: rgba(36, 24, 21, 0.6);')
-    expect(tokenStyles).toContain('--ub-surface-glass: rgba(58, 38, 33, 0.46);')
+    expect(tokenStyles).toContain('--ub-surface-card: rgba(255, 255, 255, 0.78);')
+    expect(tokenStyles).toContain('--ub-surface-card-strong: rgba(255, 255, 255, 0.86);')
+    expect(tokenStyles).toContain('--ub-surface-glass: rgba(255, 255, 255, 0.62);')
+    expect(tokenStyles).toContain('--ub-surface-card: rgba(18, 28, 52, 0.62);')
+    expect(tokenStyles).toContain('--ub-surface-card-strong: rgba(20, 32, 60, 0.72);')
+    expect(tokenStyles).toContain('--ub-surface-glass: rgba(255, 255, 255, 0.06);')
     expect(tokenStyles).toContain('@media (prefers-reduced-transparency: reduce)')
     expect(tokenStyles).toContain('--ub-glass-blur: blur(24px) saturate(195%);')
     expect(globalStyles).toMatch(/\.ub-reading-surface::before,[\s\S]*?mask-composite: exclude;[\s\S]*?pointer-events: none;/)
@@ -285,7 +285,7 @@ describe('app shell bottom tab bar', () => {
     expect(launchSplash).toContain('fixed inset-0')
     expect(appShell).toContain('ub-app-frame')
     expect(globalStyles).toMatch(
-      /html:has\(\.ub-launch-splash:not\(\.ub-launch-splash-leaving\)\),[\s\S]*?body:has\(\.ub-launch-splash:not\(\.ub-launch-splash-leaving\)\)[\s\S]*?background: var\(--ub-color-brand\);/,
+      /html:has\(\.ub-launch-splash:not\(\.ub-launch-splash-leaving\)\),[\s\S]*?body:has\(\.ub-launch-splash:not\(\.ub-launch-splash-leaving\)\)[\s\S]*?background: var\(--ub-splash-background\);/,
     )
     expect(globalStyles).not.toContain('html:has(.ub-launch-splash),')
     expect(globalStyles).toMatch(

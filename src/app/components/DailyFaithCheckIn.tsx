@@ -270,7 +270,7 @@ export function DailyFaithCheckIn({ storageScope, characterName }: { storageScop
                   onClick={() => setGuideOpen(false)}
                   className={`flex min-h-12 items-center justify-center rounded-[14px] px-4 text-[14px] font-bold ${
                     index === 0
-                      ? 'bg-[var(--ub-color-brand-action)] text-white'
+                      ? 'bg-[var(--ub-color-brand-action)] text-[var(--ub-color-brand-ink)]'
                       : 'bg-[var(--ub-surface-muted)] text-[var(--ub-color-brand-label)]'
                   }`}
                 >

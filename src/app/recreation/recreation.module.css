@@ -129,7 +129,7 @@
   border: 1px solid var(--ub-glass-border);
   border-radius: 24px;
   background:
-    radial-gradient(circle at 96% -4%, rgba(228, 83, 48, 0.16), transparent 42%),
+    radial-gradient(circle at 96% -4%, rgba(var(--ub-color-brand-rgb), 0.16), transparent 42%),
     var(--ub-liquid-fill-strong);
   color: var(--ub-text-primary);
   box-shadow: inset 0 1px 0 var(--ub-liquid-specular), var(--ub-shadow-card);
@@ -183,13 +183,13 @@
   height: 46px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(228, 83, 48, 0.15);
+  border: 1px solid rgba(var(--ub-color-brand-rgb), 0.15);
   border-radius: 15px;
   background: var(--ub-liquid-sheen), var(--ub-surface-brand-soft);
   color: var(--ub-color-brand-label);
   box-shadow:
     inset 0 1px 0 var(--ub-liquid-specular),
-    0 8px 20px rgba(228, 83, 48, 0.17);
+    0 8px 20px rgba(var(--ub-color-brand-rgb), 0.17);
   transform: rotate(3deg);
 }
 
@@ -286,10 +286,10 @@
 
 .choiceActive,
 .categoryActive {
-  border-color: rgba(228, 83, 48, 0.2);
+  border-color: rgba(var(--ub-color-brand-rgb), 0.2);
   background: var(--ub-surface-brand-soft);
   color: var(--ub-color-brand);
-  box-shadow: inset 0 0 0 0.5px rgba(228, 83, 48, 0.08);
+  box-shadow: inset 0 0 0 0.5px rgba(var(--ub-color-brand-rgb), 0.08);
 }
 
 .switchRow {
@@ -361,11 +361,11 @@
   margin-top: 10px;
   border: 0;
   border-radius: 16px;
-  background: linear-gradient(135deg, #eb633f, #d84525);
-  color: #fff;
+  background: var(--ub-action-gradient);
+  color: var(--ub-color-brand-ink);
   font-size: 14px;
   font-weight: 800;
-  box-shadow: 0 10px 24px rgba(228, 83, 48, 0.26);
+  box-shadow: var(--ub-action-glow);
 }
 
 .sectionBlock {
@@ -436,7 +436,7 @@
 
 .recommendCard {
   background:
-    linear-gradient(120deg, rgba(228, 83, 48, 0.07), transparent 48%),
+    linear-gradient(120deg, rgba(var(--ub-color-brand-rgb), 0.07), transparent 48%),
     var(--ub-liquid-fill-strong);
 }
 
@@ -465,7 +465,7 @@
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(228, 83, 48, 0.14);
+  border: 1px solid rgba(var(--ub-color-brand-rgb), 0.14);
   border-radius: 14px;
   background: var(--ub-surface-brand-soft);
   color: var(--ub-color-brand);
@@ -491,7 +491,7 @@
   border-radius: 999px;
   background: var(--ub-color-brand);
   padding: 2px 6px;
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 11px;
 }
 
@@ -751,8 +751,8 @@
   border: 0;
   border-radius: 50%;
   background: var(--ub-color-brand);
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(228, 83, 48, 0.22);
+  color: var(--ub-color-brand-ink);
+  box-shadow: 0 6px 14px rgba(var(--ub-color-brand-rgb), 0.22);
 }
 
 .secondaryButton,
@@ -780,7 +780,7 @@
 
 .primarySmallButton {
   background: var(--ub-color-brand);
-  color: #fff;
+  color: var(--ub-color-brand-ink);
 }
 
 .nameInput {
@@ -799,7 +799,7 @@
 
 .nameInput:focus {
   border-color: var(--ub-color-brand);
-  box-shadow: 0 0 0 3px rgba(228, 83, 48, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--ub-color-brand-rgb), 0.12);
 }
 
 .teamActions {
@@ -928,7 +928,7 @@
   border: 1px solid var(--ub-glass-border);
   border-radius: 28px;
   background:
-    radial-gradient(circle at 100% 0%, rgba(228, 83, 48, 0.18), transparent 48%),
+    radial-gradient(circle at 100% 0%, rgba(var(--ub-color-brand-rgb), 0.18), transparent 48%),
     var(--ub-liquid-fill-strong);
   padding: 21px;
   color: var(--ub-text-primary);
@@ -945,7 +945,7 @@
   border-radius: 19px;
   background: var(--ub-surface-brand-soft);
   color: var(--ub-color-brand);
-  box-shadow: inset 0 0 0 1px rgba(228, 83, 48, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--ub-color-brand-rgb), 0.1);
 }
 
 .detailHero > p {
@@ -1039,7 +1039,7 @@
 }
 
 .scriptCard {
-  border-color: rgba(228, 83, 48, 0.18);
+  border-color: rgba(var(--ub-color-brand-rgb), 0.18);
   background: var(--ub-surface-brand-soft);
 }
 
@@ -1223,15 +1223,15 @@
 @media (prefers-color-scheme: dark) {
   .planner,
   .detailHero {
-    border-color: rgba(255, 138, 86, 0.22);
+    border-color: rgba(var(--ub-color-brand-rgb), 0.22);
     background:
-      radial-gradient(circle at 96% 0%, rgba(228, 83, 48, 0.18), transparent 44%),
+      radial-gradient(circle at 96% 0%, rgba(var(--ub-color-brand-rgb), 0.18), transparent 44%),
       var(--ub-surface-card-strong);
   }
 
   .heroDice {
-    border-color: rgba(255, 138, 86, 0.18);
-    background: linear-gradient(145deg, #3a2118, #241612);
+    border-color: rgba(var(--ub-color-brand-rgb), 0.18);
+    background: linear-gradient(145deg, #1E2E52, #101A34);
   }
 
   .safetyCard {

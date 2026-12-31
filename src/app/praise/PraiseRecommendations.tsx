@@ -85,7 +85,7 @@ export default function PraiseRecommendations({
           />
         </div>
         <div className="flex items-center gap-3 px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]">
             <SystemIcon name="music" size={18} />
           </span>
           <span className="min-w-0">

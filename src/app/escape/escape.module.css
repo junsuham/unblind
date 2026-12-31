@@ -56,7 +56,7 @@
 .primaryButton {
   border: 1px solid transparent;
   background: var(--ub-color-brand-action);
-  color: #fff;
+  color: var(--ub-color-brand-ink);
 }
 
 .secondaryButton {
@@ -126,7 +126,7 @@
   overflow: hidden;
   padding: 20px 18px 18px;
   background:
-    radial-gradient(circle at 92% 4%, rgba(228, 83, 48, 0.22), transparent 34%),
+    radial-gradient(circle at 92% 4%, rgba(var(--ub-color-brand-rgb), 0.22), transparent 34%),
     var(--ub-surface-card-strong);
 }
 
@@ -320,7 +320,7 @@
   border-radius: 999px;
   background: var(--ub-color-brand-action);
   padding: 0 14px;
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1;
@@ -698,7 +698,7 @@
 }
 
 .slotButton {
-  border: 1px solid rgba(228, 83, 48, 0.36);
+  border: 1px solid rgba(var(--ub-color-brand-rgb), 0.36);
   background: var(--ub-surface-brand-soft);
   color: var(--ub-text-primary);
   font-weight: 750;
@@ -820,7 +820,7 @@
 
 .seqSlotFilled {
   border-style: solid;
-  border-color: rgba(228, 83, 48, 0.42);
+  border-color: rgba(var(--ub-color-brand-rgb), 0.42);
   background: var(--ub-surface-brand-soft);
   color: var(--ub-text-primary);
   cursor: pointer;
@@ -841,7 +841,7 @@
   place-items: center;
   border-radius: 999px;
   background: var(--ub-color-brand-action);
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 0.6875rem;
   font-weight: 850;
   line-height: 1;
@@ -956,6 +956,7 @@
 .choiceButton[aria-pressed='true'] .choiceMark {
   border-color: var(--ub-color-brand-action);
   background: var(--ub-color-brand-action);
+  color: var(--ub-color-brand-ink);
 }
 
 .errorText {
@@ -1007,7 +1008,7 @@
   border-radius: 999px;
   background: var(--ub-color-brand-action);
   padding: 2px 8px;
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 0.6875rem;
   font-weight: 800;
   line-height: 1.5;
@@ -1218,7 +1219,7 @@
 .resultHero {
   padding: 22px 18px 18px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(228, 83, 48, 0.28), transparent 62%),
+    radial-gradient(circle at 50% 0%, rgba(var(--ub-color-brand-rgb), 0.28), transparent 62%),
     var(--ub-surface-card-strong);
   text-align: center;
 }
@@ -1297,7 +1298,7 @@
   border-radius: 999px;
   background: var(--ub-color-brand-action);
   padding: 5px 12px;
-  color: #fff;
+  color: var(--ub-color-brand-ink);
   font-size: 0.8125rem;
   font-weight: 800;
   line-height: 1.2;

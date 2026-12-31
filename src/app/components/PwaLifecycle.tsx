@@ -378,7 +378,7 @@ export function PwaLifecycle() {
             type="button"
             onClick={() => void applyUpdate()}
             disabled={updateState === 'applying'}
-            className="pointer-events-auto min-h-11 touch-manipulation rounded-[13px] bg-[var(--ub-color-brand)] px-3 text-[13px] font-semibold text-white disabled:opacity-70"
+            className="pointer-events-auto min-h-11 touch-manipulation rounded-[13px] bg-[var(--ub-color-brand)] px-3 text-[13px] font-semibold text-[var(--ub-color-brand-ink)] disabled:opacity-70"
           >
             {updateState === 'applying' ? '업데이트 적용 중…' : updateState === 'failed' ? '다시 불러오기' : '업데이트'}
           </button>
@@ -402,7 +402,7 @@ export function PwaLifecycle() {
             </div>
             <button type="button" onClick={dismissInstallOffer} aria-label="설치 안내 닫기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[24px] text-[var(--ub-text-tertiary)]">×</button>
           </div>
-          <button type="button" onClick={() => { setFlowOpen(true); setOfferVisible(false) }} className="mt-3 min-h-[50px] w-full rounded-[15px] bg-[var(--ub-color-brand)] px-5 text-[16px] font-bold text-white shadow-sm active:scale-[0.99]">
+          <button type="button" onClick={() => { setFlowOpen(true); setOfferVisible(false) }} className="mt-3 min-h-[50px] w-full rounded-[15px] bg-[var(--ub-color-brand)] px-5 text-[16px] font-bold text-[var(--ub-color-brand-ink)] shadow-sm active:scale-[0.99]">
             앱 설치
           </button>
         </aside>
@@ -471,15 +471,15 @@ export function PwaLifecycle() {
 
             <div className="mt-5 space-y-2">
               {inAppBrowser !== 'none' ? (
-                <Link href="/install" onClick={() => setFlowOpen(false)} className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-white"><span className="text-[17px] font-bold leading-[22px]">설치 방법 보기</span></Link>
+                <Link href="/install" onClick={() => setFlowOpen(false)} className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[var(--ub-color-brand-ink)]"><span className="text-[17px] font-bold leading-[22px]">설치 방법 보기</span></Link>
               ) : installState === 'installed' ? (
-                <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white">확인</button>
+                <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-[var(--ub-color-brand-ink)]">확인</button>
               ) : platform === 'ios' ? (
-                <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white">설치 방법 확인했어요</button>
+                <button type="button" onClick={() => setFlowOpen(false)} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-[var(--ub-color-brand-ink)]">설치 방법 확인했어요</button>
               ) : installState === 'dismissed' ? (
-                <button type="button" onClick={() => window.location.reload()} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white">새로고침 후 다시 설치</button>
+                <button type="button" onClick={() => window.location.reload()} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-[var(--ub-color-brand-ink)]">새로고침 후 다시 설치</button>
               ) : (
-                <button type="button" onClick={installOnAndroid} disabled={installState === 'installing'} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-white disabled:opacity-60">
+                <button type="button" onClick={installOnAndroid} disabled={installState === 'installing'} className="min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-bold text-[var(--ub-color-brand-ink)] disabled:opacity-60">
                   {installState === 'installing' ? '설치창 여는 중…' : '기기에 설치'}
                 </button>
               )}
@@ -498,7 +498,7 @@ export function PwaLifecycle() {
 function InstallStep({ number, title, description, accent = false, children }: { number: string; title: string; description: string; accent?: boolean; children?: React.ReactNode }) {
   return (
     <li className={`flex min-h-[72px] items-center gap-3 rounded-[18px] border p-3 text-left ${accent ? 'border-[var(--ub-color-brand)] bg-[var(--ub-surface-brand-soft)]' : 'border-[var(--ub-separator)] bg-[var(--ub-surface-muted)]'}`}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[14px] font-bold text-white">{number}</span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[14px] font-bold text-[var(--ub-color-brand-ink)]">{number}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold leading-5">{title}</p>
         <p className="mt-0.5 text-[13px] leading-[18px] text-[var(--ub-text-secondary)]">{description}</p>

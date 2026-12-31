@@ -2,8 +2,8 @@
    title/date + mood/weather chips on the right. */
 
 .card {
-  --checkin-active-bg: #c2401e;
-  --checkin-active-ink: #ffffff;
+  --checkin-active-bg: var(--ub-color-brand);
+  --checkin-active-ink: var(--ub-color-brand-ink);
   margin-block-end: var(--ub-space-4);
   padding: 10px 12px;
   border-radius: 26px;
@@ -90,7 +90,7 @@
   font-size: 11px;
   font-weight: 720;
   letter-spacing: -0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -6px rgba(102, 28, 10, 0.16);
+  box-shadow: var(--ub-tile-shadow);
 }
 
 .moodChip[aria-pressed='true'] {
@@ -204,13 +204,6 @@
   color: var(--ub-danger-text);
   font-size: 11px;
   line-height: 1.4;
-}
-
-@media (prefers-color-scheme: dark) {
-  .card {
-    --checkin-active-bg: #ff8a69;
-    --checkin-active-ink: #2a110b;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

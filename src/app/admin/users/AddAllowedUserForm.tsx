@@ -94,7 +94,7 @@ export default function AddAllowedUserForm() {
       )}
 
       {errorMessage && (
-        <div className="mt-4 rounded-[18px] border border-[#FF3B30]/20 bg-[#FF3B30]/10 p-4 ios-secondary text-[#7A1A16]">
+        <div className="mt-4 rounded-[18px] border border-[var(--admin-danger-soft)] bg-[var(--admin-danger-soft)] p-4 ios-secondary text-[var(--admin-danger)]">
           {errorMessage}
         </div>
       )}
@@ -102,7 +102,7 @@ export default function AddAllowedUserForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[#ff4b00] px-5 ios-title text-white shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93]"
+        className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--admin-accent)] px-5 ios-title text-[var(--admin-accent-ink)] shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93] disabled:text-white"
       >
         {isSubmitting ? '추가 중…' : '사전 승인 추가'}
       </button>

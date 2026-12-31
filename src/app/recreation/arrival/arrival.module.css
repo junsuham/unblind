@@ -117,7 +117,7 @@
   min-height: 50px;
   border-radius: 15px;
   background: var(--ub-color-brand);
-  color: white;
+  color: var(--ub-color-brand-ink);
   font-size: 15px;
 }
 
@@ -217,7 +217,7 @@
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 0 3px rgba(228, 83, 48, .15);
+  box-shadow: 0 0 0 3px rgba(var(--ub-color-brand-rgb), .15);
 }
 
 .clockWrap {
@@ -234,7 +234,7 @@
   border: 9px solid var(--ub-surface-card-strong);
   border-radius: 50%;
   background: radial-gradient(circle at 50% 45%, var(--ub-surface-card-strong), var(--ub-surface-brand-soft));
-  box-shadow: inset 0 0 0 2px var(--ub-control-border), inset 0 5px 25px rgba(89, 34, 18, .08), 0 10px 26px rgba(32, 18, 13, .14);
+  box-shadow: inset 0 0 0 2px var(--ub-control-border), inset 0 5px 25px rgba(13, 21, 40, .08), 0 10px 26px rgba(13, 21, 40, .14);
   isolation: isolate;
 }
 
@@ -265,7 +265,7 @@
   max-width: 77px;
   overflow: hidden;
   padding: 4px 6px;
-  border: 1px solid rgba(228, 83, 48, .3);
+  border: 1px solid rgba(var(--ub-color-brand-rgb), .3);
   border-radius: 8px;
   background: var(--ub-surface-card-strong);
   color: var(--ub-color-brand);
@@ -417,7 +417,7 @@
 
 .checkButton {
   background: var(--ub-color-brand);
-  color: white;
+  color: var(--ub-color-brand-ink);
 }
 
 .arrivedButton {

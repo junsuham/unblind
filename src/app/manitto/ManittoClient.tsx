@@ -207,7 +207,7 @@ export default function ManittoClient({
           ))}
         </ol>
         <p className="mt-3 text-[11px] leading-[17px] text-[var(--ub-text-tertiary)]">상대에게 실명·이메일·교회 정보는 공개되지 않아요.</p>
-        <button type="button" disabled={submitting} onClick={() => runAction('join')} className="mt-4 min-h-12 w-full rounded-[16px] bg-[var(--ub-color-brand)] font-semibold text-white disabled:opacity-50">{submitting ? '참여 중…' : '이번 주 참여하기'}</button>
+        <button type="button" disabled={submitting} onClick={() => runAction('join')} className="mt-4 min-h-12 w-full rounded-[16px] bg-[var(--ub-color-brand)] font-semibold text-[var(--ub-color-brand-ink)] disabled:opacity-50">{submitting ? '참여 중…' : '이번 주 참여하기'}</button>
         {serverMessage && <p className="mt-3 text-center text-[13px] text-[var(--ub-danger-text)]" role="alert">{serverMessage}</p>}
       </section>
     )
@@ -235,7 +235,7 @@ export default function ManittoClient({
           <p className="text-[12px] font-semibold tracking-[0.08em] text-[var(--ub-color-brand)]">
             {startsOn} — {endsOn}
           </p>
-          <span className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-white shadow-sm">
+          <span className="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)] shadow-sm">
             <SystemIcon name="gift" size={27} />
           </span>
           <p className="mt-4 text-[13px] text-[var(--ub-text-secondary)]">이번 주 당신의 마니또</p>
@@ -268,7 +268,7 @@ export default function ManittoClient({
                 <span
                   className={
                     isCompleted
-                      ? 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[15px] font-bold text-white'
+                      ? 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[15px] font-bold text-[var(--ub-color-brand-ink)]'
                       : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--ub-separator)] text-[12px] text-[var(--ub-text-tertiary)]'
                   }
                 >
@@ -349,7 +349,7 @@ export default function ManittoClient({
             <button
               type="submit"
               disabled={submitting || (cardType !== 'scripture' && message.trim().length < 2)}
-              className="mt-2 min-h-11 w-full rounded-[14px] bg-[var(--ub-color-brand)] text-[14px] font-semibold text-white disabled:opacity-50"
+              className="mt-2 min-h-11 w-full rounded-[14px] bg-[var(--ub-color-brand)] text-[14px] font-semibold text-[var(--ub-color-brand-ink)] disabled:opacity-50"
             >
               {cardTitles[cardType]} 보내기
             </button>
@@ -407,7 +407,7 @@ export default function ManittoClient({
           <button
             type="submit"
             disabled={publishingTestimony || testimony.trim().length < 10}
-            className="mt-2 min-h-11 w-full rounded-[14px] bg-[var(--ub-color-brand)] text-[14px] font-semibold text-white disabled:opacity-50"
+            className="mt-2 min-h-11 w-full rounded-[14px] bg-[var(--ub-color-brand)] text-[14px] font-semibold text-[var(--ub-color-brand-ink)] disabled:opacity-50"
           >
             신앙 고민 게시판에 익명으로 나누기
           </button>

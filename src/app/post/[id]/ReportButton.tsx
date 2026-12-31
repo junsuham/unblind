@@ -130,7 +130,7 @@ export default function ReportButton({
                     <span
                       className={
                         reason === item.value
-                          ? 'flex h-6 w-6 items-center justify-center rounded-full bg-[#ff4b00] text-white'
+                          ? 'flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
                           : 'h-6 w-6 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-card-strong)]'
                       }
                     >
@@ -182,7 +182,7 @@ export default function ReportButton({
               )}
 
               {errorMessage && (
-                <div className="rounded-[18px] border border-[#FF3B30]/20 bg-[#FF3B30]/10 p-4 text-[15px] leading-[21px] text-[#7A1A16]">
+                <div className="rounded-[18px] border border-[var(--ub-danger-border)] bg-[var(--ub-danger-soft)] p-4 text-[15px] leading-[21px] text-[var(--ub-danger-text)]">
                   {errorMessage}
                 </div>
               )}

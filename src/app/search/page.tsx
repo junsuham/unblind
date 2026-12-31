@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               className="ub-search-input min-w-0 flex-1 bg-transparent py-2 text-base text-[var(--ub-text-primary)] outline-none placeholder:text-[var(--ub-text-secondary)]"
             />
           </div>
-          <button type="submit" className="ml-auto min-h-12 shrink-0 rounded-xl bg-[var(--ub-color-brand-action)] px-4 py-2 text-base font-semibold text-white">검색</button>
+          <button type="submit" className="ml-auto min-h-12 shrink-0 rounded-xl bg-[var(--ub-color-brand-action)] px-4 py-2 text-base font-semibold text-[var(--ub-color-brand-ink)]">검색</button>
         </div>
         {query && <Link href="/search" className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[var(--ub-text-on-brand-accent)]"><SystemIcon name="close" size={14} />검색어 지우기</Link>}
       </form>

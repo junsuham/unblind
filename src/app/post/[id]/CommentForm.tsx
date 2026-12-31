@@ -127,7 +127,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
             <span
               className={
                 checkedRiskReview
-                  ? 'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ff4b00] text-white'
+                  ? 'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
                   : 'mt-0.5 h-6 w-6 shrink-0 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-card-strong)]'
               }
             >
@@ -159,7 +159,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
         )}
 
         {errorMessage && (
-          <div className="mt-3 rounded-[18px] border border-[#FF3B30]/20 bg-[#FF3B30]/10 p-4 text-[15px] leading-[21px] text-[#7A1A16]">
+          <div className="mt-3 rounded-[18px] border border-[var(--ub-danger-border)] bg-[var(--ub-danger-soft)] p-4 text-[15px] leading-[21px] text-[var(--ub-danger-text)]">
             {errorMessage}
           </div>
         )}
@@ -168,7 +168,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex min-h-11 min-w-[96px] items-center justify-center rounded-full bg-[#ff4b00] px-5 text-[15px] font-bold text-white shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93]"
+            className="flex min-h-11 min-w-[96px] items-center justify-center rounded-full bg-[var(--ub-color-brand)] px-5 text-[15px] font-bold text-[var(--ub-color-brand-ink)] shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93] disabled:text-white"
           >
             {isSubmitting ? '등록 중…' : '댓글 등록'}
           </button>

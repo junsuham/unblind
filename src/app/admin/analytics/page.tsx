@@ -388,9 +388,9 @@ export default async function AdminAnalyticsPage() {
                     </span>
                   </div>
 
-                  <div className="h-3 rounded-full bg-[#ffe2d2]">
+                  <div className="h-3 rounded-full bg-[var(--admin-accent-track)]">
                     <div
-                      className="h-3 rounded-full bg-[#ff4b00]"
+                      className="h-3 rounded-full bg-[var(--admin-accent)]"
                       style={{
                         width: `${getPercent(activityTotal, maxDailyActivity)}%`,
                       }}
@@ -425,9 +425,9 @@ export default async function AdminAnalyticsPage() {
                   <span className="text-[#8E8E93]">{row.count}</span>
                 </div>
 
-                <div className="h-3 rounded-full bg-[#ffe2d2]">
+                <div className="h-3 rounded-full bg-[var(--admin-accent-track)]">
                   <div
-                    className="h-3 rounded-full bg-[#ff4b00]"
+                    className="h-3 rounded-full bg-[var(--admin-accent)]"
                     style={{
                       width: `${getPercent(row.count, maxBoardCount)}%`,
                     }}
@@ -450,14 +450,14 @@ export default async function AdminAnalyticsPage() {
           </h2>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-[#fff7f2] p-4">
+            <div className="rounded-2xl bg-[var(--admin-card-secondary)] p-4">
               <p className="text-sm text-[#8E8E93]">기도할게요</p>
               <p className="mt-2 text-2xl font-bold text-black">
                 {prayCount}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#fff7f2] p-4">
+            <div className="rounded-2xl bg-[var(--admin-card-secondary)] p-4">
               <p className="text-sm text-[#8E8E93]">공감해요</p>
               <p className="mt-2 text-2xl font-bold text-black">
                 {empathizeCount}
@@ -485,9 +485,9 @@ export default async function AdminAnalyticsPage() {
                   <span className="text-[#8E8E93]">{row.count}</span>
                 </div>
 
-                <div className="h-3 rounded-full bg-[#ffe2d2]">
+                <div className="h-3 rounded-full bg-[var(--admin-accent-track)]">
                   <div
-                    className="h-3 rounded-full bg-[#ff4b00]"
+                    className="h-3 rounded-full bg-[var(--admin-accent)]"
                     style={{
                       width: `${getPercent(row.count, maxReportReasonCount)}%`,
                     }}

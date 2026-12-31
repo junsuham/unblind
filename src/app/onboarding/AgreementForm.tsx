@@ -64,13 +64,13 @@ function AgreementIcon({ name }: { name: string }) {
         <path
           d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
         />
         <path
           d="M4.5 20c.9-3.5 3.6-5.2 7.5-5.2 1.2 0 2.3.2 3.2.5"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
@@ -91,7 +91,7 @@ function AgreementIcon({ name }: { name: string }) {
         <path
           d="M5 5.5h14v13H5z"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
@@ -112,14 +112,14 @@ function AgreementIcon({ name }: { name: string }) {
         <path
           d="M8 8h11v9H8z"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
         <path
           d="M5 15V5h11"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
@@ -165,14 +165,14 @@ function AgreementIcon({ name }: { name: string }) {
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
         <path
           d="M6 20V4"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
         <path
           d="M6 5h11l-1.8 4L17 13H6"
           fill="none"
-          stroke="#ff4b00"
+          stroke="var(--ub-color-brand)"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
@@ -185,20 +185,20 @@ function AgreementIcon({ name }: { name: string }) {
       <path
         d="M7 10V8a5 5 0 0 1 10 0v2"
         fill="none"
-        stroke="#ff4b00"
+        stroke="var(--ub-color-brand)"
         strokeWidth="1.8"
         strokeLinecap="round"
       />
       <path
         d="M6 10h12v10H6z"
         fill="none"
-        stroke="#ff4b00"
+        stroke="var(--ub-color-brand)"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
         d="M12 14v2"
-        stroke="#ff4b00"
+        stroke="var(--ub-color-brand)"
         strokeWidth="1.8"
         strokeLinecap="round"
       />
@@ -211,7 +211,7 @@ function CheckAccessory({ checked }: { checked: boolean }) {
     <span
       className={
         checked
-          ? 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ff4b00] text-white'
+          ? 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
           : 'h-6 w-6 shrink-0 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-card-strong)]'
       }
     >
@@ -360,7 +360,7 @@ export default function AgreementForm({
             type="button"
             onClick={handleAgree}
             disabled={isSubmitting || !allChecked}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[#ff4b00] px-5 text-[17px] font-semibold text-white shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93]"
+            className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-semibold text-[var(--ub-color-brand-ink)] shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93] disabled:text-white"
           >
             {isSubmitting ? '입장 준비 중…' : '약속에 동의하고 입장하기'}
           </button>

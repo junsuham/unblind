@@ -37,7 +37,7 @@ function BuilderNoticeCard({
       {linkLabel && (
         <Link
           href={linkHref}
-          className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-white"
+          className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-[var(--ub-color-brand-ink)]"
         >
           {linkLabel}
         </Link>

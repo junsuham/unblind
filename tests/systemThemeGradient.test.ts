@@ -48,58 +48,74 @@ function contrast(foreground: string, background: string) {
   return (high + 0.05) / (low + 0.05)
 }
 
-describe('system light/dark gradient theme', () => {
-  it('paints the light app surface with the soft multi-radial coral gradient', () => {
+describe('2027 midnight navy / champagne gold light & dark theme', () => {
+  it('paints the light app surface as warm editorial paper with champagne dawn light and navy orbs', () => {
     const gradient = token(lightBlock, '--ub-app-background')
-    for (const stop of ['#FFAB87', '#F2643D', '#FFE0CE', '#E85E3A', '#F99672', '#E45330', '#F4B699']) {
-      expect(gradient).toContain(stop)
-    }
-    expect(gradient.match(/radial-gradient\(/g)).toHaveLength(4)
-    expect(gradient).toContain('linear-gradient(155deg')
-    expect(gradient).not.toContain('url(')
-  })
-
-  it('paints the dark app surface with the warm obsidian and ember gradient', () => {
-    const gradient = token(darkBlock, '--ub-app-background')
-    for (const stop of ['rgba(228, 83, 48, 0.48)', 'rgba(168, 48, 22, 0.36)', 'rgba(92, 34, 24, 0.55)', 'rgba(44, 20, 18, 0.72)', '#1E0E0B', '#120908', '#1C0D0B']) {
+    for (const stop of ['rgba(239, 230, 206, 0.92)', 'rgba(16, 27, 54, 0.08)', 'rgba(158, 125, 63, 0.1)', 'rgba(255, 255, 255, 0.72)', '#FAF9F6', '#F6F5F1', '#EFECE4']) {
       expect(gradient).toContain(stop)
     }
     expect(gradient.match(/radial-gradient\(/g)).toHaveLength(4)
     expect(gradient).toContain('linear-gradient(160deg')
     expect(gradient).not.toContain('url(')
+    expect(token(lightBlock, '--ub-surface-app')).toBe('#F6F5F1')
+  })
+
+  it('paints the dark app surface as midnight navy with faint champagne dawn glows', () => {
+    const gradient = token(darkBlock, '--ub-app-background')
+    for (const stop of ['rgba(238, 224, 188, 0.14)', 'rgba(158, 125, 63, 0.16)', 'rgba(28, 44, 82, 0.55)', 'rgba(12, 22, 46, 0.72)', '#0A1226', '#050914', '#081022']) {
+      expect(gradient).toContain(stop)
+    }
+    expect(gradient.match(/radial-gradient\(/g)).toHaveLength(4)
+    expect(gradient).toContain('linear-gradient(160deg')
+    expect(gradient).not.toContain('url(')
+    expect(token(darkBlock, '--ub-surface-app')).toBe('#050914')
   })
 
   it('follows the device color scheme for the app frame, login hero and browser chrome', () => {
     expect(rootLayout).toContain('colorScheme: "light dark"')
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: light)", color: "#f3815b" }',
+      '{ media: "(prefers-color-scheme: light)", color: "#F6F5F1" }',
     )
     expect(rootLayout).toContain(
-      '{ media: "(prefers-color-scheme: dark)", color: "#34140e" }',
+      '{ media: "(prefers-color-scheme: dark)", color: "#081022" }',
     )
     expect(globalStyles).toContain('color-scheme: light dark;')
     expect(globalStyles).toMatch(/\.ub-app-frame\s*\{[^}]*background: var\(--ub-app-background\);/)
     expect(globalStyles).toMatch(/\.ub-app-surface\s*\{[^}]*background: var\(--ub-app-background\);/)
     expect(globalStyles).toMatch(
-      /\.ub-login-hero\s*\{[^}]*background-color: var\(--ub-login-background\);[^}]*background-image: var\(--ub-app-background\);/,
+      /\.ub-login-hero\s*\{[^}]*background-color: var\(--ub-login-background\);[^}]*background-image: var\(--ub-login-background-image\);/,
     )
-    expect(globalStyles).toContain('background: var(--ub-app-background) no-repeat !important;')
+    expect(globalStyles).toContain('background: var(--ub-login-background-image) no-repeat !important;')
     expect(globalStyles).toContain('background-color: var(--ub-login-background) !important;')
-    expect(token(lightBlock, '--ub-login-background')).toBe('#e45330')
-    expect(token(darkBlock, '--ub-login-background')).toBe('#120908')
+    expect(token(lightBlock, '--ub-login-background')).toBe('#F3EFE4')
+    expect(token(darkBlock, '--ub-login-background')).toBe('#060B18')
+    const lightLogin = token(lightBlock, '--ub-login-background-image')
+    expect(lightLogin).toContain('#EFE6CE')
+    expect(lightLogin).toContain('rgba(16, 27, 54, 0.14)')
+    const darkLogin = token(darkBlock, '--ub-login-background-image')
+    expect(darkLogin).toContain('rgba(238, 224, 188, 0.18)')
+    expect(darkLogin).toContain('#081022')
   })
 
-  it('uses solid deep inks on the light gradient so text keeps WCAG AA contrast', () => {
-    const worstLightStop = '#e45330'
+  it('uses deep midnight-navy inks on the light canvas so text keeps WCAG AA contrast', () => {
+    // Worst-case canvas stop: the champagne dawn light behind the top-left of the login hero.
+    const worstLightStop = '#EFE6CE'
     for (const name of ['--ub-text-on-brand-primary', '--ub-text-on-brand-secondary', '--ub-text-on-brand-tertiary', '--ub-text-on-brand-accent']) {
       const value = token(lightBlock, name)
       expect(value).toMatch(/^#[0-9a-f]{6}$/i)
       expect(contrast(value, worstLightStop)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(value, '#F6F5F1')).toBeGreaterThanOrEqual(4.5)
     }
+    expect(token(lightBlock, '--ub-text-on-brand-primary')).toBe('#0D1528')
+    expect(token(lightBlock, '--ub-text-on-brand-secondary')).toBe('#4E586B')
+    expect(token(lightBlock, '--ub-color-brand')).toBe('#101B36')
+    expect(token(lightBlock, '--ub-color-brand-ink')).toBe('#F6F5F1')
+    expect(contrast(token(lightBlock, '--ub-color-brand-ink'), token(lightBlock, '--ub-color-brand'))).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('keeps dark-scheme text readable over the brightest ember glow', () => {
-    const brightestGlow = '#7c2f1c'
+  it('keeps dark-scheme text readable over the brightest champagne glow', () => {
+    // Composite of rgba(238,224,188,0.14) over the #0A1226 base: the brightest spot of the dark canvas.
+    const brightestGlow = '#272a30'
     expect(contrast(token(darkBlock, '--ub-text-on-brand-primary'), brightestGlow)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(token(darkBlock, '--ub-text-on-brand-accent'), brightestGlow)).toBeGreaterThanOrEqual(4.5)
 
@@ -114,6 +130,26 @@ describe('system light/dark gradient theme', () => {
       ? [luminance(blended), luminance(glow)]
       : [luminance(glow), luminance(blended)]
     expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(4.5)
+
+    expect(token(darkBlock, '--ub-color-brand')).toBe('#EEE0BC')
+    expect(token(darkBlock, '--ub-color-brand-ink')).toBe('#0A1224')
+    expect(contrast(token(darkBlock, '--ub-color-brand-ink'), token(darkBlock, '--ub-color-brand'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-primary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-secondary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token(darkBlock, '--ub-text-tertiary'), '#0F1A32')).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('keeps light card text readable on the white glass and dark card text on navy glass', () => {
+    const lightCard = '#FFFFFF'
+    for (const name of ['--ub-text-primary', '--ub-text-secondary', '--ub-text-tertiary']) {
+      expect(contrast(token(lightBlock, name), lightCard)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(token(lightBlock, '--ub-text-primary')).toBe('#0D1528')
+    expect(token(lightBlock, '--ub-color-brand-label')).toMatch(/^#[0-9a-f]{6}$/i)
+    expect(contrast(token(lightBlock, '--ub-color-brand-label'), '#F6F5F1')).toBeGreaterThanOrEqual(4.5)
+    expect(token(darkBlock, '--ub-text-primary')).toBe('#F5F5F7')
+    expect(token(darkBlock, '--ub-text-secondary')).toBe('#9CA6BA')
+    expect(token(darkBlock, '--ub-color-brand-label')).toBe('#E7D3A4')
   })
 
   it('keeps the login hero on theme tokens instead of hard-coded light-only colors', () => {
@@ -122,5 +158,6 @@ describe('system light/dark gradient theme', () => {
     expect(loginPage).not.toContain("color: '#080100'")
     expect(loginPage).toContain('text-[var(--ub-text-on-brand-secondary)]')
     expect(loginPage).toContain('text-[var(--ub-text-on-brand-primary)]')
+    expect(loginPage).not.toContain('text-white')
   })
 })

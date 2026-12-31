@@ -22,14 +22,14 @@
 .category strong,.categoryActive strong{font-size:15px;letter-spacing:-.03em}
 .category small,.categoryActive small{color:var(--ub-text-secondary);font-size:11px;line-height:1.35;word-break:keep-all}
 .createFooter{text-align:center;padding:5px 2px 12px}
-.primaryButton{display:grid;place-items:center;width:100%;min-height:49px;padding:10px 13px;border:0;border-radius:15px;background:var(--ub-color-brand);color:#fff;font-size:14px;font-weight:800;letter-spacing:-.02em}
+.primaryButton{display:grid;place-items:center;width:100%;min-height:49px;padding:10px 13px;border:0;border-radius:15px;background:var(--ub-color-brand);color: var(--ub-color-brand-ink);font-size:14px;font-weight:800;letter-spacing:-.02em}
 .primaryButton:disabled{opacity:.5}
 .createFooter p:not(.error){margin:12px 0;color:var(--ub-text-tertiary);font-size:11px}
 .error,.success{margin:10px 0;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.5;word-break:keep-all}
 .error{background:rgba(220,55,50,.1);color:var(--ub-danger-text)}
 .success{background:var(--ub-surface-brand-soft);color:var(--ub-color-brand)}
 .roomPage{min-height:100dvh;background:var(--ub-surface-base);color:var(--ub-text-primary)}
-.roomHeader{background:var(--ub-color-brand);padding-top:env(safe-area-inset-top);color:#fff}
+.roomHeader{background:var(--ub-color-brand);padding-top:env(safe-area-inset-top);color:var(--ub-color-brand-ink)}
 .roomHeaderInner{height:63px;width:min(100%,430px);padding:0 18px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .roomBrand{color:#fff;text-decoration:none;font-size:15px;font-weight:900;letter-spacing:-.04em}
 .roomBrand span{font-size:11px;font-weight:700;letter-spacing:0;opacity:.8;margin-left:5px}

@@ -18,7 +18,7 @@ function StepProgress({ current }: { current: number }) {
           const number = index + 1
           const highlighted = current >= number
           return <li key={label} className="min-w-0 text-center">
-            <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold ${highlighted ? 'bg-[var(--ub-color-brand)] text-white' : 'bg-[var(--ub-surface-pressed)] text-[var(--ub-text-tertiary)]'}`}>{current > number ? '✓' : number}</span>
+            <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold ${highlighted ? 'bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]' : 'bg-[var(--ub-surface-pressed)] text-[var(--ub-text-tertiary)]'}`}>{current > number ? '✓' : number}</span>
             <span className={`mt-1.5 block truncate text-[11px] leading-[15px] ${current === number ? 'font-semibold text-[var(--ub-text-primary)]' : 'text-[var(--ub-text-tertiary)]'}`}>{label}</span>
           </li>
         })}
@@ -91,7 +91,7 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
         <p className="mt-1 text-[19px] font-semibold">2026년도 기준 {referenceAge}세</p>
       </div>
       <p className="mt-3 ios-secondary">직접 입력한 생년월일은 받지 않습니다. 확인 결과는 가입 심사에만 사용되며 다른 사용자에게 공개되지 않습니다.</p>
-      <button type="button" onClick={() => go(2)} className="mt-6 min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-4 ios-title text-white">다음</button>
+      <button type="button" onClick={() => go(2)} className="mt-6 min-h-[52px] w-full rounded-[16px] bg-[var(--ub-color-brand)] px-4 ios-title text-[var(--ub-color-brand-ink)]">다음</button>
     </section>}
 
     {step === 2 && <section className={cardClass}>
@@ -109,7 +109,7 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
       </label>
       <div className="mt-6 flex gap-2">
         <button type="button" onClick={() => go(1)} className="min-h-[52px] flex-1 rounded-[16px] bg-[var(--ub-surface-pressed)] ios-title text-[var(--ub-text-secondary)]">이전</button>
-        <button type="button" disabled={!consented} onClick={() => go(3)} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-white disabled:opacity-40">동의하고 다음</button>
+        <button type="button" disabled={!consented} onClick={() => go(3)} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-[var(--ub-color-brand-ink)] disabled:opacity-40">동의하고 다음</button>
       </div>
     </section>}
 
@@ -139,7 +139,7 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
         {(Object.entries(occupationLabels) as [Occupation, string][]).map(([value, label]) => <label key={value} className={`flex min-h-[50px] cursor-pointer items-center justify-center rounded-[15px] border ios-title ${occupation === value ? 'border-[var(--ub-color-brand)] bg-[var(--ub-surface-brand-soft)] text-[var(--ub-color-brand)]' : 'border-[var(--ub-control-border)] bg-[var(--ub-surface-input)] text-[var(--ub-text-secondary)]'}`}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} className="sr-only" />{label}</label>)}
       </div></fieldset>
       {error && <div role="alert" className="mt-4 rounded-[18px] border border-[var(--ub-danger-border)] bg-[var(--ub-danger-soft)] p-4 ios-secondary text-[var(--ub-danger-text)]">{error}</div>}
-      <div className="mt-6 flex gap-2"><button type="button" onClick={() => go(2)} className="min-h-[52px] flex-1 rounded-[16px] bg-[var(--ub-surface-pressed)] ios-title text-[var(--ub-text-secondary)]">이전</button><button type="button" onClick={confirmChurch} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-white">선택 완료</button></div>
+      <div className="mt-6 flex gap-2"><button type="button" onClick={() => go(2)} className="min-h-[52px] flex-1 rounded-[16px] bg-[var(--ub-surface-pressed)] ios-title text-[var(--ub-text-secondary)]">이전</button><button type="button" onClick={confirmChurch} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-[var(--ub-color-brand-ink)]">선택 완료</button></div>
     </section>}
 
     {step === 4 && selectedChurch && <section className={cardClass}>
@@ -153,7 +153,7 @@ export default function ProfileSetupForm({ referenceAge, next }: Props) {
       </div>
       <p className="mt-4 ios-secondary">가입 요청 후 운영자가 교회 정보와 가입 조건을 확인합니다. 승인되면 별도의 재가입 없이 바로 이용할 수 있어요.</p>
       {error && <div role="alert" className="mt-4 rounded-[18px] border border-[var(--ub-danger-border)] bg-[var(--ub-danger-soft)] p-4 ios-secondary text-[var(--ub-danger-text)]">{error}</div>}
-      <div className="mt-6 flex gap-2"><button type="button" onClick={() => go(3)} className="min-h-[52px] flex-1 rounded-[16px] bg-[var(--ub-surface-pressed)] ios-title text-[var(--ub-text-secondary)]">수정</button><button type="button" disabled={isSubmitting} onClick={submitProfile} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-white disabled:opacity-50">{isSubmitting ? '요청 중…' : '가입 승인 요청'}</button></div>
+      <div className="mt-6 flex gap-2"><button type="button" onClick={() => go(3)} className="min-h-[52px] flex-1 rounded-[16px] bg-[var(--ub-surface-pressed)] ios-title text-[var(--ub-text-secondary)]">수정</button><button type="button" disabled={isSubmitting} onClick={submitProfile} className="min-h-[52px] flex-[2] rounded-[16px] bg-[var(--ub-color-brand)] ios-title text-[var(--ub-color-brand-ink)] disabled:opacity-50">{isSubmitting ? '요청 중…' : '가입 승인 요청'}</button></div>
     </section>}
   </div>
 }

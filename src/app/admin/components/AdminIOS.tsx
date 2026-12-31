@@ -158,7 +158,7 @@ export function AdminListRow({
     <div className="border-b border-[var(--admin-separator)] px-4 py-4 last:border-b-0">
       <div className="flex min-h-[52px] items-center gap-3">
         {leading && (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--admin-accent)] text-[24px] text-white">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--admin-accent)] text-[24px] text-[var(--admin-accent-ink)]">
             {leading}
           </div>
         )}

@@ -74,7 +74,7 @@ export default function PrayerJourney({
             <li key={item} className="min-w-0 text-center">
               <span className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-bold ${
                 completed
-                  ? 'border-[var(--ub-color-brand)] bg-[var(--ub-color-brand)] text-white'
+                  ? 'border-[var(--ub-color-brand)] bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
                   : 'border-[var(--ub-separator)] bg-[var(--ub-surface-card-strong)] text-[var(--ub-text-tertiary)]'
               }`}>
                 {completed ? <SystemIcon name="check" size={14} /> : index + 1}
@@ -101,7 +101,7 @@ export default function PrayerJourney({
           type="button"
           onClick={advance}
           disabled={saving}
-          className="mt-4 flex min-h-11 w-full items-center justify-center rounded-[13px] bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-white disabled:opacity-55"
+          className="mt-4 flex min-h-11 w-full items-center justify-center rounded-[13px] bg-[var(--ub-color-brand)] px-4 text-[13px] font-bold text-[var(--ub-color-brand-ink)] disabled:opacity-55"
         >
           {saving ? '변경 중…' : `${nextStageCopy[stage]} 변경`}
         </button>
