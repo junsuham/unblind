@@ -118,10 +118,16 @@ describe('오찬추 휠 아이콘 — 클래식 클릭 휠 미니멀 리디자�
     expect(icon).toContain('stopColor="#DCE8FF" stopOpacity="0.32"')
     expect(icon).toContain('stopColor="#DCE8FF" stopOpacity="0.20"')
     expect(icon).toContain('fill={`url(#${ringId})`}')
-    // Centre opening is unfilled — the background gradient passes straight through.
-    expect(icon).toContain('<circle cx="32" cy="32" r="10.6" fill="none" />')
-    expect(icon).toContain('fill="#FFFFFF" fillOpacity="0.84"')
-    expect(icon.match(/<polygon/g)).toHaveLength(4)
+    // Centre opening is cut out with a mask — the navy gradient passes straight through the donut hole.
+    expect(icon).toContain('<mask id={donutMaskId}')
+    expect(icon).toContain('<circle cx="32" cy="32" r="10.6" fill="#000000" />')
+    expect(icon).toContain('mask={`url(#${donutMaskId})`}')
+    expect(icon).not.toContain('fill="none" />')
+    // ◀◀ / ▶▶ are a single path with one fill-opacity so the triangles never overlap-brighten.
+    expect(icon).toContain('fill="#FFFFFF"')
+    expect(icon).toContain('fillOpacity="0.84"')
+    expect(icon.match(/<polygon/g)).toBeNull()
+    expect(icon.match(/<path/g)).toHaveLength(1)
     expect(icon).not.toContain('#EEE0BC')
     expect(icon).not.toContain('9E7D3F')
     expect(icon).not.toContain('filter')
