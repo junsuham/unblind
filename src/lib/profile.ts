@@ -1,6 +1,22 @@
-export const PROFILE_REFERENCE_YEAR = 2026
 export const MIN_PROFILE_AGE = 20
 export const MAX_PROFILE_AGE = 59
+
+const PROFILE_REFERENCE_TIME_ZONE = 'Asia/Seoul'
+
+/**
+ * 가입 기준 연도는 한국 시간(Asia/Seoul)의 현재 연도다. 서버가 UTC로 돌아도
+ * 2026-12-31T15:00:00Z(2027-01-01 00:00:00 KST)에 바로 다음 해로 넘어간다.
+ */
+export function getProfileReferenceYear(now: Date = new Date()): number {
+  const dateKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PROFILE_REFERENCE_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+
+  return Number(dateKey.slice(0, 4))
+}
 
 export const occupationLabels = {
   student: '학생',
@@ -100,7 +116,10 @@ export function generateBiblicalNickname(userId: string) {
   return `${name}${String.fromCharCode(65 + (Math.floor(seed / biblicalNames.length) % 26))}`
 }
 
-export function getReferenceAge(birthDate: string) {
+export function getReferenceAge(
+  birthDate: string,
+  referenceYear: number = getProfileReferenceYear()
+) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
 
   if (!match) return null
@@ -118,7 +137,7 @@ export function getReferenceAge(birthDate: string) {
     return null
   }
 
-  return PROFILE_REFERENCE_YEAR - year
+  return referenceYear - year
 }
 
 export function isEligibleReferenceAge(age: number | null): age is number {

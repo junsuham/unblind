@@ -2,8 +2,11 @@ import 'server-only'
 
 import type { User } from '@supabase/supabase-js'
 import {
+  getProfileReferenceYear,
   getReferenceAge,
   isEligibleReferenceAge,
+  MAX_PROFILE_AGE,
+  MIN_PROFILE_AGE,
 } from '@/lib/profile'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
@@ -28,12 +31,20 @@ export class SocialAgeError extends Error {
   }
 }
 
-function normalizeDate(year: number, month = 1, day = 1) {
+function normalizeDate(
+  year: number,
+  month = 1,
+  day = 1,
+  referenceYear: number = getProfileReferenceYear()
+) {
   const value = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  return getReferenceAge(value) === null ? null : value
+  return getReferenceAge(value, referenceYear) === null ? null : value
 }
 
-async function getGoogleAge(providerToken: string): Promise<VerifiedAge> {
+async function getGoogleAge(
+  providerToken: string,
+  referenceYear: number = getProfileReferenceYear()
+): Promise<VerifiedAge> {
   const response = await fetch(
     'https://people.googleapis.com/v1/people/me?personFields=birthdays',
     { headers: { Authorization: `Bearer ${providerToken}` }, cache: 'no-store' }
@@ -57,9 +68,10 @@ async function getGoogleAge(providerToken: string): Promise<VerifiedAge> {
   const birthDate = normalizeDate(
     Number(date?.year),
     Number(date?.month) || 1,
-    Number(date?.day) || 1
+    Number(date?.day) || 1,
+    referenceYear
   )
-  const referenceAge = birthDate ? getReferenceAge(birthDate) : null
+  const referenceAge = birthDate ? getReferenceAge(birthDate, referenceYear) : null
 
   if (!birthDate || referenceAge === null) {
     throw new SocialAgeError(
@@ -100,12 +112,13 @@ export async function verifyAndStoreSocialAge(
     )
   }
 
-  const verified = await getGoogleAge(providerToken)
+  const referenceYear = getProfileReferenceYear()
+  const verified = await getGoogleAge(providerToken, referenceYear)
 
   if (!isEligibleReferenceAge(verified.referenceAge)) {
     throw new SocialAgeError(
       'AGE_RESTRICTED',
-      '2026년도 기준 20세 이상 59세 이하만 가입할 수 있습니다.'
+      `${referenceYear}년도 기준 ${MIN_PROFILE_AGE}세 이상 ${MAX_PROFILE_AGE}세 이하만 가입할 수 있습니다.`
     )
   }
 

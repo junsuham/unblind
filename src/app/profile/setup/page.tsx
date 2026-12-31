@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabaseServer'
 import { getMissionRoomGatePath, getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import { getVerifiedSocialAge } from '@/lib/socialAge'
+import { getProfileReferenceYear } from '@/lib/profile'
 import ProfileSetupForm from './ProfileSetupForm'
 import {
   AppShell,
@@ -58,6 +59,7 @@ export default async function ProfileSetupPage({ searchParams }: PageProps<'/pro
 
       <ProfileSetupForm
         referenceAge={verifiedAge.referenceAge}
+        referenceYear={getProfileReferenceYear()}
         next={next}
       />
     </AppShell>
