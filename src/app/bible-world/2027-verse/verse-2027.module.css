@@ -413,7 +413,27 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 2px max(14px, env(safe-area-inset-right)) max(12px, calc(env(safe-area-inset-bottom) + 6px)) max(14px, env(safe-area-inset-left));
+  /* 위아래 여백을 같게 두어 헤더 아래 남은 영역의 세로 정중앙에 묶음을 둔다. */
+  padding: 2px max(14px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.result::-webkit-scrollbar { display: none; }
+
+/* 결과 화면의 말씀카드 + 저장/공유/한 번 더 뽑기 묶음.
+ * margin-block: auto 로 남은 영역의 세로 정중앙에 놓고, 내용이 더 길면 위에서부터 자연스럽게 스크롤된다. */
+.resultBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  flex: none;
+  margin-block: auto;
 }
 
 .shuffle {
@@ -516,10 +536,16 @@
 /* ---------- Result ---------- */
 
 .resultEyebrow {
+  /* 정중앙 기준은 카드+버튼 묶음이므로, 작은 테마 라벨은 카드 위 여백에 띄워 흐름 높이에 넣지 않는다. */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--v-gold);
   font-size: 0.76rem;
   font-weight: 700;
@@ -786,6 +812,12 @@
 @media (max-height: 700px) {
   .pick { justify-content: flex-start; gap: 12px; padding-top: 8px; overflow-y: auto; }
   .stage { width: min(100%, 300px); }
+}
+
+/* 아주 짧은 화면에서는 카드 위 여백이 사라질 수 있으니 테마 라벨을 다시 흐름 안에 둔다. */
+@media (max-height: 630px) {
+  .resultEyebrow { position: static; margin: 0; }
+  .resultBody { margin-block: auto 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

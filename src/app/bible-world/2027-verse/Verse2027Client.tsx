@@ -321,7 +321,7 @@ export function Verse2027Client() {
               <p className={styles.shuffleCopy}>말씀을 뽑는 중…</p>
             </section>
           ) : state && verse ? (
-            <>
+            <div className={styles.resultBody} data-verse-result-body>
               <p className={styles.resultEyebrow} data-verse-theme>
                 <span>{state.theme}</span>
                 <i aria-hidden="true">·</i>
@@ -355,7 +355,7 @@ export function Verse2027Client() {
                   </p>
                 )}
               </section>
-            </>
+            </div>
           ) : null}
         </main>
       )}
