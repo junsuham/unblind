@@ -2,11 +2,7 @@ import type { Metadata } from 'next'
 import { requireAllowedUser } from '@/lib/betaAuth'
 import { getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import AgreementForm from './AgreementForm'
-import {
-  AppShell,
-  GlassCard,
-  PageHeader,
-} from '@/app/components/ui/AppShell'
+import { AppShell } from '@/app/components/ui/AppShell'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -22,29 +18,23 @@ export default async function OnboardingPage({ searchParams }: PageProps<'/onboa
 
   return (
     <AppShell>
-      <PageHeader
-        eyebrow="언블라인드 Beta"
-        title={alreadyAgreed ? '커뮤니티 약속' : '들어가기 전 약속해주세요'}
-        description={
-          alreadyAgreed
-            ? undefined
-            : '이 공간은 익명 폭로 게시판이 아니라, 서로를 살리고 기도하기 위한 나눔 공간입니다.'
-        }
-      />
-
-      <GlassCard className="mb-6">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--ub-text-tertiary)]">
-          현재 로그인
+      <header className="mb-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ub-text-on-brand-accent)]">
+          {alreadyAgreed ? '언블라인드 Beta' : '언블라인드 Beta · 마지막 약속'}
         </p>
+        <h1 className="ub-wrap-heading mt-1 text-[22px] font-bold leading-[1.2] tracking-[-0.035em] text-[var(--ub-text-on-brand-primary)]">
+          {alreadyAgreed ? '커뮤니티 약속' : '들어가기 전 약속해주세요'}
+        </h1>
+        {!alreadyAgreed && (
+          <p className="mt-1.5 text-[13px] leading-[19px] tracking-[-0.01em] text-[var(--ub-text-on-brand-secondary)]">
+            익명 폭로 게시판이 아니라, 서로를 살리고 기도하기 위한 나눔 공간이에요.
+          </p>
+        )}
+      </header>
 
-        <p className="mt-2 break-all text-[17px] leading-[24px] text-[var(--ub-text-primary)]">
-          {user.email}
-        </p>
-
-        <p className="mt-2 text-[15px] leading-[21px] text-[var(--ub-text-secondary)]">
-          사용자 화면에서는 이 이메일이 다른 사람에게 공개되지 않습니다.
-        </p>
-      </GlassCard>
+      <p className="mb-2 break-all text-right text-[11px] leading-[15px] text-[var(--ub-text-on-brand-tertiary)]">
+        현재 로그인 · <span className="text-[var(--ub-text-on-brand-secondary)]">{user.email}</span>
+      </p>
 
       <AgreementForm alreadyAgreed={alreadyAgreed} next={next} />
     </AppShell>

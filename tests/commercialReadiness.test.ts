@@ -48,7 +48,8 @@ describe('commercial readiness regression guard', () => {
   })
 
   it('separates church affiliation consent and stores an optional department', () => {
-    expect(profileForm).toContain("['연령 확인', '정보 수집 동의', '교회 선택', '가입 요청']")
+    expect(profileForm).toContain('const steps = [...PROFILE_SETUP_STEPS] as const')
+    expect(profileForm).toContain('/api/profile/church-request') // direct-entry request shares the consent step
     expect(profileForm).toContain('churchInfoConsentAccepted: true')
     expect(profileForm).toContain('churchDepartment: churchDepartment.trim()')
     expect(profileForm).toContain('종교·교회 정보 수집 및 이용에 동의합니다.')

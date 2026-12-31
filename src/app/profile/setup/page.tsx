@@ -5,10 +5,7 @@ import { getMissionRoomGatePath, getMissionRoomReturn } from '@/lib/missionRoomR
 import { getVerifiedSocialAge } from '@/lib/socialAge'
 import { getProfileReferenceYear } from '@/lib/profile'
 import ProfileSetupForm from './ProfileSetupForm'
-import {
-  AppShell,
-  PageHeader,
-} from '@/app/components/ui/AppShell'
+import { AppShell } from '@/app/components/ui/AppShell'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -51,12 +48,6 @@ export default async function ProfileSetupPage({ searchParams }: PageProps<'/pro
 
   return (
     <AppShell>
-      <PageHeader
-        eyebrow="첫 시작"
-        title="가입 정보를 단계별로 확인해주세요"
-        description="연령 확인과 별도 동의 후 출석 교회를 선택하면 운영자가 가입 요청을 확인합니다."
-      />
-
       <ProfileSetupForm
         referenceAge={verifiedAge.referenceAge}
         referenceYear={getProfileReferenceYear()}
