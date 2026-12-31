@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PrayerRoomChat, usePrayerRoomLive } from '@/app/components/PrayerRoomLive'
 import { BIBLE_WORLD_ENTRY_MIN_MS, BIBLE_WORLD_LOAD_LIMIT_MS, BIBLE_WORLD_NAME, bibleWorldCharacterHref, type BibleWorldCharacter } from '@/lib/bibleWorld'
+import { whenLaunchSplashDone } from '@/lib/launchSplash'
 import { atTempleCourt, createWorldPlayer, isWorldWalkable, planWorldWalk, stepWorldPlayer, stepWorldWalk, WORLD_BOUNDS, WORLD_COURT_APPROACH, WORLD_SOUTH_GATE, type WorldArrival, type WorldPoint } from '@/lib/unblindWorld'
 import { TOMB_VIEW, closestJerusalemSite, type JerusalemSite } from '@/lib/jerusalem'
 import { IDLE_WORLD_JOYSTICK } from '@/lib/worldJoystick'
@@ -158,11 +159,19 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
 
   useEffect(() => {
     if (!showEntry) return
-    const timer = window.setTimeout(() => {
-      entryLock.current = false
-      setEntryMinimum(false)
-    }, BIBLE_WORLD_ENTRY_MIN_MS)
-    return () => window.clearTimeout(timer)
+    // The first visit shows the launch splash on top of this screen, so the minimum
+    // display window of the entry card starts once the splash has left the screen.
+    let timer: number | undefined
+    const cancelWait = whenLaunchSplashDone(() => {
+      timer = window.setTimeout(() => {
+        entryLock.current = false
+        setEntryMinimum(false)
+      }, BIBLE_WORLD_ENTRY_MIN_MS)
+    })
+    return () => {
+      cancelWait()
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
   }, [showEntry])
 
   useEffect(() => {

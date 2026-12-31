@@ -2,10 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-
-const SPLASH_SESSION_KEY = 'unblind-launch-splash-seen'
-const SPLASH_HOLD_MS = 720
-const SPLASH_EXIT_MS = 520
+import { LAUNCH_SPLASH_EXIT_MS, LAUNCH_SPLASH_HOLD_MS, LAUNCH_SPLASH_SESSION_KEY, markLaunchSplashDone } from '@/lib/launchSplash'
 
 export function AppLaunchSplash() {
   const [visible, setVisible] = useState(true)
@@ -14,28 +11,34 @@ export function AppLaunchSplash() {
   useEffect(() => {
     let splashSeen = false
     try {
-      splashSeen = window.sessionStorage.getItem(SPLASH_SESSION_KEY) === '1'
+      splashSeen = window.sessionStorage.getItem(LAUNCH_SPLASH_SESSION_KEY) === '1'
     } catch {
       // Safari privacy settings can block storage. The splash must still finish.
     }
 
     if (splashSeen) {
-      const hideTimer = window.setTimeout(() => setVisible(false), 0)
+      const hideTimer = window.setTimeout(() => {
+        setVisible(false)
+        markLaunchSplashDone()
+      }, 0)
       return () => window.clearTimeout(hideTimer)
     }
 
     try {
-      window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1')
+      window.sessionStorage.setItem(LAUNCH_SPLASH_SESSION_KEY, '1')
     } catch {
       // Continue with the timed splash when storage is unavailable.
     }
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-    const holdMs = reduceMotion ? 100 : SPLASH_HOLD_MS
-    const exitMs = reduceMotion ? 100 : SPLASH_EXIT_MS
+    const holdMs = reduceMotion ? 100 : LAUNCH_SPLASH_HOLD_MS
+    const exitMs = reduceMotion ? 100 : LAUNCH_SPLASH_EXIT_MS
 
     const fadeTimer = window.setTimeout(() => setLeaving(true), holdMs)
     const removeTimer = window.setTimeout(() => {
       setVisible(false)
+      // Let screens with their own opening (BibleWorldEntry) start their timer only now,
+      // so the first visit shows the opening card in full after the splash is gone.
+      markLaunchSplashDone()
     }, holdMs + exitMs)
 
     return () => {
