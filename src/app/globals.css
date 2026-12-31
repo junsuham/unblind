@@ -1045,6 +1045,16 @@ body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   box-shadow: var(--ub-glass-spec), var(--ub-glass-shadow);
 }
 
+/* Signup v2 (PR #45) — champagne-gold liquid glass accent card. Stacks the brand-soft
+   tint over the liquid fill so light (navy tint) and dark (champagne tint) both read
+   from the same tokens; pair it with `.ub-liquid-card` for the rim + shadow. */
+.ub-glass-gold {
+  border-color: var(--ub-glass-tile-selected-border);
+  background:
+    linear-gradient(138deg, var(--ub-surface-brand-soft), transparent 58%),
+    var(--ub-liquid-fill-strong);
+}
+
 .ub-liquid-inset {
   border: 1px solid var(--ub-glass-border);
   border-radius: var(--ub-radius-md);

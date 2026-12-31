@@ -4,230 +4,89 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { AGREEMENT_VERSION } from '@/lib/agreement'
+import {
+  AGREEMENT_CHECK_COUNT,
+  AGREEMENT_CHECKS,
+  isEveryAgreementChecked,
+  toggleAgreementCheck,
+  toggleEveryAgreement,
+  type AgreementCheckId,
+  type AgreementCheckState,
+} from '@/lib/agreementChecks'
 import type { MissionRoomReturn } from '@/lib/missionRoomReturn'
 import { NoticeCard } from '@/app/components/ui/AppShell'
+import { CheckCircle } from '@/app/components/ui/CheckCircle'
 
 type AgreementFormProps = {
   alreadyAgreed?: boolean
   next?: MissionRoomReturn
 }
 
-const checks = [
-  {
-    id: 'privacy',
-    title: '개인 특정 금지',
-    description:
-      '이름, 사역팀, 직책, 연락처, 구체적인 날짜와 장소처럼 누군가를 특정할 수 있는 정보를 적지 않겠습니다.',
-    icon: 'person.crop.circle.badge.xmark',
-  },
-  {
-    id: 'noAttack',
-    title: '정죄와 공격 금지',
-    description:
-      '누군가를 정죄하거나 조롱하거나 공격하지 않고, 고민과 감정을 중심으로 나누겠습니다.',
-    icon: 'heart.text.square',
-  },
-  {
-    id: 'noCapture',
-    title: '캡처와 외부 공유 금지',
-    description:
-      '이 공간의 글과 댓글을 캡처하거나 외부로 공유하지 않겠습니다.',
-    icon: 'rectangle.on.rectangle.slash',
-  },
-  {
-    id: 'noMisuse',
-    title: '악용 금지',
-    description:
-      '이단/사이비 포교, 금전 요구, 성적 접근, 혐오 표현을 하지 않겠습니다.',
-    icon: 'exclamationmark.shield',
-  },
-  {
-    id: 'report',
-    title: '위험한 내용 신고',
-    description:
-      '위험한 글이나 누군가를 해칠 수 있는 내용을 보면 신고하고 운영자의 조치에 협조하겠습니다.',
-    icon: 'flag',
-  },
-  {
-    id: 'anonymousLimit',
-    title: '익명성 범위 이해',
-    description:
-      '다른 사용자에게는 익명이지만, 신고 처리와 안전한 운영을 위해 운영자가 최소한의 기록을 확인할 수 있음을 이해합니다.',
-    icon: 'lock.shield',
-  },
-]
-
 function AgreementIcon({ name }: { name: string }) {
+  const shared = {
+    width: 16,
+    height: 16,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  }
+
   if (name === 'person.crop.circle.badge.xmark') {
     return (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path
-          d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-        />
-        <path
-          d="M4.5 20c.9-3.5 3.6-5.2 7.5-5.2 1.2 0 2.3.2 3.2.5"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="m17 17 4 4m0-4-4 4"
-          fill="none"
-          stroke="#FF3B30"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+      <svg {...shared}>
+        <circle cx="11" cy="8" r="3.5" />
+        <path d="M4.5 19.5c.9-3.3 3.4-5 6.5-5 1 0 1.9.2 2.7.5" />
+        <path d="m16.5 16.5 4 4m0-4-4 4" />
       </svg>
     )
   }
 
   if (name === 'heart.text.square') {
     return (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path
-          d="M5 5.5h14v13H5z"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M8.4 11.2c0-1 .7-1.7 1.6-1.7.7 0 1.2.4 1.6 1 .4-.6.9-1 1.6-1 .9 0 1.6.7 1.6 1.7 0 1.7-2.4 3.3-3.2 3.8-.8-.5-3.2-2.1-3.2-3.8Z"
-          fill="none"
-          stroke="#FF2D55"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
+      <svg {...shared}>
+        <path d="M12 20s-7.2-4.4-7.2-9.4A4 4 0 0 1 12 8.2a4 4 0 0 1 7.2 2.4C19.2 15.6 12 20 12 20Z" />
       </svg>
     )
   }
 
   if (name === 'rectangle.on.rectangle.slash') {
     return (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path
-          d="M8 8h11v9H8z"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M5 15V5h11"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="m4 4 16 16"
-          fill="none"
-          stroke="#FF3B30"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+      <svg {...shared}>
+        <rect x="6" y="7" width="13" height="11" rx="2.4" />
+        <path d="M4 16V5.5h11" />
+        <path d="m4.5 4.5 15 15" />
       </svg>
     )
   }
 
   if (name === 'exclamationmark.shield') {
     return (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path
-          d="M12 3.5 19 6v5.4c0 4.2-2.6 7.2-7 9.1-4.4-1.9-7-4.9-7-9.1V6l7-2.5Z"
-          fill="none"
-          stroke="#FF9500"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M12 8v5"
-          stroke="#FF9500"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M12 16.3v.1"
-          stroke="#FF9500"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
+      <svg {...shared}>
+        <path d="M12 3.2 19 5.6v5.3c0 4.2-2.6 7.2-7 9.1-4.4-1.9-7-4.9-7-9.1V5.6l7-2.4Z" />
+        <path d="M12 8v4.8" />
+        <path d="M12 16.2v.2" />
       </svg>
     )
   }
 
   if (name === 'flag') {
     return (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path
-          d="M6 20V4"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M6 5h11l-1.8 4L17 13H6"
-          fill="none"
-          stroke="var(--ub-color-brand)"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
+      <svg {...shared}>
+        <path d="M6.5 20V4.5" />
+        <path d="M6.5 5.5h11l-1.8 3.8 1.8 3.8h-11" />
       </svg>
     )
   }
 
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-      <path
-        d="M7 10V8a5 5 0 0 1 10 0v2"
-        fill="none"
-        stroke="var(--ub-color-brand)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M6 10h12v10H6z"
-        fill="none"
-        stroke="var(--ub-color-brand)"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 14v2"
-        stroke="var(--ub-color-brand)"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
+    <svg {...shared}>
+      <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.4" />
+      <path d="M8.7 10.5V8.2a3.3 3.3 0 0 1 6.6 0v2.3" />
     </svg>
-  )
-}
-
-function CheckAccessory({ checked }: { checked: boolean }) {
-  return (
-    <span
-      className={
-        checked
-          ? 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
-          : 'h-6 w-6 shrink-0 rounded-full border border-[var(--ub-control-border)] bg-[var(--ub-surface-card-strong)]'
-      }
-    >
-      {checked && (
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-          <path
-            d="M3 7.1 5.6 9.7 11 4.3"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-    </span>
   )
 }
 
@@ -237,25 +96,32 @@ export default function AgreementForm({
 }: AgreementFormProps) {
   const router = useRouter()
 
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>(
+  const [checkedItems, setCheckedItems] = useState<AgreementCheckState>(
     alreadyAgreed
-      ? Object.fromEntries(checks.map((item) => [item.id, true]))
+      ? Object.fromEntries(AGREEMENT_CHECKS.map((item) => [item.id, true]))
       : {}
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
-  const allChecked = checks.every((item) => checkedItems[item.id])
+  const allChecked = isEveryAgreementChecked(checkedItems)
 
-  function toggleCheck(id: string) {
+  function toggleCheck(id: AgreementCheckId) {
     if (alreadyAgreed) {
       return
     }
 
-    setCheckedItems((previous) => ({
-      ...previous,
-      [id]: !previous[id],
-    }))
+    setCheckedItems((previous) => toggleAgreementCheck(previous, id))
+    setErrorMessage('')
+  }
+
+  function toggleAll() {
+    if (alreadyAgreed) {
+      return
+    }
+
+    setCheckedItems((previous) => toggleEveryAgreement(previous))
+    setErrorMessage('')
   }
 
   async function handleAgree() {
@@ -288,65 +154,113 @@ export default function AgreementForm({
   }
 
   return (
-    <div className="space-y-6">
-      <section>
-        <p className="mb-2 px-4 text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--ub-text-on-brand-tertiary)]">
-          함께 지킬 내용
-        </p>
+    <div className="space-y-2">
+      {/* 전체 동의 (6항목) — derived from the six items below */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={allChecked}
+        aria-label={`전체 동의 (${AGREEMENT_CHECK_COUNT}항목)`}
+        disabled={alreadyAgreed}
+        onClick={toggleAll}
+        className="ub-liquid-card ub-glass-gold flex w-full items-center gap-3 rounded-[20px] px-3 py-2.5 text-left active:scale-[0.995] disabled:active:scale-100"
+      >
+        <span
+          className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full ring-4 ring-[var(--ub-surface-brand-soft)] transition-colors ${
+            allChecked
+              ? 'bg-[var(--ub-color-brand)] text-[var(--ub-color-brand-ink)]'
+              : 'border-[1.5px] border-[var(--ub-control-border)] text-transparent'
+          }`}
+        >
+          <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true">
+            <path
+              d="M3 7.1 5.6 9.7 11 4.3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
 
-        <div className="overflow-hidden rounded-[22px] bg-[var(--ub-surface-card-strong)] shadow-[var(--ub-shadow-soft)]">
-          {checks.map((item) => (
-            <label
-              key={item.id}
-              className="flex min-h-[76px] cursor-pointer items-center gap-3 border-b border-[var(--ub-separator)] px-4 py-3 last:border-b-0 active:bg-[var(--ub-surface-pressed)]"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--ub-surface-muted)]">
-                <AgreementIcon name={item.icon} />
-              </div>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-bold leading-[21px] tracking-[-0.025em] text-[var(--ub-text-primary)]">
+            전체 동의{' '}
+            <span className="text-[var(--ub-color-brand-label)]">({AGREEMENT_CHECK_COUNT}항목)</span>
+          </span>
+          <span className="mt-0.5 block text-[11px] leading-[15px] tracking-[-0.01em] text-[var(--ub-text-secondary)]">
+            아래 여섯 가지 약속을 모두 확인했어요
+          </span>
+        </span>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-[17px] leading-[22px] text-[var(--ub-text-primary)]">
-                  {item.title}
-                </p>
+        <span
+          aria-hidden="true"
+          className={`relative inline-flex h-7 w-[46px] shrink-0 items-center rounded-full border transition-colors ${
+            allChecked
+              ? 'border-transparent bg-[var(--ub-color-brand)]'
+              : 'border-[var(--ub-control-border)] bg-[var(--ub-surface-pressed)]'
+          }`}
+        >
+          <span
+            className={`absolute left-[2.5px] top-[2px] h-[23px] w-[23px] rounded-full bg-[#FFFDF6] shadow-[0_2px_5px_rgba(0,0,0,0.28)] transition-transform ${
+              allChecked ? 'translate-x-[18px]' : 'translate-x-0'
+            }`}
+          />
+        </span>
+      </button>
 
-                <p className="mt-0.5 text-[15px] leading-[20px] text-[var(--ub-text-secondary)]">
-                  {item.description}
-                </p>
-              </div>
+      <div className="ub-reading-surface overflow-hidden rounded-[20px] p-0">
+        {AGREEMENT_CHECKS.map((item) => (
+          <label
+            key={item.id}
+            className="flex cursor-pointer items-start gap-[9px] border-b border-[var(--ub-separator)] px-2.5 py-[7px] last:border-b-0 active:bg-[var(--ub-surface-pressed)]"
+          >
+            <span className="mt-px flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-[9px] border border-[var(--ub-glass-tile-selected-border)] bg-[var(--ub-surface-brand-soft)] text-[var(--ub-color-brand-label)]">
+              <AgreementIcon name={item.icon} />
+            </span>
 
-              <CheckAccessory checked={!!checkedItems[item.id]} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-bold leading-[18px] tracking-[-0.02em] text-[var(--ub-text-primary)]">
+                {item.title}
+              </span>
+              <span className="mt-px block text-[10.8px] leading-[14.6px] tracking-[-0.015em] text-[var(--ub-text-secondary)]">
+                {item.description}
+              </span>
+            </span>
 
-              <input
-                type="checkbox"
-                checked={!!checkedItems[item.id]}
-                onChange={() => toggleCheck(item.id)}
-                disabled={alreadyAgreed}
-                className="sr-only"
-              />
-            </label>
-          ))}
-        </div>
+            <CheckCircle checked={!!checkedItems[item.id]} size="sm" className="mt-[3px]" />
 
-        <p className="mt-2 px-4 text-[13px] leading-[18px] text-[var(--ub-text-on-brand-tertiary)]">
-          모든 항목에 동의해야 언블라인드 베타 공간에 입장할 수 있습니다.
-        </p>
-      </section>
+            <input
+              type="checkbox"
+              checked={!!checkedItems[item.id]}
+              onChange={() => toggleCheck(item.id)}
+              disabled={alreadyAgreed}
+              className="sr-only"
+            />
+          </label>
+        ))}
+      </div>
 
-      <NoticeCard title="익명성 안내" tone="warning">
+      {/* NoticeCard 내용을 하단 마이크로카피로 접어 넣음 */}
+      <div className="space-y-1 px-1 pt-0.5 text-[10.3px] leading-[14.5px] tracking-[-0.01em] text-[var(--ub-text-on-brand-tertiary)]">
         <p>
-          다른 사용자에게는 이름과 이메일이 공개되지 않습니다. 단, 신고
-          처리와 안전한 운영을 위해 운영자는 필요한 범위에서 계정 정보와
-          작성 기록을 확인할 수 있습니다.
+          <strong className="font-semibold text-[var(--ub-text-on-brand-secondary)]">익명성 안내</strong> ·
+          다른 사용자에게는 이름과 이메일이 공개되지 않습니다. 단, 신고 처리와 안전한 운영을
+          위해 운영자는 필요한 범위에서 계정 정보와 작성 기록을 확인할 수 있습니다.
         </p>
-      </NoticeCard>
-
-      <NoticeCard title="베타 운영 안내">
         <p>
-          이 공간은 청년회 내부 테스트 공간입니다. 운영 기준은 베타 기간
-          동안 조정될 수 있으며, 위험한 글은 운영자가 숨김 또는 삭제 처리할
-          수 있습니다.
+          <strong className="font-semibold text-[var(--ub-text-on-brand-secondary)]">베타 운영 안내</strong> ·
+          이 공간은 청년회 내부 테스트 공간입니다. 운영 기준은 베타 기간 동안 조정될 수 있으며,
+          위험한 글은 운영자가 숨김 또는 삭제 처리할 수 있습니다.
         </p>
-      </NoticeCard>
+      </div>
+
+      {alreadyAgreed && (
+        <p className="px-1 text-[11.5px] leading-[16px] text-[var(--ub-text-on-brand-tertiary)]">
+          이미 여섯 가지 약속에 동의하셨어요. 언제든 다시 확인할 수 있습니다.
+        </p>
+      )}
 
       {errorMessage && (
         <NoticeCard title="입장할 수 없습니다" tone="danger">
@@ -355,12 +269,12 @@ export default function AgreementForm({
       )}
 
       {!alreadyAgreed && (
-        <div className="sticky bottom-[calc(18px+env(safe-area-inset-bottom))] z-30 rounded-[24px] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-glass)] p-3 shadow-[var(--ub-shadow-glass)] backdrop-blur-2xl">
+        <div className="sticky bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 rounded-[24px] border border-[var(--ub-glass-border)] bg-[var(--ub-surface-glass)] p-3 shadow-[var(--ub-shadow-glass)] backdrop-blur-2xl">
           <button
             type="button"
             onClick={handleAgree}
             disabled={isSubmitting || !allChecked}
-            className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[17px] font-semibold text-[var(--ub-color-brand-ink)] shadow-sm active:scale-[0.99] disabled:bg-[#8E8E93] disabled:text-white"
+            className="flex min-h-[52px] w-full items-center justify-center rounded-[16px] bg-[var(--ub-color-brand)] px-5 text-[16.5px] font-bold tracking-[-0.02em] text-[var(--ub-color-brand-ink)] shadow-sm active:scale-[0.99] disabled:opacity-40"
           >
             {isSubmitting ? '입장 준비 중…' : '약속에 동의하고 입장하기'}
           </button>
