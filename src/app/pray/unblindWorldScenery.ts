@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { JERUSALEM_WALLS, jerusalemHeight, type JerusalemSite } from '@/lib/jerusalem'
 import { buildJerusalemTemple } from './jerusalemTemple'
 import { buildJerusalemPools } from './jerusalemPools'
+import { buildVerseChest } from './verseChest'
 import { WORLD_BUILDINGS, WORLD_TEMPLE, WORLD_LANDMARK, WORLD_MARKET, WORLD_PAVING, WORLD_TREES, type WorldBuilding } from '@/lib/unblindWorld'
 
 // Original masonry paintings contain both color and continuous surface
@@ -1550,6 +1551,9 @@ export function buildUnblindWorldScenery(scene: Scene, onAssetReady?: () => void
   for (const node of root.children) {
     if (node instanceof Mesh && !rippleMeshes.includes(node)) node.matrixAutoUpdate = false
   }
+  // 2027 말씀카드함은 정적 배치를 마친 뒤에 더한다. 함과 플로팅 글씨, 금빛 알갱이는
+  // 매 프레임 스스로 부유·반짝이므로 matrixAutoUpdate를 꺼 둔 정적 메시와 섞이지 않는다.
+  const verseChest = buildVerseChest(root)
   const noon = new Color('#ffffff'), dusk = new Color('#395086'), dawn = new Color('#ffceb2')
   const daylight = new Color('#ffecd6'), moonlight = new Color('#b2caff'), firstLight = new Color('#ffbc79')
   const haze = fog.color.clone(), blueHour = new Color('#47567b'), rose = new Color('#ecd1bb')
@@ -1557,7 +1561,7 @@ export function buildUnblindWorldScenery(scene: Scene, onAssetReady?: () => void
   onAssetReady?.()
   return {
     floorY: 0,
-    animate(time:number,reducedMotion:boolean, visit?: JerusalemSite['id']) {
+    animate(time:number,reducedMotion:boolean, visit?: JerusalemSite['id'], cameraX?: number, cameraZ?: number) {
       const rate = reducedMotion ? 1 : 1 - Math.exp(-Math.min(.4,time-previousTime)*2.5)
       previousTime = time
       night += ((visit === 'garden' ? 1 : 0) - night) * rate
@@ -1572,6 +1576,8 @@ export function buildUnblindWorldScenery(scene: Scene, onAssetReady?: () => void
         const s=reducedMotion?1:1+.34*Math.sin(time*2.3+i*.69)
         rippleMeshes[i].scale.set(s,1,s)
       }
+
+      verseChest.animate(time, reducedMotion, cameraX, cameraZ)
     },
     dispose() {
       if (disposed) return
@@ -1580,6 +1586,7 @@ export function buildUnblindWorldScenery(scene: Scene, onAssetReady?: () => void
       if (scene.fog === fog) scene.fog = oldFog
       scene.remove(root)
       root.traverse((node) => { if (node instanceof InstancedMesh) node.dispose() })
+      verseChest.dispose()
       sunlight.shadow.dispose()
       geometries.forEach((item) => item.dispose())
       materials.forEach((item) => item.dispose())

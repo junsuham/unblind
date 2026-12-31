@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { PrayerRoomChat, usePrayerRoomLive } from '@/app/components/PrayerRoomLive'
 import { BIBLE_WORLD_ENTRY_MIN_MS, BIBLE_WORLD_LOAD_LIMIT_MS, BIBLE_WORLD_NAME, bibleWorldCharacterHref, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import { whenLaunchSplashDone } from '@/lib/launchSplash'
-import { atTempleCourt, createWorldPlayer, isWorldWalkable, planWorldWalk, stepWorldPlayer, stepWorldWalk, WORLD_BOUNDS, WORLD_COURT_APPROACH, WORLD_SOUTH_GATE, type WorldArrival, type WorldPoint } from '@/lib/unblindWorld'
+import { atTempleCourt, atVerseChest, createWorldPlayer, isWorldWalkable, planWorldWalk, stepWorldPlayer, stepWorldWalk, WORLD_BOUNDS, WORLD_COURT_APPROACH, WORLD_SOUTH_GATE, WORLD_VERSE_CHEST, type WorldArrival, type WorldPoint } from '@/lib/unblindWorld'
+import { VERSE_2027_PAGE_PATH } from '@/lib/verse2027'
 import { TOMB_VIEW, closestJerusalemSite, type JerusalemSite } from '@/lib/jerusalem'
 import { IDLE_WORLD_JOYSTICK } from '@/lib/worldJoystick'
 import { BibleWorldEntry } from './BibleWorldEntry'
@@ -33,6 +34,8 @@ const icons: Record<IconName, string> = {
 }
 const worldWidth = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX
 const worldDepth = WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ
+// 말씀카드함 바로 앞 빈 자리: 함에 직접 탭하면 여기까지만 걸어가 프롬프트를 띄운다.
+const VERSE_CHEST_APPROACH = { x: WORLD_VERSE_CHEST.x - .8, z: WORLD_VERSE_CHEST.z + 1.15 } as const
 const siteView = ({ yaw, pitch, distance }: JerusalemSite): WorldView => ({ yaw, pitch, distance })
 const defaultView = (arrival: WorldArrival = 'village'): WorldView => arrival === 'tomb' ? siteView(TOMB_VIEW) : arrival === 'chapel'
   ? { yaw: Math.PI, pitch: .26, distance: 6.8 }
@@ -101,6 +104,11 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
   const inspection = useRef<FieldView | undefined>(undefined)
   const preferences = useRef<WorldPreferencesValue>(INITIAL_WORLD_PREFERENCES)
   const [inspecting, setInspecting] = useState(false)
+  // 2027 말씀카드함: 가까이 가면 프롬프트가 열리고, 3D 함을 직접 탭하면 먼 곳에서도 먼저 띄운다.
+  const [nearVerseChest, setNearVerseChest] = useState(false)
+  const [verseChestPinned, setVerseChestPinned] = useState(false)
+  const chestProximity = useRef(false)
+  const chestPinned = useRef(false)
 
   function inspect(detail?: FieldView) {
     inspection.current = detail
@@ -347,6 +355,12 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
         }
         const near = atTempleCourt(p, proximity.current)
         if (near !== proximity.current) { proximity.current = near; setNearCourt(near) }
+        const chestNear = atVerseChest(p, chestProximity.current)
+        if (chestNear !== chestProximity.current) {
+          chestProximity.current = chestNear
+          setNearVerseChest(chestNear)
+          if (chestNear && chestPinned.current) { chestPinned.current = false; setVerseChestPinned(false) }
+        }
         if (now - lastMap > 90) {
           lastMap = now
           stage!.dataset.worldPosition = `${p.x.toFixed(2)},${p.z.toFixed(2)}`
@@ -406,6 +420,15 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
     const pickedDoor = mode === '3d' ? renderer.current?.isDoorTarget(left, top) : mapPoint && Math.abs(mapPoint.x - WORLD_SOUTH_GATE.x) <= 2 && Math.abs(mapPoint.z - WORLD_SOUTH_GATE.z) <= .9
     if (pickedDoor && churchEntry.current && atTempleCourt(player.current, true)) {
       churchEntry.current.focus({ preventScroll: true })
+      return
+    }
+    const pickedChest = mode === '3d' ? renderer.current?.isVerseChestTarget(left, top) : !!mapPoint && Math.hypot(mapPoint.x - WORLD_VERSE_CHEST.x, mapPoint.z - WORLD_VERSE_CHEST.z) <= 1.2
+    if (pickedChest) {
+      // 말씀카드함을 직접 탭하면 프롬프트를 곧바로 띄우고, 함 앞쪽 빈 자리로 다가간다.
+      chestPinned.current = true
+      setVerseChestPinned(true)
+      const path = planWorldWalk(player.current, VERSE_CHEST_APPROACH)
+      if (path.length) { stopJourney(); route.current = path; goal.current = VERSE_CHEST_APPROACH }
       return
     }
     const point = pickedDoor ? WORLD_COURT_APPROACH : mapPoint ?? renderer.current?.floorTarget(left, top)
@@ -539,6 +562,18 @@ export function UnblindWorld({ character, characterName, viewer, arrival = 'vill
             <button className={styles.control} type="button" aria-label="달리기" aria-pressed={running} title="달리기" onClick={() => { sprint.current = !sprint.current; setRunning(sprint.current) }}><Icon name="run" /></button>
           </div>
         </footer>}
+        {!opening && mode !== 'loading' && (nearVerseChest || verseChestPinned) && !inspecting && (
+          <Link className={styles.verseChestPrompt} href={VERSE_2027_PAGE_PATH} prefetch={false} data-verse-chest-prompt aria-label="2027 말씀카드 뽑기 열기">
+            <span className={styles.verseChestSpark} aria-hidden="true">
+              <svg viewBox="0 0 32 24" width="26" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M16 6.2c-2.4-2-5.6-2.6-9.4-2v15c3.8-.6 7 0 9.4 2 2.4-2 5.6-2.6 9.4-2v-15c-3.8-.6-7 0-9.4 2Zm0 0v15M16 2v2.2" /></svg>
+            </span>
+            <span className={styles.verseChestCopy}>
+              <small>2027 · 말씀카드함</small>
+              <strong>2027 말씀카드 뽑기</strong>
+            </span>
+            <span className={styles.verseChestGo} aria-hidden="true">뽑기</span>
+          </Link>
+        )}
         {!opening && mode !== 'loading' && <div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>}
         {!opening && mode !== 'loading' && <div className={styles.chatDock}><VillageChat character={character} viewer={viewer} /></div>}
       </div>

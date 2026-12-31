@@ -15,6 +15,7 @@ import {
   BIBLE_WORLD_SHARE_URL,
 } from '@/lib/bibleWorldShare'
 import { BIBLE_WORLD_PRAY_PATH } from '@/lib/missionRoomReturn'
+import { VERSE_2027_PAGE_PATH } from '@/lib/verse2027'
 import { BibleWorldShareActions } from './BibleWorldShareActions'
 import styles from './bible-world.module.css'
 
@@ -109,6 +110,19 @@ export default function BibleWorldSharePage() {
           <ArrowRightIcon />
         </Link>
         <p className={styles.hint}>로그인 없이 바로 입장</p>
+        <Link href={VERSE_2027_PAGE_PATH} className={styles.verseLink} prefetch={false} data-bible-world-verse2027>
+          <span className={styles.verseLinkMark} aria-hidden="true">
+            <svg viewBox="0 0 64 48" width="22" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M32 11.5c-5-3.8-11.6-4.8-22-4.2v30.4c10.4-.6 17 .4 22 4.2 5-3.8 11.6-4.8 22-4.2V7.3c-10.4-.6-17 .4-22 4.2Z" />
+              <path d="M32 11.5v30.4M32 2.4v5.6" />
+            </svg>
+          </span>
+          <span className={styles.verseLinkCopy}>
+            <small>2027</small>
+            <strong>말씀카드 뽑기</strong>
+          </span>
+          <svg className={styles.verseLinkArrow} aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+        </Link>
       </section>
     </main>
   )
