@@ -119,7 +119,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         praiseTracks={praisePlaylist}
       />
 
-      <HomeAppDrawer tracks={praisePlaylist} />
+      <HomeAppDrawer />
 
       <HomeBibleVerse />
 

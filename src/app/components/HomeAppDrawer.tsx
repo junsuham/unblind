@@ -2,9 +2,6 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { officialPraiseTracks } from '@/lib/officialPraiseTracks'
-import { OPEN_PRAISE_PLAYER_EVENT, type PraisePlayerTrack } from './praisePlayerEvents'
-import { SystemIcon } from './ui/SystemIcon'
 import styles from './HomeAppDrawer.module.css'
 
 type HomeAppItem = {
@@ -12,17 +9,11 @@ type HomeAppItem = {
   title: string
   sub: string
   description: string
-  /** Omitted for 오늘의 찬양, which opens the global praise player instead of navigating. */
-  href?: string
+  href: string
 }
 
+/** 오늘의 찬양(오찬추)은 홈 캐릭터창 오른쪽의 휠 아이콘으로 옮겨 이 서랍에서는 뺐다. */
 export const homeApps: readonly HomeAppItem[] = [
-  {
-    id: 'praise',
-    title: '오늘의 찬양',
-    sub: '바로 재생 · 상황별 추천',
-    description: '바로 재생 · 상황별 추천 제공',
-  },
   {
     id: 'gratitude',
     title: '감사일기 챌린지',
@@ -77,11 +68,7 @@ export const homeApps: readonly HomeAppItem[] = [
 const GRID_DIALOG_ID = 'home-app-grid-dialog'
 const GRID_TITLE_ID = 'home-app-grid-title'
 
-export function HomeAppDrawer({
-  tracks,
-}: {
-  tracks: PraisePlayerTrack[]
-}) {
+export function HomeAppDrawer() {
   const [gridOpen, setGridOpen] = useState(false)
   const gridButtonRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -123,21 +110,12 @@ export function HomeAppDrawer({
     }
   }, [gridOpen])
 
-  function openPraisePlayer() {
-    const playlist = tracks.length ? tracks : officialPraiseTracks.slice(0, 10)
-    if (!playlist.length) return
-    window.dispatchEvent(new CustomEvent(OPEN_PRAISE_PLAYER_EVENT, {
-      detail: { tracks: playlist },
-    }))
-  }
-
   function closeGrid() {
     setGridOpen(false)
   }
 
   function renderCard(app: HomeAppItem, index: number, variant: 'rail' | 'grid') {
     const descriptionId = `home-app-${variant}-${app.id}-help`
-    const isPraise = app.id === 'praise'
 
     return (
       <article className={variant === 'rail' ? styles.card : styles.gridTile} data-app={app.id}>
@@ -156,35 +134,15 @@ export function HomeAppDrawer({
           <strong>{app.title}</strong>
           <small>{app.sub}</small>
         </span>
-        {isPraise && (
-          <span className={styles.play} aria-hidden="true">
-            <SystemIcon name="play" size={15} filled />
-          </span>
-        )}
-        {isPraise ? (
-          <button
-            type="button"
-            className={styles.hit}
-            aria-label="오늘의 찬양"
-            aria-describedby={descriptionId}
-            onClick={() => {
-              if (variant === 'grid') closeGrid()
-              openPraisePlayer()
-            }}
-          >
-            <span id={descriptionId} className="sr-only">{app.description}</span>
-          </button>
-        ) : (
-          <Link
-            href={app.href ?? '/'}
-            className={styles.hit}
-            aria-label={app.title}
-            aria-describedby={descriptionId}
-            onClick={variant === 'grid' ? closeGrid : undefined}
-          >
-            <span id={descriptionId} className="sr-only">{app.description}</span>
-          </Link>
-        )}
+        <Link
+          href={app.href}
+          className={styles.hit}
+          aria-label={app.title}
+          aria-describedby={descriptionId}
+          onClick={variant === 'grid' ? closeGrid : undefined}
+        >
+          <span id={descriptionId} className="sr-only">{app.description}</span>
+        </Link>
       </article>
     )
   }
@@ -208,7 +166,7 @@ export function HomeAppDrawer({
       </div>
 
       <div className={styles.railWrap}>
-        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 8개 가로 스와이프">
+        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 7개 가로 스와이프">
           {homeApps.map((app, index) => (
             <li key={app.id}>{renderCard(app, index, 'rail')}</li>
           ))}
@@ -233,7 +191,7 @@ export function HomeAppDrawer({
           >
             <div className={styles.gridHead}>
               <h2 id={GRID_TITLE_ID} className={styles.gridTitle}>
-                언블라인드 앱 <span className={styles.gridCount}>8개</span>
+                언블라인드 앱 <span className={styles.gridCount}>7개</span>
               </h2>
               <button
                 ref={closeButtonRef}

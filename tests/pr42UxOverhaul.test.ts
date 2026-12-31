@@ -147,6 +147,13 @@ describe('오찬추 휠 아이콘 — 클래식 클릭 휠 미니멀 리디자�
     expect(body).toBeGreaterThan(layout)
     expect(wheel).toBeGreaterThan(body)
     expect(read('../src/app/page.tsx')).toContain('praiseTracks={praisePlaylist}')
+    // 오늘의 찬양 카드는 홈 앱 서랍에서 사라지고 휠 아이콘 하나로 통합됐다.
+    const drawer = read('../src/app/components/HomeAppDrawer.tsx')
+    expect(drawer).not.toContain("id: 'praise'")
+    expect(drawer).not.toContain("title: '오늘의 찬양'")
+    expect(drawer).not.toContain('aria-label="오늘의 찬양"')
+    expect(read('../src/app/page.tsx')).toContain('<HomeAppDrawer />')
+    expect(read('../src/app/components/GlobalPraisePlayer.tsx')).toContain('OPEN_PRAISE_PLAYER_EVENT')
   })
 })
 

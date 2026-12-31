@@ -12,7 +12,6 @@ vi.mock('next/navigation', () => ({
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 const expectedOrder = [
-  ['praise', '오늘의 찬양', null, '바로 재생 · 상황별 추천'],
   ['gratitude', '감사일기 챌린지', '/gratitude', '하루 한 줄 · 익명 전달'],
   ['racing', '바이블레이싱', '/bible-racing', '실시간 썰매 레이스'],
   ['escape', '바이블 방탈출', '/escape', '4개 테마 · 단서 찾기'],
@@ -23,18 +22,18 @@ const expectedOrder = [
 ] as const
 
 function renderDrawer() {
-  return renderToStaticMarkup(createElement(HomeAppDrawer, { tracks: [] }))
+  return renderToStaticMarkup(createElement(HomeAppDrawer))
 }
 
 describe('home app thumbnail carousel', () => {
-  it('renders the eight apps in the v4 order with bold title and one-line subtitle', () => {
+  it('renders the seven apps in the v4 order with bold title and one-line subtitle', () => {
     const html = renderDrawer()
 
     expect(homeApps.map(({ id }) => id)).toEqual(expectedOrder.map(([id]) => id))
-    expect(homeApps).toHaveLength(8)
+    expect(homeApps).toHaveLength(7)
     expect(html).toContain('언블라인드 앱')
-    expect(html).toContain('언블라인드 앱 8개 가로 스와이프')
-    expect(read('../src/app/components/HomeAppDrawer.tsx')).toContain('언블라인드 앱 <span className={styles.gridCount}>8개</span>')
+    expect(html).toContain('언블라인드 앱 7개 가로 스와이프')
+    expect(read('../src/app/components/HomeAppDrawer.tsx')).toContain('언블라인드 앱 <span className={styles.gridCount}>7개</span>')
 
     let cursor = -1
     for (const [, title, , sub] of expectedOrder) {
@@ -51,17 +50,13 @@ describe('home app thumbnail carousel', () => {
     for (const [id, title, href, sub] of expectedOrder) {
       const descriptionId = `home-app-rail-${id}-help`
       expect(html).toContain(`id="${descriptionId}"`)
-      if (href) {
-        expect(html).toMatch(new RegExp(`<a(?=[^>]*aria-label="${title}")(?=[^>]*href="${href}")`))
-      } else {
-        expect(html).toMatch(/<button(?=[^>]*type="button")(?=[^>]*aria-label="오늘의 찬양")(?![^>]*disabled)/)
-      }
+      expect(html).toMatch(new RegExp(`<a(?=[^>]*aria-label="${title}")(?=[^>]*href="${href}")`))
       expect(html).toMatch(new RegExp(`aria-describedby="${descriptionId}"`))
       expect(sub.length).toBeGreaterThan(2)
     }
   })
 
-  it('renders the 4:5 thumbnail image for all eight cards, eager for the first three', () => {
+  it('renders the 4:5 thumbnail image for all seven cards, eager for the first three', () => {
     const html = renderDrawer()
 
     expectedOrder.forEach(([id], index) => {
@@ -75,7 +70,7 @@ describe('home app thumbnail carousel', () => {
       )
     })
 
-    expect(html.match(/<img/g)).toHaveLength(8)
+    expect(html.match(/<img/g)).toHaveLength(7)
     expect(html).not.toContain('<picture')
   })
 
@@ -102,17 +97,21 @@ describe('home app thumbnail carousel', () => {
     }
   })
 
-  it('opens the global praise player from the 오늘의 찬양 card instead of a decorative chime', () => {
+  it('no longer shows the 오늘의 찬양 card — the character window wheel is its only entry', () => {
+    const html = renderDrawer()
     const source = read('../src/app/components/HomeAppDrawer.tsx')
 
-    expect(source).toContain("from './praisePlayerEvents'")
-    expect(source).toContain('OPEN_PRAISE_PLAYER_EVENT')
-    expect(source).toContain('window.dispatchEvent(new CustomEvent(OPEN_PRAISE_PLAYER_EVENT')
-    expect(source).toContain('detail: { tracks: playlist }')
-    expect(source).toContain('officialPraiseTracks.slice(0, 10)')
-    expect(source).toContain('aria-label="오늘의 찬양"')
-    expect(source).not.toContain('AudioContext')
-    expect(source).not.toContain('createOscillator')
+    expect(homeApps.map(({ id }) => id)).not.toContain('praise')
+    expect(html).not.toContain('오늘의 찬양')
+    expect(html).not.toContain('/app-thumbs/thumb-praise.jpg')
+    expect(source).not.toContain('praisePlayerEvents')
+    expect(source).not.toContain('OPEN_PRAISE_PLAYER_EVENT')
+    expect(source).not.toContain('officialPraiseTracks')
+    expect(source).not.toContain('aria-label="오늘의 찬양"')
+    // The global player itself stays in the root layout and opens from the wheel icon.
+    expect(read('../src/app/layout.tsx')).toContain('<GlobalPraisePlayer />')
+    expect(read('../src/app/components/DailyFaithCheckIn.tsx')).toContain('OPEN_PRAISE_PLAYER_EVENT')
+    expect(read('../src/app/page.tsx')).toContain('<HomeAppDrawer />')
   })
 
   it('no longer offers the weekly manitto app or its status badge', () => {
