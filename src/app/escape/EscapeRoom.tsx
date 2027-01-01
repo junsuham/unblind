@@ -19,6 +19,7 @@ import {
   getTheme,
   getThemeProgress,
   isPuzzleSolved,
+  isThemeLocked,
   loadProgress,
   resetTheme,
   revealNextHint,
@@ -38,6 +39,7 @@ import {
   type Escape3DViewMode,
 } from '@/lib/escapeWorld3D'
 import styles from './escape.module.css'
+import EscapeLockedNotice from './EscapeLockedNotice'
 
 // 3D 뷰포트(Three.js)는 jesus-1 · jesus-4 · jesus-5에서만 지연 로드한다 — 2D 방과 SSR은 Three.js 번들을 싣지 않는다.
 const EscapeWorld3D = dynamic(() => import('./EscapeWorld3D'), { ssr: false })
@@ -49,7 +51,14 @@ type SheetState =
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-export default function EscapeRoom({
+export default function EscapeRoom(props: { themeId: EscapeThemeId; isAdmin?: boolean }) {
+  const theme = getTheme(props.themeId)
+  // 오픈 전 잠금 테마 — 라우트 가드에 더해 클라이언트에서 직접 렌더해도 방을 열지 않는다.
+  if (isThemeLocked(theme)) return <EscapeLockedNotice theme={theme} />
+  return <EscapeRoomPlay {...props} />
+}
+
+function EscapeRoomPlay({
   themeId,
   isAdmin = false,
 }: {

@@ -31,7 +31,7 @@ export const homeApps: readonly HomeAppItem[] = [
   {
     id: 'escape',
     title: '바이블 방탈출',
-    sub: '4개 테마 · 단서 찾기',
+    sub: '3개 테마 · 단서 찾기',
     description: '성경 속 장면에서 단서를 찾고 잠긴 문을 여는 포인트 앤 클릭 방탈출',
     href: '/escape',
   },

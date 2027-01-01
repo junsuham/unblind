@@ -74,7 +74,7 @@ describe('escapeWorld3D — 3D 장면 설정', () => {
     expect(isEscape3DRoom('jesus-1')).toBe(true)
     expect(isEscape3DRoom('jesus-4')).toBe(true)
     expect(isEscape3DRoom('jesus-5')).toBe(true)
-    for (const id of ['jesus-2', 'jesus-3', 'newyear-1', 'newyear-5', 'ot-1', 'ot-5', 'acts-1', 'acts-5', 'bogus']) {
+    for (const id of ['jesus-2', 'jesus-3', 'ot-1', 'ot-5', 'acts-1', 'acts-5', 'bogus']) {
       expect(isEscape3DRoom(id), id).toBe(false)
       expect(getEscape3DScene(id), id).toBeNull()
     }
@@ -353,7 +353,7 @@ describe('escapeWorld3D — 3D | 2D 보기 모드 저장', () => {
       ['jesus-5', '3d', { fallback: true }, '2d'],
       ['jesus-2', '3d', {}, '2d'],
       ['jesus-3', '3d', {}, '2d'],
-      ['newyear-1', '3d', {}, '2d'],
+      ['ot-1', '3d', {}, '2d'],
       ['acts-5', '3d', {}, '2d'],
     ]
     for (const [roomId, preference, options, expected] of cases) {
@@ -442,10 +442,10 @@ describe('escapeWorld3D — 로비 3D 배지 판정', () => {
     const jesus = getTheme('jesus')
     expect(hasEscape3DRooms(jesus)).toBe(true)
     expect(escape3DRoomNumbers(jesus)).toEqual([1, 4, 5])
-    expect(hasEscape3DRooms(getTheme('new-year'))).toBe(false)
-    expect(escape3DRoomNumbers(getTheme('new-year'))).toEqual([])
     expect(hasEscape3DRooms(getTheme('old-testament'))).toBe(false)
+    expect(escape3DRoomNumbers(getTheme('old-testament'))).toEqual([])
     expect(hasEscape3DRooms(getTheme('acts'))).toBe(false)
+    expect(escape3DRoomNumbers(getTheme('acts'))).toEqual([])
     expect(hasEscape3DRooms(null)).toBe(false)
     expect(escape3DRoomNumbers(undefined)).toEqual([])
     // 특정 테마 id가 아니라 방 목록에서 판정한다.
