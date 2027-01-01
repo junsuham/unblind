@@ -70,8 +70,8 @@ export default function EscapeLobby() {
             className={styles.coverImg}
             src={theme.cover}
             alt={`${theme.title} 대표 장면 — ${theme.subtitle}`}
-            width={800}
-            height={600}
+            width={1280}
+            height={720}
             loading={index === 0 ? 'eager' : 'lazy'}
             decoding="async"
           />
@@ -160,8 +160,8 @@ export default function EscapeLobby() {
             className={`${styles.coverImg} ${styles.coverImgLocked}`}
             src={theme.cover}
             alt={`${theme.title} 대표 장면 — ${theme.subtitle}`}
-            width={800}
-            height={600}
+            width={1280}
+            height={720}
             loading={index === 0 ? 'eager' : 'lazy'}
             decoding="async"
           />
