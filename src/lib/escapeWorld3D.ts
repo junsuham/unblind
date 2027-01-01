@@ -7,12 +7,24 @@
  * 각 방의 실제 EscapeHotspot.id를 3D 월드 좌표(앵커)에 1:1로 대응시킨다.
  */
 
+import { BIBLE_WORLD_CHARACTERS, parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
+
 export type Escape3DViewMode = '3d' | '2d'
 export type Escape3DRoomId = 'jesus-1' | 'jesus-4' | 'jesus-5'
 export type Escape3DSceneKind = 'galilee' | 'gethsemane' | 'tomb'
 
 export const ESCAPE_3D_VIEW_MODE_STORAGE_KEY = 'unblind-bible-escape-view-mode-v1'
 export const ESCAPE_3D_DEFAULT_VIEW_MODE: Escape3DViewMode = '3d'
+/** 방탈출 3D 전용 캐릭터 저장 키 — 바이블 월드(URL 캐릭터)와 분리된 로컬 값. */
+export const ESCAPE_3D_CHARACTER_STORAGE_KEY = 'unblind-escape-3d-character'
+export const ESCAPE_3D_DEFAULT_CHARACTER: BibleWorldCharacter = 'paul'
+/** URL 쿼리에서 캐릭터를 찾는 키 — character → avatar → preset 순서. */
+export const ESCAPE_3D_CHARACTER_QUERY_KEYS = ['character', 'avatar', 'preset'] as const
+export type Escape3DCharacterOption = { id: BibleWorldCharacter; name: string }
+/** 3D HUD 캐릭터 전환 — 바이블 월드의 바울·마리아 정의를 그대로 재사용한다(새 상수 중복 금지). */
+export const ESCAPE_3D_CHARACTERS: readonly Escape3DCharacterOption[] = BIBLE_WORLD_CHARACTERS.map(
+  ({ id, name }) => ({ id, name }),
+)
 /** jerusalem.ts의 closestJerusalemSite와 같은 반경(m). */
 export const ESCAPE_3D_INTERACT_RADIUS = 2.3
 export const ESCAPE_3D_WALK_SPEED = 2.5
@@ -374,6 +386,56 @@ export function saveEscape3DViewMode(
   } catch {
     return false
   }
+}
+
+// ── 3D 캐릭터 선택 저장 · 해석 (바울 · 마리아) ──────────────────────────
+
+export function saveEscape3DCharacter(
+  storage: Escape3DViewStorage | null | undefined,
+  character: BibleWorldCharacter,
+): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(ESCAPE_3D_CHARACTER_STORAGE_KEY, parseBibleWorldCharacter(character) ?? ESCAPE_3D_DEFAULT_CHARACTER)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function loadEscape3DCharacter(storage: Escape3DViewStorage | null | undefined): BibleWorldCharacter {
+  if (!storage) return ESCAPE_3D_DEFAULT_CHARACTER
+  try {
+    return parseBibleWorldCharacter(storage.getItem(ESCAPE_3D_CHARACTER_STORAGE_KEY)) ?? ESCAPE_3D_DEFAULT_CHARACTER
+  } catch {
+    return ESCAPE_3D_DEFAULT_CHARACTER
+  }
+}
+
+/** URL 쿼리(`?character=paul|mary`, `?avatar=`, `?preset=`)에서 지원 캐릭터만 읽는다. */
+export function escape3DCharacterFromQuery(query: string | URLSearchParams | null | undefined): BibleWorldCharacter | null {
+  if (!query) return null
+  try {
+    const params =
+      typeof query === 'string' ? new URLSearchParams(query.startsWith('?') ? query.slice(1) : query) : query
+    for (const key of ESCAPE_3D_CHARACTER_QUERY_KEYS) {
+      const parsed = parseBibleWorldCharacter(params.get(key))
+      if (parsed) return parsed
+    }
+  } catch {
+    /* 잘못된 쿼리 문자열은 무시하고 저장값/기본값으로 간다. */
+  }
+  return null
+}
+
+export type Escape3DCharacterLookup = {
+  query?: string | URLSearchParams | null
+  storage?: Escape3DViewStorage | null
+}
+
+/** 초기 캐릭터 결정: URL 쿼리 → localStorage 저장값 → 기본 paul. */
+export function resolveEscape3DCharacter(options: Escape3DCharacterLookup = {}): BibleWorldCharacter {
+  return escape3DCharacterFromQuery(options.query) ?? loadEscape3DCharacter(options.storage)
 }
 
 /**

@@ -9,6 +9,9 @@ import {
   isPuzzleSolved,
 } from '../src/lib/bibleEscape'
 import {
+  ESCAPE_3D_CHARACTERS,
+  ESCAPE_3D_CHARACTER_STORAGE_KEY,
+  ESCAPE_3D_DEFAULT_CHARACTER,
   ESCAPE_3D_DEFAULT_VIEW_MODE,
   ESCAPE_3D_DOOR_DURATION_MS,
   ESCAPE_3D_INTERACT_RADIUS,
@@ -19,6 +22,7 @@ import {
   clampEscape3DTagPosition,
   clampEscape3DWalk,
   closestEscape3DAnchor,
+  escape3DCharacterFromQuery,
   escape3DDoorProgress,
   escape3DRoomNumbers,
   escape3DTransition,
@@ -26,10 +30,13 @@ import {
   getEscape3DScene,
   hasEscape3DRooms,
   isEscape3DRoom,
+  loadEscape3DCharacter,
   loadEscape3DViewMode,
   nearbyEscape3DAnchors,
   parseEscape3DViewMode,
+  resolveEscape3DCharacter,
   resolveEscape3DViewMode,
+  saveEscape3DCharacter,
   saveEscape3DViewMode,
   stepEscape3DPlayer,
   visibleEscape3DTagAnchors,
@@ -37,6 +44,7 @@ import {
   type Escape3DSceneConfig,
   type Escape3DViewMode,
 } from '../src/lib/escapeWorld3D'
+import { BIBLE_WORLD_CHARACTERS } from '../src/lib/bibleWorld'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -354,6 +362,81 @@ describe('escapeWorld3D — 3D | 2D 보기 모드 저장', () => {
   })
 })
 
+describe('escapeWorld3D — 3D 캐릭터 선택 (바울 · 마리아)', () => {
+  it('reuses BIBLE_WORLD_CHARACTERS for the supported paul/mary list', () => {
+    expect(ESCAPE_3D_CHARACTERS).toEqual(BIBLE_WORLD_CHARACTERS.map(({ id, name }) => ({ id, name })))
+    expect(ESCAPE_3D_CHARACTERS.map((character) => character.id)).toEqual(['paul', 'mary'])
+    expect(ESCAPE_3D_CHARACTERS.map((character) => character.name)).toEqual(['바울', '마리아'])
+    expect(ESCAPE_3D_DEFAULT_CHARACTER).toBe('paul')
+  })
+
+  it('resolves the initial character with URL query > localStorage > default paul', () => {
+    expect(ESCAPE_3D_CHARACTER_STORAGE_KEY).toBe('unblind-escape-3d-character')
+    expect(ESCAPE_3D_CHARACTER_STORAGE_KEY).not.toBe(ESCAPE_STORAGE_KEY)
+    expect(ESCAPE_3D_CHARACTER_STORAGE_KEY).not.toBe(ESCAPE_3D_VIEW_MODE_STORAGE_KEY)
+    expect(resolveEscape3DCharacter()).toBe('paul')
+    expect(resolveEscape3DCharacter({ query: '', storage: null })).toBe('paul')
+    // URL 쿼리 — character · avatar · preset 모두 paul|mary를 지원한다.
+    expect(resolveEscape3DCharacter({ query: '?character=mary' })).toBe('mary')
+    expect(resolveEscape3DCharacter({ query: 'character=paul' })).toBe('paul')
+    expect(resolveEscape3DCharacter({ query: '?avatar=mary' })).toBe('mary')
+    expect(resolveEscape3DCharacter({ query: '?preset=mary' })).toBe('mary')
+    expect(resolveEscape3DCharacter({ query: new URLSearchParams('character=mary') })).toBe('mary')
+    // 우선순위: character > avatar > preset.
+    expect(resolveEscape3DCharacter({ query: '?avatar=mary&character=paul' })).toBe('paul')
+    expect(resolveEscape3DCharacter({ query: '?preset=paul&avatar=mary' })).toBe('mary')
+    // localStorage 저장값.
+    expect(loadEscape3DCharacter(memoryStorage({ [ESCAPE_3D_CHARACTER_STORAGE_KEY]: 'mary' }))).toBe('mary')
+    expect(
+      resolveEscape3DCharacter({ storage: memoryStorage({ [ESCAPE_3D_CHARACTER_STORAGE_KEY]: 'mary' }) }),
+    ).toBe('mary')
+    // URL 쿼리가 저장값보다 우선한다.
+    expect(
+      resolveEscape3DCharacter({
+        query: '?character=paul',
+        storage: memoryStorage({ [ESCAPE_3D_CHARACTER_STORAGE_KEY]: 'mary' }),
+      }),
+    ).toBe('paul')
+  })
+
+  it('falls back cleanly for unknown or broken values', () => {
+    expect(escape3DCharacterFromQuery('?character=moses')).toBeNull()
+    expect(escape3DCharacterFromQuery('?avatar=bogus&character=mary')).toBe('mary')
+    expect(escape3DCharacterFromQuery(null)).toBeNull()
+    expect(resolveEscape3DCharacter({ query: '?character=moses' })).toBe('paul')
+    expect(
+      resolveEscape3DCharacter({
+        query: '?character=moses',
+        storage: memoryStorage({ [ESCAPE_3D_CHARACTER_STORAGE_KEY]: 'mary' }),
+      }),
+    ).toBe('mary')
+    expect(loadEscape3DCharacter(memoryStorage({ [ESCAPE_3D_CHARACTER_STORAGE_KEY]: 'bogus' }))).toBe('paul')
+    expect(loadEscape3DCharacter(null)).toBe('paul')
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('quota')
+      },
+    }
+    expect(loadEscape3DCharacter(broken)).toBe('paul')
+    expect(saveEscape3DCharacter(broken, 'mary')).toBe(false)
+    expect(saveEscape3DCharacter(null, 'mary')).toBe(false)
+  })
+
+  it('persists the chosen character under its own key without touching progress or view mode', () => {
+    const storage = memoryStorage()
+    expect(saveEscape3DCharacter(storage, 'mary')).toBe(true)
+    expect(storage.data.get(ESCAPE_3D_CHARACTER_STORAGE_KEY)).toBe('mary')
+    expect(loadEscape3DCharacter(storage)).toBe('mary')
+    expect(saveEscape3DCharacter(storage, 'paul')).toBe(true)
+    expect(loadEscape3DCharacter(storage)).toBe('paul')
+    expect(storage.data.has(ESCAPE_STORAGE_KEY)).toBe(false)
+    expect(storage.data.has(ESCAPE_3D_VIEW_MODE_STORAGE_KEY)).toBe(false)
+  })
+})
+
 describe('escapeWorld3D — 로비 3D 배지 판정', () => {
   it('detects 3D-capable themes without hardcoding and lists their room numbers', () => {
     const jesus = getTheme('jesus')
@@ -490,7 +573,9 @@ describe('escapeWorld3D — 통합 · 안전 경계 (소스 검증)', () => {
     expect(scene).toContain('geometries.forEach((geometry) => {')
     expect(scene).toContain('builder.materials.forEach((material) => material.dispose())')
     expect(scene).toContain('builder.textures.forEach((texture) => texture.dispose())')
-    expect(scene).toContain('playerAvatar.dispose()')
+    expect(scene).toContain('releaseAuthored()')
+    expect(scene).toContain('releaseFallback()')
+    expect(scene).toContain('avatars.dispose()')
     expect(scene).toContain('avatar.dispose()')
     expect(scene).toContain('forceContextLoss')
     expect(scene).toContain('webgl.dispose()')
@@ -563,5 +648,59 @@ describe('escapeWorld3D — 통합 · 안전 경계 (소스 검증)', () => {
     expect(lib).not.toMatch(/from ['"]three['"]/)
     expect(lib).not.toMatch(/from ['"]react['"]/)
     expect(lib).not.toMatch(/from ['"]\.\.\/app/)
+  })
+
+  it('swaps the player avatar to the Bible World paul/mary GLB with fallback, guard and leak-free disposal', () => {
+    const scene = read('../src/app/escape/escape3dScenes.ts')
+    const world = read('../src/app/escape/EscapeWorld3D.tsx')
+    const css = read('../src/app/escape/escape3d.module.css')
+    // 바이블 월드 GLB 아바타 풀 재사용 — paul-v1.glb / mary-pixel-v2.glb.
+    expect(scene).toContain("from '../pray/bibleWorldAvatarPool'")
+    expect(scene).toContain('createBibleWorldAvatarPool(')
+    expect(scene).toContain('avatars.ensure(')
+    expect(scene).toContain('avatars.create(wanted, playerMotion)')
+    expect(scene).toContain('avatars.dispose()')
+    expect(scene).not.toContain('loadBibleWorldAvatarSource(')
+    // 초기 렌더 · 로딩 중 · 실패 시 기존 createWorldAvatar 폴백 유지, 준비되면 교체.
+    expect(scene).toContain('createWorldAvatar(presetFor(character))')
+    expect(scene).toContain('releaseFallback()')
+    expect(scene).toContain('releaseAuthored()')
+    expect(scene.match(/part\.castShadow = false/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(scene.match(/part\.receiveShadow = true/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(scene).toContain('createPlayerShadow')
+    // 방탈출 이동 속도 상수에 맞춘 Idle/Walk/Run 모션.
+    expect(scene).toContain('walkSpeed: ESCAPE_3D_WALK_SPEED')
+    expect(scene).toContain('runThreshold: ESCAPE_3D_WALK_SPEED + 0.35')
+    expect(scene).toContain('runSpeed: ESCAPE_3D_WALK_SPEED * (5 / 3)')
+    // 런타임 바울 ↔ 마리아 전환 + 세대/선택 가드(늦게 끝난 요청이 현재 선택을 덮지 않음).
+    expect(scene).toContain('setCharacter(character)')
+    expect(scene).toContain('activeCharacter')
+    expect(scene).toContain('generation !== playerAvatarScope.generation')
+    expect(scene).toContain('avatars.ensure(next)')
+    expect(scene).toContain('avatarState()')
+    // UI — 바이블 월드 상수 재사용, 미니멀 전환 버튼, 저장 + world.setCharacter.
+    expect(world).toContain('ESCAPE_3D_CHARACTERS')
+    expect(world).toContain('resolveEscape3DCharacter')
+    expect(world).toContain('saveEscape3DCharacter')
+    expect(world).toContain('data-character-option')
+    expect(world).toContain('worldRef.current?.setCharacter(next)')
+    expect(world).not.toContain('ESCAPE_3D_DEFAULT_AVATAR_PRESET')
+    expect(css).toContain('.characterToggle')
+    expect(css).toContain('.characterOptionActive')
+    // 겟세마네 잠든 세 제자 NPC는 기존 절차적 아바타 그대로 — 플레이어만 교체한다.
+    expect(scene).toContain('sleepingSpecs')
+    expect(scene).toContain('sleepers.forEach(({ avatar }) => avatar.dispose())')
+  })
+
+  it('keeps the escape 3D modules decoupled from bibleEscape state and supabase migrations', () => {
+    const bibleEscape = read('../src/lib/bibleEscape.ts')
+    const scene = read('../src/app/escape/escape3dScenes.ts')
+    const world = read('../src/app/escape/EscapeWorld3D.tsx')
+    const lib = read('../src/lib/escapeWorld3D.ts')
+    expect(bibleEscape).not.toContain('bibleWorldAvatarPool')
+    expect(bibleEscape).not.toContain('Escape3DWorld')
+    expect(scene).not.toContain('supabase/migrations')
+    expect(world).not.toContain('supabase/migrations')
+    expect(lib).not.toContain('supabase/migrations')
   })
 })

@@ -10,17 +10,21 @@ import {
   type EscapeRoom as EscapeRoomData,
 } from '@/lib/bibleEscape'
 import {
-  ESCAPE_3D_DEFAULT_AVATAR_PRESET,
+  ESCAPE_3D_CHARACTERS,
+  ESCAPE_3D_DEFAULT_CHARACTER,
   ESCAPE_3D_INTERACT_RADIUS,
   clampEscape3DTagPosition,
   getEscape3DAnchor,
   getEscape3DScene,
   nearbyEscape3DAnchors,
+  resolveEscape3DCharacter,
+  saveEscape3DCharacter,
   stepEscape3DPlayer,
   visibleEscape3DTagAnchors,
   type Escape3DPlayerState,
   type Escape3DSceneConfig,
 } from '@/lib/escapeWorld3D'
+import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import { bibleAvatarPresets, findBibleAvatarPreset, type BibleAvatarPreset } from '@/lib/pixelAvatar'
 import type { WorldJoystickInput } from '@/lib/worldJoystick'
 import { createEscape3DWorld, type Escape3DWorld } from './escape3dScenes'
@@ -56,18 +60,17 @@ const MOVEMENT_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'Arro
 const TAG_SAFE_TOP = 132
 const TAG_SAFE_BOTTOM = 196
 
-function readAvatarPreset(): BibleAvatarPreset {
-  const fallback =
-    findBibleAvatarPreset(ESCAPE_3D_DEFAULT_AVATAR_PRESET) ?? findBibleAvatarPreset('paul') ?? bibleAvatarPresets[0]
-  if (typeof window === 'undefined') return fallback
+function readCharacter(): BibleWorldCharacter {
+  if (typeof window === 'undefined') return ESCAPE_3D_DEFAULT_CHARACTER
   try {
-    const params = new URLSearchParams(window.location.search)
-    const raw = params.get('avatar') ?? params.get('character') ?? params.get('preset')
-    if (!raw) return fallback
-    return findBibleAvatarPreset(raw) ?? fallback
+    return resolveEscape3DCharacter({ query: window.location.search, storage: window.localStorage })
   } catch {
-    return fallback
+    return ESCAPE_3D_DEFAULT_CHARACTER
   }
+}
+
+function avatarPresetFor(character: BibleWorldCharacter): BibleAvatarPreset {
+  return findBibleAvatarPreset(character) ?? findBibleAvatarPreset('paul') ?? bibleAvatarPresets[0]
 }
 
 function solvedReference(room: EscapeRoomData): string {
@@ -115,10 +118,11 @@ export default function EscapeWorld3D({
   const config = getEscape3DScene(room.id)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const worldRef = useRef<Escape3DWorld | null>(null)
   const tagRefs = useRef(new Map<string, HTMLButtonElement>())
   const distancePillRef = useRef<HTMLSpanElement>(null)
 
-  const [avatarPreset] = useState<BibleAvatarPreset>(() => readAvatarPreset())
+  const [character, setCharacter] = useState<BibleWorldCharacter>(() => readCharacter())
   const [ready, setReady] = useState(false)
   const [nearState, setNearState] = useState<{ tagIds: string[]; activeId: string | null; distance: number }>({
     tagIds: [],
@@ -140,6 +144,7 @@ export default function EscapeWorld3D({
     sheet,
     room,
     config,
+    character,
   })
   const nearStateRef = useRef(nearState)
   const inputLockedRef = useRef(false)
@@ -148,7 +153,7 @@ export default function EscapeWorld3D({
   const readyRef = useRef(false)
 
   useEffect(() => {
-    latest.current = { onHotspot, onFallbackTo2D, solved, sheet, room, config }
+    latest.current = { onHotspot, onFallbackTo2D, solved, sheet, room, config, character }
     nearStateRef.current = nearState
     inputLockedRef.current = Boolean(sheet) || puzzleOpen || hintOpen
   })
@@ -164,6 +169,21 @@ export default function EscapeWorld3D({
   const handleStick = useCallback((input: WorldJoystickInput) => {
     stickRef.current = input
   }, [])
+
+  // 바울 ↔ 마리아 — 씬·WebGL 컨텍스트를 다시 만들지 않고 월드에 전환을 알린다.
+  const chooseCharacter = useCallback((next: BibleWorldCharacter) => {
+    setCharacter(next)
+    try {
+      saveEscape3DCharacter(window.localStorage, next)
+    } catch {
+      /* 저장소가 막혀 있으면 이번 방문에만 적용한다. */
+    }
+    worldRef.current?.setCharacter(next)
+  }, [])
+
+  useEffect(() => {
+    worldRef.current?.setCharacter(character)
+  }, [character])
 
   // ── 3D 월드 수명주기: 캔버스 · 렌더 루프 · 입력 · 정리 ─────────────────
   useEffect(() => {
@@ -214,6 +234,7 @@ export default function EscapeWorld3D({
       } catch {
         /* 컨텍스트가 사라진 뒤의 정리는 실패할 수 있다. */
       }
+      if (worldRef.current === world) worldRef.current = null
       world = null
       latest.current.onFallbackTo2D()
     }
@@ -286,11 +307,17 @@ export default function EscapeWorld3D({
       : null
 
     try {
-      world = createEscape3DWorld(canvas, sceneConfig, avatarPreset)
+      world = createEscape3DWorld(
+        canvas,
+        sceneConfig,
+        avatarPresetFor(latest.current.character),
+        latest.current.character,
+      )
     } catch {
       fail()
       return
     }
+    worldRef.current = world
     world.resize(root.clientWidth, root.clientHeight)
     observer?.observe(root)
     canvas.addEventListener('webglcontextlost', onContextLost)
@@ -405,6 +432,11 @@ export default function EscapeWorld3D({
         lastDataset = now
         root.dataset.playerPos = `${player.x.toFixed(2)},${player.z.toFixed(2)}`
         root.dataset.activeAnchor = active?.anchor.hotspotId ?? ''
+        const avatar = world.avatarState()
+        root.dataset.character = avatar.character
+        root.dataset.avatarMode = avatar.mode
+        root.dataset.avatarStatus = avatar.status
+        root.dataset.avatarRevision = avatar.revision ?? ''
       }
       frame = window.requestAnimationFrame(draw)
     }
@@ -419,11 +451,16 @@ export default function EscapeWorld3D({
       } catch {
         /* noop */
       }
+      if (worldRef.current === world) worldRef.current = null
       world = null
       delete root.dataset.playerPos
       delete root.dataset.activeAnchor
+      delete root.dataset.character
+      delete root.dataset.avatarMode
+      delete root.dataset.avatarStatus
+      delete root.dataset.avatarRevision
     }
-  }, [room.id, avatarPreset])
+  }, [room.id])
 
   // 시트/퍼즐/힌트가 열려 있으면 Esc로 닫는다(풀린 퍼즐 시트는 CTA로만 닫힘).
   useEffect(() => {
@@ -506,6 +543,7 @@ export default function EscapeWorld3D({
       data-escape-3d-ready={ready ? 'true' : 'false'}
       data-active-anchor={activeAnchorId ?? ''}
       data-solved={solved ? 'true' : 'false'}
+      data-character={character}
     >
       <canvas ref={canvasRef} className={styles.canvas} aria-label={`${room.title} 3D 장면`} />
 
@@ -609,6 +647,20 @@ export default function EscapeWorld3D({
             <span className={styles.clueCount}>
               {foundCount}/{clues.length}
             </span>
+          </div>
+          <div className={styles.characterToggle} role="group" aria-label="캐릭터" data-character-toggle>
+            {ESCAPE_3D_CHARACTERS.map(({ id, name }) => (
+              <button
+                key={id}
+                type="button"
+                className={`${styles.characterOption} ${character === id ? styles.characterOptionActive : ''}`}
+                aria-pressed={character === id}
+                data-character-option={id}
+                onClick={() => chooseCharacter(id)}
+              >
+                {name}
+              </button>
+            ))}
           </div>
           <span className={styles.scriptureTag}>{room.scripture}</span>
         </div>

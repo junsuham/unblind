@@ -48,9 +48,27 @@ import {
   type Texture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import type { BibleAvatarPreset } from '@/lib/pixelAvatar'
-import { escape3DTransition, type Escape3DPlayerState, type Escape3DSceneConfig } from '@/lib/escapeWorld3D'
+import { parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
+import { findBibleAvatarPreset, type BibleAvatarPreset } from '@/lib/pixelAvatar'
+import {
+  ESCAPE_3D_WALK_SPEED,
+  escape3DTransition,
+  type Escape3DPlayerState,
+  type Escape3DSceneConfig,
+} from '@/lib/escapeWorld3D'
+import { createBibleWorldAvatarPool } from '../pray/bibleWorldAvatarPool'
+import type { AuthoredBibleWorldAvatar, BibleWorldMotion } from '../pray/chapelArtAssets'
 import { createWorldAvatar } from '../pray/unblindWorldAvatar'
+
+/**
+ * 방탈출 이동 속도(ESCAPE_3D_WALK_SPEED)에 맞춘 발걸음 — 바이블 월드 GLB 아바타의
+ * Idle / Walk / Run 전환과 보폭 타이밍을 이 방탈출의 실제 이동 속도에 맞춘다.
+ */
+const playerMotion: BibleWorldMotion = {
+  walkSpeed: ESCAPE_3D_WALK_SPEED,
+  runThreshold: ESCAPE_3D_WALK_SPEED + 0.35,
+  runSpeed: ESCAPE_3D_WALK_SPEED * (5 / 3),
+}
 
 type Rgb = string
 
@@ -693,18 +711,29 @@ export type Escape3DWorldState = {
 
 export type Escape3DProjected = { left: number; top: number; visible: boolean }
 
+/** 지금 플레이어를 그리고 있는 아바타 — 준비된 바이블 월드 GLB 또는 기존 절차적 폴백. */
+export type Escape3DAvatarState = {
+  character: BibleWorldCharacter
+  mode: 'glb' | 'fallback'
+  status: 'loading' | 'ready' | 'error'
+  revision: string | null
+}
+
 export type Escape3DWorld = {
   resize(width: number, height: number): void
   render(state: Escape3DWorldState): void
   project(x: number, y: number, z: number): Escape3DProjected
   pickAnchor(left: number, top: number): string | null
+  /** 씬을 다시 만들지 않고 플레이어 캐릭터만 바울 ↔ 마리아로 전환한다. */
+  setCharacter(character: BibleWorldCharacter): void
+  avatarState(): Escape3DAvatarState
   dispose(): void
 }
 
 type InternalScene = {
   update(state: Escape3DWorldState, elapsed: number, dawnProgress: number, reducedMotion: boolean): void
   dispose(): void
-  addPlayer(avatar: ReturnType<typeof createWorldAvatar>): void
+  addPlayer(avatar: { root: Object3D }): void
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -758,6 +787,7 @@ export function createEscape3DWorld(
   canvas: HTMLCanvasElement,
   config: Escape3DSceneConfig,
   avatarPreset: BibleAvatarPreset,
+  initialCharacter?: BibleWorldCharacter,
 ): Escape3DWorld {
   // SwiftShader 같은 소프트웨어 WebGL은 렌더 비용이 커서 안티앨리어스·해상도를 낮춘다.
   const software = detectSoftwareWebGL()
@@ -788,14 +818,99 @@ export function createEscape3DWorld(
         ? buildGalilee(builder)
         : buildTomb(builder)
 
-  const playerAvatar = createWorldAvatar(avatarPreset)
-  playerAvatar.root.traverse((part) => {
-    if (part instanceof Mesh) {
-      part.castShadow = false
-      part.receiveShadow = true
-    }
+  const playerAvatarScope = {
+    /** 현재 선택된 캐릭터 — 전환 중 늦게 끝난 이전 요청이 현재 선택을 덮지 않는 가드. */
+    activeCharacter: (parseBibleWorldCharacter(initialCharacter) ??
+      parseBibleWorldCharacter(avatarPreset.id) ??
+      'paul') as BibleWorldCharacter,
+    /** 선택이 바뀔 때마다 올라가는 세대 번호 — 비동기 완료 시점의 선택 일치를 확인한다. */
+    generation: 0,
+    authored: null as AuthoredBibleWorldAvatar | null,
+    authoredCharacter: null as BibleWorldCharacter | null,
+    fallback: null as ReturnType<typeof createWorldAvatar> | null,
+    fallbackCharacter: null as BibleWorldCharacter | null,
+  }
+  const avatars = createBibleWorldAvatarPool(() => {
+    /* 소스가 준비되면 다음 render()의 syncPlayerAvatar가 교체한다. */
   })
-  internal.addPlayer(playerAvatar)
+  avatars.ensure(playerAvatarScope.activeCharacter)
+
+  function presetFor(character: BibleWorldCharacter): BibleAvatarPreset {
+    return findBibleAvatarPreset(character) ?? avatarPreset
+  }
+
+  function addFallback(character: BibleWorldCharacter) {
+    if (playerAvatarScope.fallback && playerAvatarScope.fallbackCharacter === character) return
+    releaseFallback()
+    const fallback = createWorldAvatar(presetFor(character))
+    fallback.root.traverse((part) => {
+      if (part instanceof Mesh) {
+        part.castShadow = false
+        part.receiveShadow = true
+      }
+    })
+    internal.addPlayer(fallback)
+    playerAvatarScope.fallback = fallback
+    playerAvatarScope.fallbackCharacter = character
+  }
+
+  function releaseFallback() {
+    const fallback = playerAvatarScope.fallback
+    playerAvatarScope.fallback = null
+    playerAvatarScope.fallbackCharacter = null
+    if (!fallback) return
+    try {
+      fallback.root.visible = false
+      fallback.root.removeFromParent()
+      fallback.dispose()
+    } catch {
+      /* noop */
+    }
+  }
+
+  function releaseAuthored() {
+    const authored = playerAvatarScope.authored
+    playerAvatarScope.authored = null
+    playerAvatarScope.authoredCharacter = null
+    if (!authored) return
+    try {
+      authored.dispose()
+    } catch {
+      /* noop */
+    }
+  }
+
+  // 초기 렌더 · 로딩 중 · 실패 시에는 기존 createWorldAvatar 폴백을 먼저 보여 준다.
+  addFallback(playerAvatarScope.activeCharacter)
+
+  /** GLB 소스가 준비된 현재 캐릭터를 AuthoredBibleWorldAvatar로 교체한다(위치·프레임 상태 이어받기). */
+  function syncPlayerAvatar(player: Escape3DPlayerState) {
+    const wanted = playerAvatarScope.activeCharacter
+    if (playerAvatarScope.authored && playerAvatarScope.authoredCharacter === wanted) return
+    if (avatars.status(wanted) !== 'ready') return
+    const generation = playerAvatarScope.generation
+    const next = avatars.create(wanted, playerMotion)
+    if (!next) return
+    // 로딩 중 다른 캐릭터로 바뀌었거나 늦게 도착했으면 버린다.
+    if (generation !== playerAvatarScope.generation || wanted !== playerAvatarScope.activeCharacter) {
+      next.dispose()
+      return
+    }
+    next.root.traverse((part) => {
+      if (part instanceof Mesh) {
+        part.castShadow = false
+        part.receiveShadow = true
+      }
+    })
+    next.root.position.set(player.x, 0, player.z)
+    next.root.visible = true
+    releaseAuthored()
+    internal.addPlayer(next)
+    playerAvatarScope.authored = next
+    playerAvatarScope.authoredCharacter = wanted
+    releaseFallback()
+  }
+
   const playerShadow = createPlayerShadow(builder)
 
   const view = new PerspectiveCamera(56, 1, 0.1, 120)
@@ -808,6 +923,7 @@ export function createEscape3DWorld(
   let initialized = false
   let lastNow = 0
   let elapsed = 0
+  let lastPlayer: Escape3DPlayerState = { x: config.spawn.x, z: config.spawn.z, heading: config.spawn.heading, speed: 0 }
   const ray = new Raycaster()
   const ndc = new Vector2()
   const sphere = new Sphere()
@@ -862,15 +978,34 @@ export function createEscape3DWorld(
       const transition = escape3DTransition(state.solved, state.solvedElapsedMs)
       internal.update(state, elapsed, transition.dawn, state.reducedMotion)
 
-      playerAvatar.root.position.set(state.player.x, 0, state.player.z)
-      playerAvatar.update({
-        heading: state.player.heading,
-        speed: state.player.speed,
-        time: state.nowMs / 1000,
-        delta: Math.max(0.001, step),
-        reducedMotion: state.reducedMotion,
-        pose: 'stand',
-      })
+      lastPlayer = state.player
+      syncPlayerAvatar(state.player)
+      const frameDelta = Math.max(0.001, step)
+      if (playerAvatarScope.authored) {
+        // 바이블 월드의 실제 GLB 캐릭터 — 위치·회전을 이어받아 Idle/Walk 발걸음을 그린다.
+        const authored = playerAvatarScope.authored
+        authored.root.position.set(state.player.x, 0, state.player.z)
+        authored.update({
+          heading: state.player.heading,
+          speed: state.player.speed,
+          time: state.nowMs / 1000,
+          delta: frameDelta,
+          reducedMotion: state.reducedMotion,
+          pose: 'stand',
+        })
+      } else if (playerAvatarScope.fallback) {
+        // 로딩 중 · 실패 시의 기존 절차적 아바타 폴백.
+        const fallback = playerAvatarScope.fallback
+        fallback.root.position.set(state.player.x, 0, state.player.z)
+        fallback.update({
+          heading: state.player.heading,
+          speed: state.player.speed,
+          time: state.nowMs / 1000,
+          delta: frameDelta,
+          reducedMotion: state.reducedMotion,
+          pose: 'stand',
+        })
+      }
       playerShadow.shortShadow.position.x = state.player.x + 0.02
       playerShadow.shortShadow.position.z = state.player.z - 0.02
       playerShadow.longShadow.position.x = state.player.x + 0.52
@@ -904,6 +1039,34 @@ export function createEscape3DWorld(
       return best?.hotspotId ?? null
     },
 
+    setCharacter(character) {
+      if (disposed) return
+      const next = parseBibleWorldCharacter(character)
+      if (!next) return
+      avatars.ensure(next)
+      if (next === playerAvatarScope.activeCharacter) return
+      playerAvatarScope.activeCharacter = next
+      playerAvatarScope.generation += 1
+      if (avatars.status(next) === 'ready') {
+        syncPlayerAvatar(lastPlayer)
+      } else {
+        // 새 캐릭터 GLB가 준비될 때까지는 그 캐릭터의 기존 폴백으로 즉시 바꿔 보여 준다.
+        releaseAuthored()
+        addFallback(next)
+      }
+    },
+
+    avatarState() {
+      const character = playerAvatarScope.activeCharacter
+      const authored = playerAvatarScope.authored !== null && playerAvatarScope.authoredCharacter === character
+      return {
+        character,
+        mode: authored ? 'glb' : 'fallback',
+        status: avatars.status(character),
+        revision: authored ? playerAvatarScope.authored?.revision ?? null : null,
+      }
+    },
+
     dispose() {
       if (disposed) return
       disposed = true
@@ -912,8 +1075,10 @@ export function createEscape3DWorld(
       } catch {
         /* 컨텍스트가 이미 사라졌으면 정리 호출이 거절될 수 있다. */
       }
+      releaseAuthored()
+      releaseFallback()
       try {
-        playerAvatar.dispose()
+        avatars.dispose()
       } catch {
         /* noop */
       }
