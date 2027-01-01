@@ -1,6 +1,6 @@
 /**
- * 바이블 방탈출 3D — jesus-4(겟세마네의 밤) · jesus-5(새벽의 빈 무덤) 전용 씬 설정과
- * 순수 이동/충돌/근접 판정/문·빛 전환/보기 모드 저장 로직.
+ * 바이블 방탈출 3D — jesus-1(갈릴리 해변) · jesus-4(겟세마네의 밤) · jesus-5(새벽의 빈 무덤)
+ * 전용 씬 설정과 순수 이동/충돌/근접 판정/문·빛 전환/보기 모드 저장 로직.
  *
  * React·Three.js에 의존하지 않는 순수 모듈이라 단위 테스트에서 그대로 검증한다.
  * 단서·정답·힌트·진행 상태는 bibleEscape.ts를 그대로 재사용하고, 여기서는
@@ -8,8 +8,8 @@
  */
 
 export type Escape3DViewMode = '3d' | '2d'
-export type Escape3DRoomId = 'jesus-4' | 'jesus-5'
-export type Escape3DSceneKind = 'gethsemane' | 'tomb'
+export type Escape3DRoomId = 'jesus-1' | 'jesus-4' | 'jesus-5'
+export type Escape3DSceneKind = 'galilee' | 'gethsemane' | 'tomb'
 
 export const ESCAPE_3D_VIEW_MODE_STORAGE_KEY = 'unblind-bible-escape-view-mode-v1'
 export const ESCAPE_3D_DEFAULT_VIEW_MODE: Escape3DViewMode = '3d'
@@ -53,6 +53,19 @@ export type Escape3DSceneConfig = {
   showProximityRing: boolean
 }
 
+const GALILEE_ANCHORS: readonly Escape3DAnchor[] = [
+  // 그물 더미 — 해변 왼쪽 모래 위에 쌓인 찢어진 그물.
+  { hotspotId: 'net', x: -2.55, y: 0.62, z: 1.35, interactX: -2.3, interactZ: 1.4, hitRadius: 1.05 },
+  // 나무배 — 물가에 닿아 있는 작은 갈릴리 목선.
+  { hotspotId: 'boat', x: 3.0, y: 0.98, z: -1.2, interactX: 2.25, interactZ: -0.35, hitRadius: 1.4 },
+  // 노 두 개 — 배 곁 모래 위에 나란히 누운 나무 노.
+  { hotspotId: 'oars', x: 0.78, y: 0.24, z: -0.45, interactX: 0.78, interactZ: -0.45, hitRadius: 0.9 },
+  // 새벽 등불 — 오른쪽 바위 위에 놓인 1세기 토기 등잔.
+  { hotspotId: 'lantern', x: 3.4, y: 0.95, z: 1.95, interactX: 3.1, interactZ: 1.95, hitRadius: 0.85 },
+  // 떠오르는 해 — 호수 수평선 위 아침 해. 물가에 다가서거나 하늘을 탭해 살펴본다.
+  { hotspotId: 'sun', x: 1.6, y: 7.45, z: -26, interactX: 0.25, interactZ: -2.3, hitRadius: 3.4, sky: true },
+]
+
 const GETHSEMANE_ANCHORS: readonly Escape3DAnchor[] = [
   // 감람나무 — 길 왼쪽 큰 감람나무 줄기.
   { hotspotId: 'olive', x: -2.75, y: 1.72, z: 2.72, interactX: -2.35, interactZ: 3.05, hitRadius: 1.15 },
@@ -80,6 +93,23 @@ const TOMB_ANCHORS: readonly Escape3DAnchor[] = [
 ]
 
 export const ESCAPE_3D_SCENES: readonly Escape3DSceneConfig[] = [
+  {
+    id: 'jesus-1',
+    kind: 'galilee',
+    spawn: { x: 0.25, z: 5.2, heading: Math.PI },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -2.55, maxZ: 6.9 },
+    colliders: [
+      { x: -2.5, z: 1.35, radius: 0.52 }, // 그물 더미
+      { x: 3.0, z: -1.2, radius: 0.92 }, // 나무배
+      { x: 3.4, z: 1.95, radius: 0.46 }, // 등불 바위
+      { x: -3.95, z: 4.7, radius: 0.55 }, // 왼쪽 감람나무
+      { x: -4.2, z: -1.1, radius: 0.5 }, // 물가 왼쪽 감람나무
+      { x: -3.6, z: -1.3, radius: 0.42 }, // 물가 왼쪽 바위
+      { x: 4.25, z: 0.9, radius: 0.45 }, // 오른쪽 바위
+    ],
+    anchors: GALILEE_ANCHORS,
+    showProximityRing: true,
+  },
   {
     id: 'jesus-4',
     kind: 'gethsemane',
@@ -125,6 +155,25 @@ export function getEscape3DScene(roomId: string): Escape3DSceneConfig | null {
 
 export function getEscape3DAnchor(scene: Escape3DSceneConfig, hotspotId: string): Escape3DAnchor | undefined {
   return scene.anchors.find((anchor) => anchor.hotspotId === hotspotId)
+}
+
+// ── 로비 3D 배지 판정 ──────────────────────────────────────────────────────
+
+export type Escape3DThemeLike = { rooms: readonly { id: string }[] }
+
+/** 테마 안에 3D로 열리는 방이 하나라도 있는지 — 로비 카드의 3D 배지 판정. */
+export function hasEscape3DRooms(theme: Escape3DThemeLike | null | undefined): boolean {
+  return Boolean(theme?.rooms?.some((room) => isEscape3DRoom(room.id)))
+}
+
+/** 3D로 열리는 방 번호(1부터) 목록 — 예: '3D · 1·4·5번 방'. */
+export function escape3DRoomNumbers(theme: Escape3DThemeLike | null | undefined): number[] {
+  if (!theme?.rooms) return []
+  const numbers: number[] = []
+  theme.rooms.forEach((room, index) => {
+    if (isEscape3DRoom(room.id)) numbers.push(index + 1)
+  })
+  return numbers
 }
 
 // ── 이동 · 충돌 ────────────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ import {
   type EscapeProgress,
   type EscapeTheme,
 } from '@/lib/bibleEscape'
+import { escape3DRoomNumbers, hasEscape3DRooms } from '@/lib/escapeWorld3D'
 import styles from './escape.module.css'
 
 function difficultyClass(difficulty: EscapeDifficulty): string {
@@ -46,6 +47,9 @@ export default function EscapeLobby() {
         : '첫 도전을 기다리는 중'
     const actionLabel = completed ? '결과 보기' : inProgress ? '이어하기' : '시작하기'
     const percent = total > 0 ? Math.round((cleared / total) * 100) : 0
+    const threeD = hasEscape3DRooms(theme)
+    const threeDRoomNumbers = escape3DRoomNumbers(theme)
+    const threeDLabel = `3D · ${threeDRoomNumbers.join('·')}번 방`
 
     return (
       <Link
@@ -53,7 +57,7 @@ export default function EscapeLobby() {
         href={`/escape/${theme.id}`}
         className={`${styles.card} ${styles.themeCard}`}
         data-theme-card={theme.id}
-        aria-label={`${theme.title}, 난이도 ${theme.difficulty}, ${theme.estimatedMinutes}, ${actionLabel}`}
+        aria-label={`${theme.title}, 난이도 ${theme.difficulty}, ${theme.estimatedMinutes}${threeD ? `, ${threeDLabel}` : ''}, ${actionLabel}`}
       >
         <div className={styles.coverWrap}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -68,7 +72,19 @@ export default function EscapeLobby() {
           />
           <span className={styles.coverScrim} aria-hidden="true" />
           <span className={styles.coverTop}>
-            <span className={difficultyClass(theme.difficulty)}>난이도 {theme.difficulty}</span>
+            <span className={styles.coverTopLeft}>
+              <span className={difficultyClass(theme.difficulty)}>난이도 {theme.difficulty}</span>
+              {threeD && (
+                <span className={styles.cover3dChip} data-lobby-3d-badge={theme.id} aria-label={threeDLabel}>
+                  <span className={styles.cover3dMark} aria-hidden="true">
+                    3D
+                  </span>
+                  <span className={styles.cover3dRooms} aria-hidden="true">
+                    {threeDRoomNumbers.join('·')}번 방
+                  </span>
+                </span>
+              )}
+            </span>
             {best && (
               <span className={`${styles.coverChip} ${styles.coverChipGold}`}>
                 🏆 최고 {formatElapsed(best.elapsedMs)}

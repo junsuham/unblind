@@ -511,7 +511,7 @@ export default function EscapeWorld3D({
 
       {!ready && (
         <div className={styles.loading} role="status" aria-live="polite">
-          3D 동산을 준비하는 중…
+          3D 장면을 준비하는 중…
         </div>
       )}
 
@@ -911,7 +911,8 @@ function ClueSheetBody({
   foundCount: number
   onClose: () => void
 }) {
-  const isClayLamp = room.id === 'jesus-4' && clue.id === 'lantern'
+  // 겟세마네(jesus-4)와 갈릴리 해변(jesus-1)의 등불 단서는 붉은 등롱 이모지 대신 1세기 토기 등잔 SVG로 보여 준다.
+  const isClayLamp = (room.id === 'jesus-1' || room.id === 'jesus-4') && clue.id === 'lantern'
   return (
     <div className={styles.sheetBody}>
       <span className={styles.eyebrowPill} data-clue-badge>
