@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { User } from '@supabase/supabase-js'
 import { getRequestUser } from '@/lib/requestUser'
+import { isEligibleReferenceAge } from '@/lib/profile'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 export async function getCommunityRequestUser(request: Request): Promise<User | null> {
@@ -25,9 +26,7 @@ export async function getCommunityRequestUser(request: Request): Promise<User | 
     allowedUser?.status !== 'active' ||
     !allowedUser.agreed_at ||
     !profile?.completed_at ||
-    profile.reference_age === null ||
-    profile.reference_age < 20 ||
-    profile.reference_age > 59
+    !isEligibleReferenceAge(profile.reference_age)
   ) {
     return null
   }

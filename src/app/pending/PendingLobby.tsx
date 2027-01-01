@@ -96,7 +96,7 @@ export default function PendingLobby({
         <p className="mt-1.5 text-[12.5px] leading-[18px] tracking-[-0.01em] text-[var(--ub-text-secondary)]">
           {referenceAge !== null
             ? `연령(${referenceYear}년도 기준 ${referenceAge}세)과 교회 정보가 접수됐어요.`
-            : '연령과 교회 정보가 접수됐어요.'}{' '}
+            : '교회 정보가 접수됐어요.'}{' '}
           운영자가 확인하고 승인하면{' '}
           <strong className="font-semibold text-[var(--ub-text-primary)]">
             별도 재가입 없이 바로 입장

@@ -1,23 +1,23 @@
 import { requireAdmin } from '@/lib/adminAuth'
 import { listAllAuthUsers } from '@/lib/adminUsers'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { occupationLabels, type Occupation } from '@/lib/profile'
+import {
+  canOverrideAgeUnverified,
+  getProfileApprovalBlockReasons,
+  type Occupation,
+} from '@/lib/profile'
 import AddAllowedUserForm from './AddAllowedUserForm'
-import AdminUserActionButtons from './AdminUserActionButtons'
 import {
   AdminHeader,
   AdminListGroup,
-  AdminListRow,
   AdminNotice,
   AdminPageShell,
   AdminStatCard,
   AdminStatGrid,
 } from '../components/AdminIOS'
-import { Emoji3D } from '@/app/components/ui/Emoji3D'
+import { UserRows, type AccessStatus, type ManagedUserRow } from './UserRows'
 
 export const dynamic = 'force-dynamic'
-
-type AccessStatus = 'pending' | 'active' | 'blocked'
 
 type AllowedUserRow = {
   email: string
@@ -32,44 +32,16 @@ type AllowedUserRow = {
 type ProfileRow = {
   email: string
   nickname: string
-  birth_date: string
-  reference_age: number
+  birth_date: string | null
+  reference_age: number | null
   church_name: string
   church_address: string
   church_department: string | null
   church_info_consent_at: string | null
   occupation: Occupation
-  completed_at: string
+  completed_at: string | null
   agreed_at: string | null
   agreed_version: string | null
-}
-
-type ManagedUserRow = {
-  email: string
-  status: AccessStatus
-  provider: string
-  memo: string | null
-  accessCreatedAt: string | null
-  signedUpAt: string | null
-  agreedAt: string | null
-  lastSeenAt: string | null
-  profileComplete: boolean
-  nickname: string | null
-  birthDate: string | null
-  referenceAge: number | null
-  churchName: string | null
-  churchAddress: string | null
-  churchDepartment: string | null
-  churchInfoConsentAt: string | null
-  occupation: Occupation | null
-}
-
-function formatDate(value: string | null) {
-  if (!value) {
-    return '-'
-  }
-
-  return new Date(value).toLocaleString('ko-KR')
 }
 
 function formatProvider(provider: unknown, providers: unknown) {
@@ -88,162 +60,6 @@ function formatProvider(provider: unknown, providers: unknown) {
   }
 
   return values[0] ?? '소셜 계정'
-}
-
-function UserRows({
-  users,
-  emptyTitle,
-  emptyDescription,
-}: {
-  users: ManagedUserRow[]
-  emptyTitle: string
-  emptyDescription: string
-}) {
-  return (
-    <>
-      {users.map((user) => {
-        const statusText =
-          user.status === 'pending'
-            ? '승인 대기'
-            : user.status === 'active'
-              ? '승인됨'
-              : '차단됨'
-
-        const statusClass =
-          user.status === 'pending'
-            ? 'bg-[var(--ub-warning-soft)] text-[var(--ub-warning-text)]'
-            : user.status === 'active'
-              ? 'bg-[var(--admin-success-soft)] text-[var(--admin-success)]'
-              : 'bg-[var(--ub-danger-soft)] text-[var(--ub-danger-text)]'
-
-        return (
-          <AdminListRow
-            key={user.email}
-            title={user.email}
-            subtitle={`${user.provider} · ${statusText}${user.nickname ? ` · ${user.nickname}` : ''}`}
-            leading={
-              user.status === 'pending'
-                ? <Emoji3D name="hourglass" size={27} />
-                : user.status === 'active'
-                  ? <Emoji3D name="person" size={27} />
-                  : <Emoji3D name="prohibited" size={27} />
-            }
-            trailing={
-              <span
-                className={`rounded-full px-3 py-1 ios-caption font-semibold ${statusClass}`}
-              >
-                {statusText}
-              </span>
-            }
-          >
-            <div className="rounded-[18px] bg-[var(--ub-surface-muted)] p-4 ios-secondary text-[var(--ub-text-secondary)]">
-              <p>
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  프로필:
-                </span>{' '}
-                {user.profileComplete ? '입력 완료' : '미입력'}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  앱 아이디:
-                </span>{' '}
-                {user.nickname || '-'}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  생년월일 / 기준 나이:
-                </span>{' '}
-                {user.birthDate || '-'} / {user.referenceAge ?? '-'}세
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  출석 교회:
-                </span>{' '}
-                {user.churchName || '-'}
-                {user.churchAddress ? ` · ${user.churchAddress}` : ''}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  하위 부서:
-                </span>{' '}
-                {user.churchDepartment || '-'}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  교회 정보 동의:
-                </span>{' '}
-                {formatDate(user.churchInfoConsentAt)}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  현재 상태:
-                </span>{' '}
-                {user.occupation ? occupationLabels[user.occupation] : '-'}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  소셜 가입:
-                </span>{' '}
-                {formatDate(user.signedUpAt)}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  승인 등록:
-                </span>{' '}
-                {formatDate(user.accessCreatedAt)}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  약속 동의:
-                </span>{' '}
-                {formatDate(user.agreedAt)}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  최근 활동:
-                </span>{' '}
-                {formatDate(user.lastSeenAt)}
-              </p>
-
-              <p className="mt-1">
-                <span className="font-semibold text-[var(--ub-text-primary)]">
-                  메모:
-                </span>{' '}
-                {user.memo || '-'}
-              </p>
-            </div>
-
-            <AdminUserActionButtons
-              email={user.email}
-              status={user.status}
-              memo={user.memo}
-              profileComplete={user.profileComplete}
-            />
-          </AdminListRow>
-        )
-      })}
-
-      {users.length === 0 && (
-        <div className="px-5 py-10 text-center">
-          <p className="ios-title text-[var(--ub-text-primary)]">
-            {emptyTitle}
-          </p>
-
-          <p className="mt-2 ios-secondary">{emptyDescription}</p>
-        </div>
-      )}
-    </>
-  )
 }
 
 export default async function AdminUsersPage() {
@@ -316,6 +132,8 @@ export default async function AdminUsersPage() {
       churchDepartment: profile?.church_department ?? null,
       churchInfoConsentAt: profile?.church_info_consent_at ?? null,
       occupation: profile?.occupation ?? null,
+      blockReasons: getProfileApprovalBlockReasons(profile ?? null),
+      canOverrideAge: canOverrideAgeUnverified(profile ?? null),
     }
   })
 
@@ -377,7 +195,7 @@ export default async function AdminUsersPage() {
       <div className="mb-6">
         <AdminListGroup
           title={`승인 대기 ${pendingUsers.length}`}
-          footer="프로필 입력이 완료된 가입자의 연령·교회·현재 상태를 확인한 뒤 승인해주세요."
+          footer="프로필 입력과 교회 정보 동의가 끝난 가입자의 연령·현재 상태를 확인한 뒤 승인해주세요. 연령 미확인만 남은 계정은 사유를 남겨 예외 승인할 수 있습니다."
         >
           <UserRows
             users={pendingUsers}
