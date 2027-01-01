@@ -3,7 +3,11 @@ import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabaseServer'
 import { getMissionRoomGatePath, getMissionRoomReturn } from '@/lib/missionRoomReturn'
 import { getVerifiedSocialAge } from '@/lib/socialAge'
-import { getProfileReferenceYear } from '@/lib/profile'
+import {
+  getMinimumAgeMessage,
+  getProfileReferenceYear,
+  isEligibleReferenceAge,
+} from '@/lib/profile'
 import ProfileSetupForm from './ProfileSetupForm'
 import { AppShell } from '@/app/components/ui/AppShell'
 
@@ -34,16 +38,24 @@ export default async function ProfileSetupPage({ searchParams }: PageProps<'/pro
       reference_age: number | null
     }>()
 
-  if (profile?.completed_at && profile.church_info_consent_at) {
-    // Only return to the room if its existing age/profile gate can advance.
-    if (!next || (profile.reference_age !== null && profile.reference_age >= 20 && profile.reference_age <= 59)) {
-      redirect(next ?? '/')
-    }
+  // Only leave this page when the shared membership gate can actually pass.
+  // A completed profile with a NULL/ineligible reference_age must stay here so
+  // the user can re-verify instead of bouncing between '/' and '/profile/setup'.
+  if (
+    profile?.completed_at &&
+    profile.church_info_consent_at &&
+    isEligibleReferenceAge(profile.reference_age ?? null)
+  ) {
+    redirect(next ?? '/')
   }
 
   const verifiedAge = getVerifiedSocialAge(user)
   if (!verifiedAge) {
     redirect(getMissionRoomGatePath('/login', next, 'Google 계정의 연령 확인이 필요합니다. 다시 로그인해주세요.'))
+  }
+
+  if (!isEligibleReferenceAge(verifiedAge.referenceAge)) {
+    redirect(getMissionRoomGatePath('/login', next, getMinimumAgeMessage()))
   }
 
   return (

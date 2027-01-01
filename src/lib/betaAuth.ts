@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { isEligibleReferenceAge } from '@/lib/profile'
 import { getMissionRoomGatePath, type MissionRoomReturn } from '@/lib/missionRoomReturn'
 
 type AllowedUser = {
@@ -12,7 +13,7 @@ type AllowedUser = {
 
 type UserProfileGate = {
   completed_at: string
-  reference_age: number
+  reference_age: number | null
   nickname: string
 }
 
@@ -65,11 +66,7 @@ async function resolveAllowedSession(): Promise<AllowedGate> {
       .maybeSingle<AllowedUser>(),
   ])
 
-  if (
-    !profile?.completed_at ||
-    profile.reference_age < 20 ||
-    profile.reference_age > 59
-  ) {
+  if (!profile?.completed_at || !isEligibleReferenceAge(profile.reference_age)) {
     return { ok: false, gate: '/profile/setup' }
   }
 

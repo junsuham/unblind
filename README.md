@@ -31,7 +31,7 @@ https://<project-ref>.supabase.co/auth/v1/callback
 
 Google must provide the `email`, `profile`, and `user.birthday.read` scopes.
 Enable the Google People API so the app can verify the current Asia/Seoul-year age
-policy (20–59) without asking the user to type a birth year. After the first
+policy (adults 20 and older, no upper age limit) without asking the user to type a birth year. After the first
 sign-in, the account appears in the admin participant page as pending. An
 administrator must approve it, which creates an active entry in `allowed_users`,
 before the user can access the community.

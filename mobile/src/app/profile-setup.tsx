@@ -96,7 +96,7 @@ export default function ProfileSetupScreen() {
       <Card style={{ gap: 18 }}>
         <View>
           <Text style={{ color: colors.text, fontWeight: '800' }}>소셜 계정 연령 확인 완료</Text>
-          <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 5 }}>가입 가능 연령인 20~59세로 확인했습니다. 생년월일은 다른 사용자에게 공개되지 않습니다.</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 5 }}>성인(20세 이상) 가입 기준으로 확인했습니다. 생년월일은 다른 사용자에게 공개되지 않습니다.</Text>
         </View>
 
         <View>

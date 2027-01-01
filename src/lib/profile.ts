@@ -1,5 +1,11 @@
 export const MIN_PROFILE_AGE = 20
-export const MAX_PROFILE_AGE = 59
+/**
+ * 가입 연령은 성인(20세 이상)만 유지하고 상한은 없다.
+ * 아래 값은 제품상 상한이 아니라, 생년월일 오류로 비현실적인 나이가 저장되지
+ * 않도록 DB CHECK(user_profiles.reference_age between 0 and 130)와 맞춘
+ * 기술적 안전 상한이다.
+ */
+const MAX_SUPPORTED_REFERENCE_AGE = 130
 
 const PROFILE_REFERENCE_TIME_ZONE = 'Asia/Seoul'
 
@@ -140,8 +146,92 @@ export function getReferenceAge(
   return referenceYear - year
 }
 
-export function isEligibleReferenceAge(age: number | null): age is number {
-  return age !== null && age >= MIN_PROFILE_AGE && age <= MAX_PROFILE_AGE
+export function isEligibleReferenceAge(
+  age: number | null | undefined
+): age is number {
+  return (
+    typeof age === 'number' &&
+    Number.isInteger(age) &&
+    age >= MIN_PROFILE_AGE &&
+    age <= MAX_SUPPORTED_REFERENCE_AGE
+  )
+}
+
+export function getMinimumAgeMessage(
+  referenceYear: number = getProfileReferenceYear()
+) {
+  return `${referenceYear}년도 기준 ${MIN_PROFILE_AGE}세 이상만 가입할 수 있습니다.`
+}
+
+export type ProfileApprovalBlockReason =
+  | 'PROFILE_INCOMPLETE'
+  | 'CHURCH_CONSENT_MISSING'
+  | 'AGE_UNVERIFIED'
+  | 'UNDERAGE'
+
+export const PROFILE_APPROVAL_BLOCK_REASON_LABELS: Record<
+  ProfileApprovalBlockReason,
+  string
+> = {
+  PROFILE_INCOMPLETE: '프로필 미입력',
+  CHURCH_CONSENT_MISSING: '교회 정보 동의 없음',
+  AGE_UNVERIFIED: '연령 미확인',
+  UNDERAGE: '20세 미만',
+}
+
+export type ProfileApprovalSnapshot = {
+  completed_at?: string | null
+  church_info_consent_at?: string | null
+  reference_age?: number | null
+} | null
+
+/**
+ * 관리자 가입 승인을 막는 사유를 구체적인 코드로 돌려준다.
+ * - PROFILE_INCOMPLETE: 가입 정보 입력(completed_at) 없음
+ * - CHURCH_CONSENT_MISSING: 교회 정보 동의(church_info_consent_at) 없음
+ * - AGE_UNVERIFIED: 기준 나이(reference_age)가 없거나 값이 올바르지 않음
+ * - UNDERAGE: 기준 나이가 20세 미만으로 확인됨(예외 승인 불가)
+ */
+export function getProfileApprovalBlockReasons(
+  profile: ProfileApprovalSnapshot
+): ProfileApprovalBlockReason[] {
+  const reasons: ProfileApprovalBlockReason[] = []
+
+  if (!profile?.completed_at) {
+    reasons.push('PROFILE_INCOMPLETE')
+  }
+
+  if (!profile?.church_info_consent_at) {
+    reasons.push('CHURCH_CONSENT_MISSING')
+  }
+
+  const age = profile?.reference_age
+
+  if (typeof age !== 'number' || !Number.isFinite(age)) {
+    reasons.push('AGE_UNVERIFIED')
+  } else if (age < MIN_PROFILE_AGE) {
+    reasons.push('UNDERAGE')
+  } else if (!isEligibleReferenceAge(age)) {
+    reasons.push('AGE_UNVERIFIED')
+  }
+
+  return reasons
+}
+
+/**
+ * 관리자 예외 승인(연령 미확인만 막힌 계정)을 허용할 수 있는지 판단한다.
+ * 20세 미만으로 확인된 계정과 다른 차단 사유가 남은 계정은 절대 허용하지 않는다.
+ */
+export function canOverrideAgeUnverified(
+  profile: ProfileApprovalSnapshot
+): boolean {
+  const reasons = getProfileApprovalBlockReasons(profile)
+
+  return (
+    reasons.length === 1 &&
+    reasons[0] === 'AGE_UNVERIFIED' &&
+    (profile?.reference_age === null || profile?.reference_age === undefined)
+  )
 }
 
 export function isOccupation(value: unknown): value is Occupation {

@@ -3,6 +3,14 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { listAllAuthUsers } from '@/lib/adminUsers'
 import { isAdminRequest } from '@/lib/adminAuth'
 import { getRequestUser } from '@/lib/requestUser'
+import {
+  canOverrideAgeUnverified,
+  getProfileApprovalBlockReasons,
+  isEligibleReferenceAge,
+  MIN_PROFILE_AGE,
+  PROFILE_APPROVAL_BLOCK_REASON_LABELS,
+  type ProfileApprovalBlockReason,
+} from '@/lib/profile'
 
 type UserAction =
   | 'add'
@@ -37,6 +45,24 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
+function blockedApprovalMessage(reasons: ProfileApprovalBlockReason[]) {
+  if (reasons.length === 1 && reasons[0] === 'AGE_UNVERIFIED') {
+    return '연령이 확인되지 않은 계정입니다. 연령 미확인 예외 승인으로 사유를 남겨 승인해주세요.'
+  }
+
+  if (reasons.includes('UNDERAGE')) {
+    return '20세 미만으로 확인된 계정은 승인하거나 예외 승인할 수 없습니다.'
+  }
+
+  const labels = reasons
+    .map((reason) => PROFILE_APPROVAL_BLOCK_REASON_LABELS[reason])
+    .join(', ')
+
+  return `승인할 수 없습니다 (${labels}). 연령 확인, 교회 정보 동의와 가입 정보 입력이 완료된 사용자만 승인할 수 있습니다.`
+}
+
+const AGE_OVERRIDE_AUDIT_PREFIX = '[연령 미확인 예외 승인]'
+
 export async function POST(request: NextRequest) {
   if (!(await isAdminRequest(request))) {
     return NextResponse.json(
@@ -53,6 +79,9 @@ export async function POST(request: NextRequest) {
     normalizeEmail(request.headers.get('x-unblind-target-email'))
   const memo =
     typeof body?.memo === 'string' ? body.memo.trim() : null
+  const overrideAgeUnverified =
+    body?.overrideAgeUnverified === true || body?.allow_unverified_age === true
+  let auditMemo: string | null = memo || null
 
   if (!action || !validActions.includes(action)) {
     return NextResponse.json(
@@ -92,12 +121,13 @@ export async function POST(request: NextRequest) {
       (user) => user.email?.toLowerCase() === email
     )
     let completedProfile: {
-      completed_at: string
-      reference_age: number
+      completed_at: string | null
+      reference_age: number | null
       agreed_at: string | null
       agreed_version: string | null
       church_info_consent_at: string | null
     } | null = null
+    let ageOverrideApplied = false
 
     if (hasSignedUp) {
       const { data: profile } = await supabaseAdmin
@@ -105,34 +135,106 @@ export async function POST(request: NextRequest) {
         .select('completed_at, reference_age, agreed_at, agreed_version, church_info_consent_at')
         .ilike('email', email)
         .maybeSingle<{
-          completed_at: string
-          reference_age: number
+          completed_at: string | null
+          reference_age: number | null
           agreed_at: string | null
           agreed_version: string | null
           church_info_consent_at: string | null
         }>()
 
-      if (
-        !profile?.completed_at ||
-        !profile.church_info_consent_at ||
-        profile.reference_age < 20 ||
-        profile.reference_age > 59
-      ) {
+      const blockReasons = getProfileApprovalBlockReasons(profile)
+
+      if (overrideAgeUnverified) {
+        if (blockReasons.length === 0) {
+          return NextResponse.json(
+            {
+              code: 'OVERRIDE_NOT_APPLICABLE',
+              error: '연령 확인이 완료된 계정은 예외 승인이 필요하지 않습니다.',
+            },
+            { status: 400 }
+          )
+        }
+
+        // 20세 미만으로 확인된 계정과 다른 차단 사유가 남은 계정은 예외 승인 불가.
+        if (!canOverrideAgeUnverified(profile)) {
+          const isUnderage =
+            typeof profile?.reference_age === 'number' &&
+            profile.reference_age < MIN_PROFILE_AGE
+
+          return NextResponse.json(
+            {
+              code: isUnderage
+                ? 'UNDERAGE_OVERRIDE_FORBIDDEN'
+                : 'OVERRIDE_NOT_ALLOWED',
+              reasons: blockReasons,
+              error: isUnderage
+                ? '20세 미만으로 확인된 계정은 예외 승인할 수 없습니다.'
+                : '연령 미확인만 막힌 계정만 예외 승인할 수 있습니다. 남은 차단 사유를 먼저 해결해주세요.',
+            },
+            { status: 400 }
+          )
+        }
+
+        if (!memo) {
+          return NextResponse.json(
+            {
+              code: 'OVERRIDE_MEMO_REQUIRED',
+              reasons: blockReasons,
+              error: '예외 승인 사유를 메모에 입력해주세요.',
+            },
+            { status: 400 }
+          )
+        }
+
+        ageOverrideApplied = true
+      } else if (blockReasons.length > 0) {
         return NextResponse.json(
-          { error: '연령 확인, 교회 정보 동의와 가입 정보 입력이 완료된 사용자만 승인할 수 있습니다.' },
+          {
+            code: 'APPROVAL_BLOCKED',
+            reasons: blockReasons,
+            error: blockedApprovalMessage(blockReasons),
+          },
+          { status: 400 }
+        )
+      }
+
+      // 연령 미확인 외에는 이유가 없더라도 저장 전 허용 연령 범위를 한 번 더 확인한다.
+      if (!isEligibleReferenceAge(profile?.reference_age ?? null) && !ageOverrideApplied) {
+        return NextResponse.json(
+          {
+            code: 'APPROVAL_BLOCKED',
+            reasons: ['AGE_UNVERIFIED'] as ProfileApprovalBlockReason[],
+            error: blockedApprovalMessage(['AGE_UNVERIFIED']),
+          },
           { status: 400 }
         )
       }
 
       completedProfile = profile
+    } else if (overrideAgeUnverified) {
+      return NextResponse.json(
+        {
+          code: 'OVERRIDE_NOT_APPLICABLE',
+          error: '가입 전 계정은 연령 확인이 필요하지 않아 예외 승인할 수 없습니다.',
+        },
+        { status: 400 }
+      )
     }
 
     const request = supabaseAdmin
       .from('allowed_users')
 
+    const storedMemo = ageOverrideApplied
+      ? `${AGE_OVERRIDE_AUDIT_PREFIX} ${memo}`
+      : memo || null
+
+    if (ageOverrideApplied) {
+      auditMemo = storedMemo
+    }
+
     const approvalValues = {
       status: 'active',
-      memo: memo || null,
+      memo: storedMemo,
       ...(completedProfile?.agreed_at
         ? {
             agreed_at: completedProfile.agreed_at,
@@ -266,10 +368,13 @@ export async function POST(request: NextRequest) {
   }
 
   const adminUser = await getRequestUser(request)
+
+  // admin_user_actions.action_type CHECK 제약에는 예외 승인 전용 값이 없으므로
+  // action_type은 'add'를 유지하고, memo에 예외 승인 사실과 사유를 남긴다.
   await supabaseAdmin.from('admin_user_actions').insert({
     action_type: action,
     email,
-    memo: memo || null,
+    memo: auditMemo,
     admin_email: adminUser?.email ?? null,
   })
 

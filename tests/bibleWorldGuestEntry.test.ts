@@ -80,9 +80,15 @@ describe('getOptionalBetaUser — 게스트는 절대 redirect되지 않는다',
     setSession(null, approvedUser)
     await expect(getOptionalBetaUser()).resolves.toBeNull()
 
-    for (const age of [19, 60]) {
+    for (const age of [19, 131]) {
       setSession({ ...completedProfile, reference_age: age }, approvedUser)
       await expect(getOptionalBetaUser(), `age ${age}`).resolves.toBeNull()
+    }
+
+    // 상한 59세 해제: 60세 이상 성인도 승인·동의를 마치면 입장할 수 있다.
+    for (const age of [60, 75]) {
+      setSession({ ...completedProfile, reference_age: age }, approvedUser)
+      await expect(getOptionalBetaUser(), `age ${age}`).resolves.toMatchObject({ user: verifiedUser })
     }
 
     setSession(completedProfile, { ...approvedUser, status: 'blocked' })
@@ -96,6 +102,9 @@ describe('getOptionalBetaUser — 게스트는 절대 redirect되지 않는다',
   })
 
   it('returns the approved, onboarded member exactly as requireBetaUser does', async () => {
+    setSession({ ...completedProfile, reference_age: null }, approvedUser)
+    await expect(getOptionalBetaUser()).resolves.toBeNull()
+
     setSession(completedProfile, approvedUser)
     const optional = await getOptionalBetaUser()
     expect(optional).toMatchObject({ user: verifiedUser, profile: completedProfile, allowedUser: approvedUser })
