@@ -4,6 +4,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CatmullRomCurve3,
   CircleGeometry,
   Color,
   ConeGeometry,
@@ -35,9 +36,11 @@ import {
   RingGeometry,
   Scene,
   Sphere,
+  SphereGeometry,
   SpotLight,
   SRGBColorSpace,
   TorusGeometry,
+  TubeGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -45,9 +48,27 @@ import {
   type Texture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import type { BibleAvatarPreset } from '@/lib/pixelAvatar'
-import { escape3DTransition, type Escape3DPlayerState, type Escape3DSceneConfig } from '@/lib/escapeWorld3D'
+import { parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
+import { findBibleAvatarPreset, type BibleAvatarPreset } from '@/lib/pixelAvatar'
+import {
+  ESCAPE_3D_WALK_SPEED,
+  escape3DTransition,
+  type Escape3DPlayerState,
+  type Escape3DSceneConfig,
+} from '@/lib/escapeWorld3D'
+import { createBibleWorldAvatarPool } from '../pray/bibleWorldAvatarPool'
+import type { AuthoredBibleWorldAvatar, BibleWorldMotion } from '../pray/chapelArtAssets'
 import { createWorldAvatar } from '../pray/unblindWorldAvatar'
+
+/**
+ * 방탈출 이동 속도(ESCAPE_3D_WALK_SPEED)에 맞춘 발걸음 — 바이블 월드 GLB 아바타의
+ * Idle / Walk / Run 전환과 보폭 타이밍을 이 방탈출의 실제 이동 속도에 맞춘다.
+ */
+const playerMotion: BibleWorldMotion = {
+  walkSpeed: ESCAPE_3D_WALK_SPEED,
+  runThreshold: ESCAPE_3D_WALK_SPEED + 0.35,
+  runSpeed: ESCAPE_3D_WALK_SPEED * (5 / 3),
+}
 
 type Rgb = string
 
@@ -690,18 +711,29 @@ export type Escape3DWorldState = {
 
 export type Escape3DProjected = { left: number; top: number; visible: boolean }
 
+/** 지금 플레이어를 그리고 있는 아바타 — 준비된 바이블 월드 GLB 또는 기존 절차적 폴백. */
+export type Escape3DAvatarState = {
+  character: BibleWorldCharacter
+  mode: 'glb' | 'fallback'
+  status: 'loading' | 'ready' | 'error'
+  revision: string | null
+}
+
 export type Escape3DWorld = {
   resize(width: number, height: number): void
   render(state: Escape3DWorldState): void
   project(x: number, y: number, z: number): Escape3DProjected
   pickAnchor(left: number, top: number): string | null
+  /** 씬을 다시 만들지 않고 플레이어 캐릭터만 바울 ↔ 마리아로 전환한다. */
+  setCharacter(character: BibleWorldCharacter): void
+  avatarState(): Escape3DAvatarState
   dispose(): void
 }
 
 type InternalScene = {
   update(state: Escape3DWorldState, elapsed: number, dawnProgress: number, reducedMotion: boolean): void
   dispose(): void
-  addPlayer(avatar: ReturnType<typeof createWorldAvatar>): void
+  addPlayer(avatar: { root: Object3D }): void
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -755,6 +787,7 @@ export function createEscape3DWorld(
   canvas: HTMLCanvasElement,
   config: Escape3DSceneConfig,
   avatarPreset: BibleAvatarPreset,
+  initialCharacter?: BibleWorldCharacter,
 ): Escape3DWorld {
   // SwiftShader 같은 소프트웨어 WebGL은 렌더 비용이 커서 안티앨리어스·해상도를 낮춘다.
   const software = detectSoftwareWebGL()
@@ -769,20 +802,115 @@ export function createEscape3DWorld(
   webgl.shadowMap.needsUpdate = true
 
   const scene = new Scene()
-  scene.fog = config.kind === 'gethsemane' ? new Fog('#0b1730', 16, 52) : new Fog('#e0b184', 22, 60)
+  scene.fog =
+    config.kind === 'gethsemane'
+      ? new Fog('#0b1730', 16, 52)
+      : config.kind === 'galilee'
+        ? new Fog('#f2bb8d', 20, 62)
+        : new Fog('#e0b184', 22, 60)
   const builder = createBuilder(scene)
   let disposed = false
 
-  const internal = config.kind === 'gethsemane' ? buildGethsemane(builder) : buildTomb(builder)
+  const internal =
+    config.kind === 'gethsemane'
+      ? buildGethsemane(builder)
+      : config.kind === 'galilee'
+        ? buildGalilee(builder)
+        : buildTomb(builder)
 
-  const playerAvatar = createWorldAvatar(avatarPreset)
-  playerAvatar.root.traverse((part) => {
-    if (part instanceof Mesh) {
-      part.castShadow = false
-      part.receiveShadow = true
-    }
+  const playerAvatarScope = {
+    /** 현재 선택된 캐릭터 — 전환 중 늦게 끝난 이전 요청이 현재 선택을 덮지 않는 가드. */
+    activeCharacter: (parseBibleWorldCharacter(initialCharacter) ??
+      parseBibleWorldCharacter(avatarPreset.id) ??
+      'paul') as BibleWorldCharacter,
+    /** 선택이 바뀔 때마다 올라가는 세대 번호 — 비동기 완료 시점의 선택 일치를 확인한다. */
+    generation: 0,
+    authored: null as AuthoredBibleWorldAvatar | null,
+    authoredCharacter: null as BibleWorldCharacter | null,
+    fallback: null as ReturnType<typeof createWorldAvatar> | null,
+    fallbackCharacter: null as BibleWorldCharacter | null,
+  }
+  const avatars = createBibleWorldAvatarPool(() => {
+    /* 소스가 준비되면 다음 render()의 syncPlayerAvatar가 교체한다. */
   })
-  internal.addPlayer(playerAvatar)
+  avatars.ensure(playerAvatarScope.activeCharacter)
+
+  function presetFor(character: BibleWorldCharacter): BibleAvatarPreset {
+    return findBibleAvatarPreset(character) ?? avatarPreset
+  }
+
+  function addFallback(character: BibleWorldCharacter) {
+    if (playerAvatarScope.fallback && playerAvatarScope.fallbackCharacter === character) return
+    releaseFallback()
+    const fallback = createWorldAvatar(presetFor(character))
+    fallback.root.traverse((part) => {
+      if (part instanceof Mesh) {
+        part.castShadow = false
+        part.receiveShadow = true
+      }
+    })
+    internal.addPlayer(fallback)
+    playerAvatarScope.fallback = fallback
+    playerAvatarScope.fallbackCharacter = character
+  }
+
+  function releaseFallback() {
+    const fallback = playerAvatarScope.fallback
+    playerAvatarScope.fallback = null
+    playerAvatarScope.fallbackCharacter = null
+    if (!fallback) return
+    try {
+      fallback.root.visible = false
+      fallback.root.removeFromParent()
+      fallback.dispose()
+    } catch {
+      /* noop */
+    }
+  }
+
+  function releaseAuthored() {
+    const authored = playerAvatarScope.authored
+    playerAvatarScope.authored = null
+    playerAvatarScope.authoredCharacter = null
+    if (!authored) return
+    try {
+      authored.dispose()
+    } catch {
+      /* noop */
+    }
+  }
+
+  // 초기 렌더 · 로딩 중 · 실패 시에는 기존 createWorldAvatar 폴백을 먼저 보여 준다.
+  addFallback(playerAvatarScope.activeCharacter)
+
+  /** GLB 소스가 준비된 현재 캐릭터를 AuthoredBibleWorldAvatar로 교체한다(위치·프레임 상태 이어받기). */
+  function syncPlayerAvatar(player: Escape3DPlayerState) {
+    const wanted = playerAvatarScope.activeCharacter
+    if (playerAvatarScope.authored && playerAvatarScope.authoredCharacter === wanted) return
+    if (avatars.status(wanted) !== 'ready') return
+    const generation = playerAvatarScope.generation
+    const next = avatars.create(wanted, playerMotion)
+    if (!next) return
+    // 로딩 중 다른 캐릭터로 바뀌었거나 늦게 도착했으면 버린다.
+    if (generation !== playerAvatarScope.generation || wanted !== playerAvatarScope.activeCharacter) {
+      next.dispose()
+      return
+    }
+    next.root.traverse((part) => {
+      if (part instanceof Mesh) {
+        part.castShadow = false
+        part.receiveShadow = true
+      }
+    })
+    next.root.position.set(player.x, 0, player.z)
+    next.root.visible = true
+    releaseAuthored()
+    internal.addPlayer(next)
+    playerAvatarScope.authored = next
+    playerAvatarScope.authoredCharacter = wanted
+    releaseFallback()
+  }
+
   const playerShadow = createPlayerShadow(builder)
 
   const view = new PerspectiveCamera(56, 1, 0.1, 120)
@@ -795,6 +923,7 @@ export function createEscape3DWorld(
   let initialized = false
   let lastNow = 0
   let elapsed = 0
+  let lastPlayer: Escape3DPlayerState = { x: config.spawn.x, z: config.spawn.z, heading: config.spawn.heading, speed: 0 }
   const ray = new Raycaster()
   const ndc = new Vector2()
   const sphere = new Sphere()
@@ -849,15 +978,34 @@ export function createEscape3DWorld(
       const transition = escape3DTransition(state.solved, state.solvedElapsedMs)
       internal.update(state, elapsed, transition.dawn, state.reducedMotion)
 
-      playerAvatar.root.position.set(state.player.x, 0, state.player.z)
-      playerAvatar.update({
-        heading: state.player.heading,
-        speed: state.player.speed,
-        time: state.nowMs / 1000,
-        delta: Math.max(0.001, step),
-        reducedMotion: state.reducedMotion,
-        pose: 'stand',
-      })
+      lastPlayer = state.player
+      syncPlayerAvatar(state.player)
+      const frameDelta = Math.max(0.001, step)
+      if (playerAvatarScope.authored) {
+        // 바이블 월드의 실제 GLB 캐릭터 — 위치·회전을 이어받아 Idle/Walk 발걸음을 그린다.
+        const authored = playerAvatarScope.authored
+        authored.root.position.set(state.player.x, 0, state.player.z)
+        authored.update({
+          heading: state.player.heading,
+          speed: state.player.speed,
+          time: state.nowMs / 1000,
+          delta: frameDelta,
+          reducedMotion: state.reducedMotion,
+          pose: 'stand',
+        })
+      } else if (playerAvatarScope.fallback) {
+        // 로딩 중 · 실패 시의 기존 절차적 아바타 폴백.
+        const fallback = playerAvatarScope.fallback
+        fallback.root.position.set(state.player.x, 0, state.player.z)
+        fallback.update({
+          heading: state.player.heading,
+          speed: state.player.speed,
+          time: state.nowMs / 1000,
+          delta: frameDelta,
+          reducedMotion: state.reducedMotion,
+          pose: 'stand',
+        })
+      }
       playerShadow.shortShadow.position.x = state.player.x + 0.02
       playerShadow.shortShadow.position.z = state.player.z - 0.02
       playerShadow.longShadow.position.x = state.player.x + 0.52
@@ -891,6 +1039,34 @@ export function createEscape3DWorld(
       return best?.hotspotId ?? null
     },
 
+    setCharacter(character) {
+      if (disposed) return
+      const next = parseBibleWorldCharacter(character)
+      if (!next) return
+      avatars.ensure(next)
+      if (next === playerAvatarScope.activeCharacter) return
+      playerAvatarScope.activeCharacter = next
+      playerAvatarScope.generation += 1
+      if (avatars.status(next) === 'ready') {
+        syncPlayerAvatar(lastPlayer)
+      } else {
+        // 새 캐릭터 GLB가 준비될 때까지는 그 캐릭터의 기존 폴백으로 즉시 바꿔 보여 준다.
+        releaseAuthored()
+        addFallback(next)
+      }
+    },
+
+    avatarState() {
+      const character = playerAvatarScope.activeCharacter
+      const authored = playerAvatarScope.authored !== null && playerAvatarScope.authoredCharacter === character
+      return {
+        character,
+        mode: authored ? 'glb' : 'fallback',
+        status: avatars.status(character),
+        revision: authored ? playerAvatarScope.authored?.revision ?? null : null,
+      }
+    },
+
     dispose() {
       if (disposed) return
       disposed = true
@@ -899,8 +1075,10 @@ export function createEscape3DWorld(
       } catch {
         /* 컨텍스트가 이미 사라졌으면 정리 호출이 거절될 수 있다. */
       }
+      releaseAuthored()
+      releaseFallback()
       try {
-        playerAvatar.dispose()
+        avatars.dispose()
       } catch {
         /* noop */
       }
@@ -1938,6 +2116,1029 @@ function buildTomb(builder: SceneBuilder): InternalScene {
     },
     dispose() {
       oliveTrees.forEach((tree) => tree.dispose())
+    },
+  }
+}
+
+// ── ③ 갈릴리 해변 ─────────────────────────────────────────────────────────
+
+/** 배 외판을 따라 흐르는 나무결 텍스처. */
+function woodPlankTexture() {
+  const random = rng(211)
+  return canvasTexture(256, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#9a7445'
+    ctx.fillRect(0, 0, w, h)
+    for (let i = 0; i < 80; i++) {
+      ctx.globalAlpha = 0.07 + random() * 0.16
+      ctx.fillStyle = random() > 0.5 ? '#c79d63' : '#6f5028'
+      const x = random() * w
+      const y = random() * h
+      ctx.fillRect(x, y, 18 + random() * 90, 1 + random() * 2)
+    }
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = 'rgba(78, 54, 26, 0.55)'
+    ctx.lineWidth = 3
+    for (let row = 1; row < 5; row++) {
+      const y = (row / 5) * h + (random() - 0.5) * 3
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(w, y + (random() - 0.5) * 2)
+      ctx.stroke()
+    }
+  })
+}
+
+/** 1세기 갈릴리 목선의 반달형 외판 — 길이 방향으로 단면을 늘어뜨려 만든다. */
+function makeBoatHullGeometry(length: number, width: number, height: number, stations = 18, sides = 8) {
+  const cols = stations + 1
+  const rows = sides + 1
+  const positions = new Float32Array(cols * rows * 3)
+  const uvs = new Float32Array(cols * rows * 2)
+  const indices: number[] = []
+  const halfLength = length / 2
+  const halfWidth = width / 2
+  for (let i = 0; i < cols; i++) {
+    const t = (i / stations) * 2 - 1
+    const taper = Math.max(0.07, Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.3)), 0.62))
+    const w = halfWidth * taper
+    const sheer = height * 0.42 * Math.pow(Math.abs(t), 2.6)
+    for (let j = 0; j < rows; j++) {
+      const u = (j / sides) * 2 - 1
+      const k = (i * rows + j) * 3
+      positions[k] = t * halfLength
+      positions[k + 1] = height * (0.14 + 0.86 * Math.pow(Math.abs(u), 1.9)) + sheer
+      positions[k + 2] = w * u
+      const uv = (i * rows + j) * 2
+      uvs[uv] = (t + 1) / 2
+      uvs[uv + 1] = (u + 1) / 2
+    }
+  }
+  for (let i = 0; i < stations; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = i * rows + j
+      const b = a + 1
+      const c = (i + 1) * rows + j
+      const d = c + 1
+      indices.push(a, c, b, b, c, d)
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+/** 배의 위 가장자리를 따라 도는 둥근 목재 테두리 곡선. */
+function makeBoatRimCurve(length: number, width: number, height: number, steps = 16) {
+  const points: Vector3[] = []
+  const halfLength = length / 2
+  const halfWidth = width / 2
+  const rim = (t: number, side: number) => {
+    const taper = Math.max(0.07, Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.3)), 0.62))
+    const sheer = height * 0.42 * Math.pow(Math.abs(t), 2.6)
+    return new Vector3(t * halfLength, height + sheer + 0.012, halfWidth * taper * side)
+  }
+  for (let i = 0; i <= steps; i++) points.push(rim(-1 + (2 * i) / steps, 1))
+  for (let i = steps; i >= 0; i--) points.push(rim(-1 + (2 * i) / steps, -1))
+  return new CatmullRomCurve3(points, true, 'centripetal', 0.5)
+}
+
+/** 클리어 뒤 해변 너머로 열리는 빛의 길 텍스처. */
+function pathLightTexture() {
+  return canvasTexture(128, 512, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h)
+    const along = ctx.createLinearGradient(0, 0, 0, h)
+    along.addColorStop(0, 'rgba(255, 226, 160, 0.12)')
+    along.addColorStop(0.42, 'rgba(255, 226, 158, 0.58)')
+    along.addColorStop(0.82, 'rgba(255, 242, 204, 0.96)')
+    along.addColorStop(1, 'rgba(255, 232, 170, 0.62)')
+    ctx.fillStyle = along
+    ctx.fillRect(0, 0, w, h)
+    const random = rng(353)
+    for (let i = 0; i < 26; i++) {
+      ctx.globalAlpha = 0.12 + random() * 0.22
+      ctx.fillStyle = '#fff8e2'
+      ctx.fillRect(random() * w, random() * h, 8 + random() * 34, 1 + random() * 2.4)
+    }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'destination-in'
+    const edge = ctx.createLinearGradient(0, 0, w, 0)
+    edge.addColorStop(0, 'rgba(0,0,0,0)')
+    edge.addColorStop(0.24, 'rgba(0,0,0,0.95)')
+    edge.addColorStop(0.76, 'rgba(0,0,0,0.95)')
+    edge.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = edge
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'destination-out'
+    const ends = ctx.createLinearGradient(0, 0, 0, h)
+    ends.addColorStop(0, 'rgba(0,0,0,1)')
+    ends.addColorStop(0.16, 'rgba(0,0,0,0)')
+    ends.addColorStop(0.86, 'rgba(0,0,0,0)')
+    ends.addColorStop(1, 'rgba(0,0,0,1)')
+    ctx.fillStyle = ends
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
+  })
+}
+
+/** 2.3m 황금 근접 링 (겟세마네와 같은 모양). */
+function createProximityRing(builder: SceneBuilder) {
+  const group = new Group()
+  const glowTex = builder.addTexture(
+    glowTexture('rgba(255,225,150,0.42)', 'rgba(255,208,120,0.16)', 'rgba(255,200,110,0)'),
+  )
+  const discMaterial = builder.material(
+    new MeshBasicMaterial({
+      map: glowTex,
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+    }),
+  )
+  const discGeometry = builder.addGeometry(new PlaneGeometry(4.9, 4.9))
+  discGeometry.rotateX(-Math.PI / 2)
+  const disc = new Mesh(discGeometry, discMaterial)
+  disc.position.y = 0.04
+  const edgeMaterial = builder.material(
+    new MeshBasicMaterial({ color: '#ffe19a', transparent: true, opacity: 0.82, depthWrite: false, fog: false }),
+  )
+  const edgeGeometry = builder.addGeometry(new RingGeometry(1.0, 1.035, 96))
+  edgeGeometry.rotateX(-Math.PI / 2)
+  edgeGeometry.scale(2.22, 1, 2.22)
+  const edge = new Mesh(edgeGeometry, edgeMaterial)
+  edge.position.y = 0.055
+  const outerMaterial = builder.material(
+    new MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: 0.24, depthWrite: false, fog: false }),
+  )
+  const outerGeometry = builder.addGeometry(new RingGeometry(1.0, 1.012, 96))
+  outerGeometry.rotateX(-Math.PI / 2)
+  outerGeometry.scale(2.52, 1, 2.52)
+  const outer = new Mesh(outerGeometry, outerMaterial)
+  outer.position.y = 0.05
+  group.add(disc, edge, outer)
+  group.visible = false
+  return { group, discMaterial, edgeMaterial, outerMaterial }
+}
+
+/** 물가 모래톱에 자란 갈대 무더기. */
+function addReeds(
+  builder: SceneBuilder,
+  clumps: readonly { x: number; z: number; count: number; seed: number; height: number }[],
+) {
+  const total = clumps.reduce((sum, clump) => sum + clump.count, 0)
+  if (total <= 0) return
+  const stalkGeometry = builder.addGeometry(new ConeGeometry(0.028, 1, 5))
+  const stalkMaterial = builder.material(
+    new MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0, flatShading: true }),
+  )
+  const headGeometry = builder.addGeometry(new CylinderGeometry(0.036, 0.05, 0.34, 6))
+  const headMaterial = builder.material(new MeshStandardMaterial({ color: '#7d5a36', roughness: 0.9, metalness: 0 }))
+  const stalks = new InstancedMesh(stalkGeometry, stalkMaterial, total)
+  const heads = new InstancedMesh(headGeometry, headMaterial, total)
+  const dummy = new Object3D()
+  let index = 0
+  for (const clump of clumps) {
+    const random = rng(clump.seed)
+    for (let i = 0; i < clump.count; i++) {
+      const angle = random() * Math.PI * 2
+      const radius = Math.sqrt(random()) * 0.52
+      const x = clump.x + Math.cos(angle) * radius
+      const z = clump.z + Math.sin(angle) * radius * 0.55
+      const stalkHeight = clump.height * (0.66 + random() * 0.52)
+      const leanX = (random() - 0.5) * 0.22
+      const leanZ = (random() - 0.5) * 0.18
+      const yaw = random() * Math.PI
+      dummy.position.set(x, stalkHeight / 2 + 0.02, z)
+      dummy.rotation.set(leanX, yaw, leanZ)
+      dummy.scale.set(0.9 + random() * 0.5, stalkHeight, 0.9 + random() * 0.5)
+      dummy.updateMatrix()
+      stalks.setMatrixAt(index, dummy.matrix.clone())
+      const color = new Color()
+        .setStyle(random() > 0.5 ? '#8a9a58' : '#6f8448')
+        .offsetHSL((random() - 0.5) * 0.03, (random() - 0.5) * 0.06, (random() - 0.5) * 0.06)
+      stalks.setColorAt(index, color)
+      dummy.position.set(x + Math.sin(leanZ) * stalkHeight * 0.9, stalkHeight + 0.1, z - Math.sin(leanX) * stalkHeight * 0.9)
+      dummy.scale.set(1, 0.8 + random() * 0.5, 1)
+      dummy.updateMatrix()
+      heads.setMatrixAt(index, dummy.matrix.clone())
+      index++
+    }
+  }
+  stalks.instanceMatrix.needsUpdate = true
+  if (stalks.instanceColor) stalks.instanceColor.needsUpdate = true
+  heads.instanceMatrix.needsUpdate = true
+  stalks.castShadow = false
+  heads.castShadow = false
+  builder.scene.add(stalks, heads)
+}
+
+function buildGalilee(builder: SceneBuilder): InternalScene {
+  const scene = builder.scene
+  const SUN_X = 1.6
+  const SUN_Y = 5.4
+  const SUN_Z = -26
+
+  // ── 하늘: 짙은 청남색에서 복숭아·금빛 수평선으로 번지는 새벽 ──────────
+  addBackdrop(builder, [
+    [0, '#0f2244'],
+    [0.3, '#2a4f80'],
+    [0.52, '#5d7fa6'],
+    [0.64, '#b68f92'],
+    [0.715, '#f0a978'],
+    [0.775, '#ffcf8a'],
+    [0.88, '#ffd9a2'],
+    [1, '#ffcc8c'],
+  ])
+
+  // 먼 갈릴리 구릉지 실루엣.
+  const hillsTexture = builder.addTexture(
+    canvasTexture(512, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const hill = (fill: string, peaks: readonly [number, number][]) => {
+        ctx.fillStyle = fill
+        ctx.beginPath()
+        ctx.moveTo(0, h)
+        ctx.lineTo(0, peaks[0]![1] * h)
+        for (let i = 1; i < peaks.length; i++) {
+          const [px, py] = peaks[i]!
+          const [prevX, prevY] = peaks[i - 1]!
+          const cx = ((prevX + px) / 2) * w
+          const cy = Math.min(prevY, py) * h - 6
+          ctx.quadraticCurveTo(cx, cy, px * w, py * h)
+        }
+        ctx.lineTo(w, h)
+        ctx.closePath()
+        ctx.fill()
+      }
+      hill('rgba(216, 150, 132, 0.85)', [
+        [0, 0.66],
+        [0.1, 0.6],
+        [0.22, 0.645],
+        [0.34, 0.575],
+        [0.47, 0.635],
+        [0.6, 0.59],
+        [0.73, 0.65],
+        [0.86, 0.6],
+        [1, 0.655],
+      ])
+      hill('rgba(176, 116, 106, 0.9)', [
+        [0, 0.71],
+        [0.08, 0.675],
+        [0.2, 0.705],
+        [0.3, 0.66],
+        [0.44, 0.72],
+        [0.58, 0.675],
+        [0.7, 0.7],
+        [0.82, 0.665],
+        [0.93, 0.7],
+        [1, 0.68],
+      ])
+    }),
+  )
+  const hillsMaterial = builder.material(
+    new MeshBasicMaterial({ map: hillsTexture, transparent: true, depthWrite: false, fog: false }),
+  )
+  const hills = new Mesh(builder.addGeometry(new PlaneGeometry(130, 18)), hillsMaterial)
+  hills.position.set(0, 2.6, -41)
+  hills.renderOrder = -9
+  scene.add(hills)
+
+  // 새벽 구름 — 복숭아빛으로 물든 띠구름.
+  const cloudTexture = builder.addTexture(
+    canvasTexture(512, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const random = rng(223)
+      const tones = ['rgba(255, 224, 190, 0.85)', 'rgba(255, 200, 170, 0.7)', 'rgba(236, 190, 190, 0.6)']
+      for (let i = 0; i < 26; i++) {
+        const cx = w * (0.12 + random() * 0.76)
+        const cy = h * (0.35 + random() * 0.36)
+        const rx = 26 + random() * 58
+        const ry = 7 + random() * 12
+        const tone = tones[Math.floor(random() * tones.length)] as string
+        const gradient = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx)
+        gradient.addColorStop(0, tone)
+        gradient.addColorStop(1, 'rgba(255, 210, 180, 0)')
+        ctx.fillStyle = gradient
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.scale(1, ry / rx)
+        ctx.translate(-cx, -cy)
+        ctx.beginPath()
+        ctx.arc(cx, cy, rx, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+    }),
+  )
+  const cloudSpecs = [
+    { x: -12, y: 10.6, z: -34, w: 34, h: 8.5, opacity: 0.78 },
+    { x: 13, y: 8.8, z: -33, w: 26, h: 6.5, opacity: 0.66 },
+    { x: -1.5, y: 13.2, z: -36, w: 30, h: 7, opacity: 0.5 },
+  ]
+  for (const spec of cloudSpecs) {
+    const material = builder.material(
+      new MeshBasicMaterial({ map: cloudTexture, transparent: true, depthWrite: false, opacity: spec.opacity, fog: false }),
+    )
+    const cloud = new Mesh(builder.addGeometry(new PlaneGeometry(spec.w, spec.h)), material)
+    cloud.position.set(spec.x, spec.y, spec.z)
+    cloud.renderOrder = -8
+    scene.add(cloud)
+  }
+
+  // 떠오르는 해 — 넓은 노을 후광 · 밝은 햇살 · 해 코어.
+  const sunGroup = new Group()
+  sunGroup.position.set(SUN_X, SUN_Y, SUN_Z)
+  const sunHaloMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 190, 120, 0.5)', 'rgba(255, 146, 96, 0.12)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.55,
+    }),
+  )
+  const sunHalo = new Mesh(builder.addGeometry(new PlaneGeometry(34, 34)), sunHaloMat)
+  sunHalo.position.z = -0.3
+  sunHalo.renderOrder = -9
+  const sunGlowMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 240, 196, 0.96)', 'rgba(255, 186, 104, 0.5)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.85,
+    }),
+  )
+  const sunGlow = new Mesh(builder.addGeometry(new PlaneGeometry(15, 15)), sunGlowMat)
+  sunGlow.position.z = -0.2
+  sunGlow.renderOrder = -8
+  const sunCoreTexture = builder.addTexture(
+    canvasTexture(128, 128, (ctx, w, h) => {
+      const gradient = ctx.createRadialGradient(w * 0.5, h * 0.46, 2, w / 2, h / 2, w / 2)
+      gradient.addColorStop(0, '#fffbe9')
+      gradient.addColorStop(0.55, '#fff0c2')
+      gradient.addColorStop(0.86, '#ffd985')
+      gradient.addColorStop(1, '#ffc469')
+      ctx.fillStyle = gradient
+      ctx.beginPath()
+      ctx.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2)
+      ctx.fill()
+    }),
+  )
+  const sunCoreMat = builder.material(
+    new MeshBasicMaterial({ map: sunCoreTexture, fog: false, transparent: true, opacity: 0.96 }),
+  )
+  const sunCore = new Mesh(builder.addGeometry(new CircleGeometry(1.75, 40)), sunCoreMat)
+  sunCore.renderOrder = -7
+  sunGroup.add(sunHalo, sunGlow, sunCore)
+  scene.add(sunGroup)
+
+  // 클리어 때 피어나는 아침 햇살 광선 — 해에서 사방으로 부드럽게 퍼진다.
+  const sunRaysTexture = builder.addTexture(
+    canvasTexture(256, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const random = rng(367)
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2 + random() * 0.18
+        const length = 78 + random() * 48
+        const halfWidth = 0.035 + random() * 0.045
+        const g = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, length)
+        g.addColorStop(0, 'rgba(255, 240, 200, 0.55)')
+        g.addColorStop(0.55, 'rgba(255, 216, 150, 0.22)')
+        g.addColorStop(1, 'rgba(255, 210, 140, 0)')
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.moveTo(w / 2, h / 2)
+        ctx.lineTo(w / 2 + Math.cos(angle - halfWidth) * length, h / 2 + Math.sin(angle - halfWidth) * length)
+        ctx.lineTo(w / 2 + Math.cos(angle + halfWidth) * length, h / 2 + Math.sin(angle + halfWidth) * length)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // 해 코어는 광선으로 가리지 않는다.
+      ctx.globalCompositeOperation = 'destination-out'
+      const hole = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 40)
+      hole.addColorStop(0, 'rgba(0,0,0,1)')
+      hole.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = hole
+      ctx.fillRect(0, 0, w, h)
+      ctx.globalCompositeOperation = 'source-over'
+    }),
+  )
+  const sunRaysMat = builder.material(
+    new MeshBasicMaterial({
+      map: sunRaysTexture,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0,
+    }),
+  )
+  const sunRays = new Mesh(builder.addGeometry(new PlaneGeometry(30, 30)), sunRaysMat)
+  sunRays.position.set(SUN_X, SUN_Y, SUN_Z + 0.6)
+  sunRays.renderOrder = -6
+  scene.add(sunRays)
+
+  // ── 갈릴리 호수 — 잔물결 텍스처가 천천히 흐른다 ────────────────────────
+  const waterTile = builder.addTexture(
+    canvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        const random = rng(311)
+        ctx.fillStyle = '#4f88a8'
+        ctx.fillRect(0, 0, w, h)
+        for (let i = 0; i < 170; i++) {
+          ctx.globalAlpha = 0.05 + random() * 0.14
+          ctx.fillStyle = random() > 0.42 ? '#c6e4ee' : '#2a5f80'
+          const x = random() * w
+          const y = random() * h
+          const rx = 8 + random() * 40
+          const ry = 0.8 + random() * 1.5
+          ctx.beginPath()
+          ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.globalAlpha = 1
+      },
+      { repeat: [9, 7] },
+    ),
+  )
+  const waterMaterial = builder.material(
+    new MeshStandardMaterial({ map: waterTile, color: '#e2eef2', roughness: 0.34, metalness: 0.14 }),
+  )
+  const waterGeometry = builder.addGeometry(new PlaneGeometry(150, 76))
+  waterGeometry.rotateX(-Math.PI / 2)
+  const water = new Mesh(waterGeometry, waterMaterial)
+  water.position.set(0, -0.06, -40)
+  scene.add(water)
+
+  // 수평선 근처의 따뜻한 반사.
+  const horizonGlowTexture = builder.addTexture(
+    canvasTexture(8, 128, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, 'rgba(255, 198, 132, 0.72)')
+      g.addColorStop(0.35, 'rgba(255, 196, 130, 0.34)')
+      g.addColorStop(1, 'rgba(255, 190, 124, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const horizonGlowMat = builder.material(
+    new MeshBasicMaterial({ map: horizonGlowTexture, transparent: true, depthWrite: false, fog: false, opacity: 0.85 }),
+  )
+  const horizonGlowGeometry = builder.addGeometry(new PlaneGeometry(150, 30))
+  horizonGlowGeometry.rotateX(-Math.PI / 2)
+  const horizonGlow = new Mesh(horizonGlowGeometry, horizonGlowMat)
+  horizonGlow.position.set(0, -0.045, -18.5)
+  scene.add(horizonGlow)
+
+  // 해 아래로 길게 번지는 황금빛 물결 반사.
+  const sunColumnTexture = builder.addTexture(
+    canvasTexture(
+      64,
+      256,
+      (ctx, w, h) => {
+        const random = rng(331)
+        ctx.clearRect(0, 0, w, h)
+        for (let i = 0; i < 150; i++) {
+          const y = random() * h
+          const cx = w / 2 + (random() - 0.5) * w * 0.62
+          const half = 2.5 + random() * 9
+          const alpha = 0.16 + random() * 0.5
+          const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0)
+          g.addColorStop(0, 'rgba(255, 205, 130, 0)')
+          g.addColorStop(0.5, `rgba(255, 232, 178, ${alpha.toFixed(3)})`)
+          g.addColorStop(1, 'rgba(255, 205, 130, 0)')
+          ctx.fillStyle = g
+          ctx.fillRect(cx - half, y, half * 2, 1.2 + random() * 2.4)
+        }
+        // 좌우 가장자리를 부드럽게 지워 직사각형 경계가 보이지 않게 한다.
+        ctx.globalCompositeOperation = 'destination-in'
+        const edge = ctx.createLinearGradient(0, 0, w, 0)
+        edge.addColorStop(0, 'rgba(0,0,0,0)')
+        edge.addColorStop(0.3, 'rgba(0,0,0,1)')
+        edge.addColorStop(0.7, 'rgba(0,0,0,1)')
+        edge.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = edge
+        ctx.fillRect(0, 0, w, h)
+        ctx.globalCompositeOperation = 'source-over'
+      },
+      { repeat: [1, 1.6] },
+    ),
+  )
+  const sunColumnMat = builder.material(
+    new MeshBasicMaterial({
+      map: sunColumnTexture,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.34,
+    }),
+  )
+  const sunColumnGeometry = builder.addGeometry(new PlaneGeometry(7.5, 30))
+  sunColumnGeometry.rotateX(-Math.PI / 2)
+  const sunColumn = new Mesh(sunColumnGeometry, sunColumnMat)
+  sunColumn.position.set(SUN_X, -0.04, -17.5)
+  sunColumn.renderOrder = 1
+  scene.add(sunColumn)
+
+  // ── 모래 해변 ───────────────────────────────────────────────────────────
+  const sandTexture = builder.addTexture(
+    groundNoiseTexture('#d9bd90', ['#e8cfa3', '#cbab7c', '#bd9c6d', '#ecd6ac', '#d2b183'], 520, 19, [8, 8]),
+  )
+  const sandMaterial = builder.material(
+    new MeshStandardMaterial({ map: sandTexture, color: '#fbf1de', roughness: 1, metalness: 0 }),
+  )
+  const sandGeometry = builder.addGeometry(new PlaneGeometry(50, 27))
+  sandGeometry.rotateX(-Math.PI / 2)
+  const sand = new Mesh(sandGeometry, sandMaterial)
+  sand.position.set(0, 0, 10.6)
+  sand.receiveShadow = true
+  scene.add(sand)
+
+  // 물에 젖은 모래톱.
+  const wetSandTexture = builder.addTexture(
+    canvasTexture(16, 128, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, 'rgba(150, 118, 82, 0.92)')
+      g.addColorStop(0.55, 'rgba(172, 138, 98, 0.5)')
+      g.addColorStop(1, 'rgba(190, 160, 118, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const wetSandMaterial = builder.material(
+    new MeshStandardMaterial({ map: wetSandTexture, transparent: true, roughness: 0.35, metalness: 0.08, depthWrite: false }),
+  )
+  const wetSandGeometry = builder.addGeometry(new PlaneGeometry(50, 2.6))
+  wetSandGeometry.rotateX(-Math.PI / 2)
+  const wetSand = new Mesh(wetSandGeometry, wetSandMaterial)
+  wetSand.position.set(0, 0.008, -1.55)
+  wetSand.receiveShadow = true
+  scene.add(wetSand)
+
+  // 잔잔히 밀려오는 물결 가장자리와 포말.
+  const waterEdgeTexture = builder.addTexture(
+    canvasTexture(16, 64, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, 'rgba(150, 200, 216, 0.62)')
+      g.addColorStop(1, 'rgba(170, 214, 226, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const waterEdgeMaterial = builder.material(
+    new MeshBasicMaterial({ map: waterEdgeTexture, transparent: true, depthWrite: false, opacity: 0.34, fog: false }),
+  )
+  const waterEdgeGeometry = builder.addGeometry(new PlaneGeometry(50, 1.5))
+  waterEdgeGeometry.rotateX(-Math.PI / 2)
+  const waterEdge = new Mesh(waterEdgeGeometry, waterEdgeMaterial)
+  waterEdge.position.set(0, 0.014, -2.6)
+  waterEdge.renderOrder = 1
+  scene.add(waterEdge)
+
+  const foamTexture = builder.addTexture(
+    canvasTexture(
+      256,
+      32,
+      (ctx, w, h) => {
+        const random = rng(347)
+        ctx.clearRect(0, 0, w, h)
+        for (let i = 0; i < 90; i++) {
+          const x = random() * w
+          const y = h * (0.3 + random() * 0.45)
+          const rx = 6 + random() * 22
+          const ry = 1.2 + random() * 2.6
+          ctx.globalAlpha = 0.15 + random() * 0.4
+          ctx.fillStyle = '#fff7e6'
+          ctx.beginPath()
+          ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.globalAlpha = 1
+      },
+      { repeat: [4, 1] },
+    ),
+  )
+  const foamMaterial = builder.material(
+    new MeshBasicMaterial({ map: foamTexture, transparent: true, depthWrite: false, opacity: 0.5, fog: false }),
+  )
+  const foamGeometry = builder.addGeometry(new PlaneGeometry(50, 0.7))
+  foamGeometry.rotateX(-Math.PI / 2)
+  const foam = new Mesh(foamGeometry, foamMaterial)
+  foam.position.set(0, 0.02, -2.82)
+  foam.renderOrder = 1
+  scene.add(foam)
+
+  // 해변을 흩뿌린 작은 조약돌.
+  {
+    const random = rng(359)
+    const count = 44
+    const pebbleGeometry = builder.addGeometry(new IcosahedronGeometry(1, 0))
+    const pebbleMaterial = builder.material(
+      new MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, metalness: 0, flatShading: true }),
+    )
+    const pebbles = new InstancedMesh(pebbleGeometry, pebbleMaterial, count)
+    const dummy = new Object3D()
+    const palette = ['#c9b28d', '#b29c7c', '#d8c4a0', '#9f8c70']
+    for (let i = 0; i < count; i++) {
+      const x = -4.6 + random() * 9.2
+      const z = -2.4 + random() * 8.8
+      const r = 0.045 + random() * 0.085
+      dummy.position.set(x, r * 0.5, z)
+      dummy.rotation.set(random() * 0.4, random() * Math.PI, random() * 0.4)
+      dummy.scale.set(r * (1 + random() * 0.5), r * (0.5 + random() * 0.3), r * (0.9 + random() * 0.4))
+      dummy.updateMatrix()
+      pebbles.setMatrixAt(i, dummy.matrix.clone())
+      pebbles.setColorAt(i, new Color(palette[Math.floor(random() * palette.length)] as string))
+    }
+    pebbles.instanceMatrix.needsUpdate = true
+    if (pebbles.instanceColor) pebbles.instanceColor.needsUpdate = true
+    pebbles.castShadow = false
+    pebbles.receiveShadow = true
+    scene.add(pebbles)
+  }
+
+  // ── 감람나무 · 갈대 · 바위 ─────────────────────────────────────────────
+  const oliveTrees: OliveTree[] = []
+  const treeSpecs: { x: number; z: number; scale: number; seed: number }[] = [
+    { x: -3.95, z: 4.7, scale: 1.14, seed: 105 },
+    { x: 5.9, z: 1.4, scale: 0.85, seed: 111 },
+    { x: -4.2, z: -1.1, scale: 0.82, seed: 117 },
+  ]
+  for (const spec of treeSpecs) {
+    const tree = createOliveTree(spec.seed, spec.scale, ['#70885a', '#5f784d', '#82996a'])
+    tree.group.position.set(spec.x, 0, spec.z)
+    tree.group.rotation.y = spec.seed * 0.9
+    scene.add(tree.group)
+    oliveTrees.push(tree)
+  }
+
+  addReeds(builder, [
+    { x: -4.35, z: -2.2, count: 16, seed: 401, height: 1.9 },
+    { x: -3.6, z: -2.55, count: 10, seed: 409, height: 1.6 },
+    { x: 4.35, z: -2.25, count: 15, seed: 419, height: 1.85 },
+    { x: 4.45, z: -0.6, count: 9, seed: 431, height: 1.5 },
+  ])
+
+  for (const [x, y, z, radius, seed, color, sx, sy, sz] of [
+    [-1.9, 0.18, -2.35, 0.26, 121, '#b6a488', 1.15, 0.7, 1],
+    [0.55, 0.22, -2.5, 0.32, 127, '#ad9a7f', 1.2, 0.72, 1],
+    [3.75, 0.25, -2.1, 0.4, 131, '#b3a186', 1.18, 0.7, 1],
+    [-3.6, 0.3, -1.3, 0.45, 137, '#ab9a80', 1.15, 0.72, 1],
+    [4.25, 0.3, 0.9, 0.5, 139, '#b5a48a', 1.15, 0.7, 1],
+    [-1.35, 0.2, 3.9, 0.3, 149, '#b8a78c', 1.15, 0.68, 1],
+    [1.65, 0.16, 4.4, 0.24, 151, '#b09f86', 1.15, 0.68, 1],
+    [-4.35, 0.28, 2.6, 0.42, 157, '#ac9b81', 1.15, 0.7, 1],
+  ] as const) {
+    addRock(builder, x, y, z, radius, seed, { color, scale: [sx, sy, sz] })
+  }
+
+  // ── 물가의 작은 나무배 ────────────────────────────────────────────────
+  const boatGroup = new Group()
+  boatGroup.position.set(3.0, -0.05, -1.2)
+  boatGroup.rotation.y = -0.2
+  boatGroup.rotation.x = 0.035
+  const woodTexture = builder.addTexture(woodPlankTexture())
+  const hullMaterial = builder.material(
+    new MeshStandardMaterial({
+      map: woodTexture,
+      color: '#d8b688',
+      roughness: 0.86,
+      metalness: 0.02,
+      side: DoubleSide,
+      flatShading: true,
+    }),
+  )
+  const hull = new Mesh(builder.addGeometry(makeBoatHullGeometry(4.6, 1.6, 0.78)), hullMaterial)
+  hull.castShadow = true
+  hull.receiveShadow = true
+  boatGroup.add(hull)
+  const railMaterial = builder.material(new MeshStandardMaterial({ color: '#6d4a2a', roughness: 0.82, metalness: 0.02 }))
+  const railGeometry = builder.addGeometry(new TubeGeometry(makeBoatRimCurve(4.6, 1.6, 0.78), 64, 0.055, 6, true))
+  const rail = new Mesh(railGeometry, railMaterial)
+  rail.castShadow = true
+  boatGroup.add(rail)
+  const benchMaterial = builder.material(new MeshStandardMaterial({ color: '#8f6a40', roughness: 0.88, metalness: 0.02 }))
+  for (const [bx, bw] of [[-0.75, 0.3], [0.65, 0.28]] as const) {
+    const bench = new Mesh(builder.addGeometry(new RoundedBoxGeometry(bw, 0.055, 1.05, 2, 0.02)), benchMaterial)
+    bench.position.set(bx, 0.56, 0)
+    bench.castShadow = true
+    boatGroup.add(bench)
+  }
+  const pegGeometry = builder.addGeometry(new CylinderGeometry(0.028, 0.036, 0.18, 6))
+  for (const side of [-1, 1] as const) {
+    const peg = new Mesh(pegGeometry, railMaterial)
+    peg.position.set(0.15, 0.86, side * 0.74)
+    boatGroup.add(peg)
+  }
+  const ropeMaterial = builder.material(new MeshStandardMaterial({ color: '#c9a96e', roughness: 0.95, metalness: 0 }))
+  const ropeGeometry = builder.addGeometry(new TorusGeometry(0.17, 0.035, 6, 16))
+  ropeGeometry.rotateX(Math.PI / 2)
+  const rope = new Mesh(ropeGeometry, ropeMaterial)
+  rope.position.set(-0.25, 0.3, 0.08)
+  boatGroup.add(rope)
+  scene.add(boatGroup)
+
+  // ── 모래 위에 눕혀 둔 노 두 개 ─────────────────────────────────────────
+  const oarShaftGeometry = builder.addGeometry(new CylinderGeometry(0.032, 0.04, 2.15, 7))
+  oarShaftGeometry.rotateZ(Math.PI / 2)
+  const oarBladeGeometry = builder.addGeometry(new RoundedBoxGeometry(0.62, 0.034, 0.22, 2, 0.028))
+  const oarMaterial = builder.material(new MeshStandardMaterial({ color: '#a9814f', roughness: 0.88, metalness: 0.02 }))
+  const oarSpecs = [
+    { x: 0.5, y: 0.06, z: -0.55, yaw: 0.06, tilt: 0.015 },
+    { x: 0.68, y: 0.115, z: -0.32, yaw: -0.1, tilt: -0.02 },
+  ]
+  for (const spec of oarSpecs) {
+    const oar = new Group()
+    const shaft = new Mesh(oarShaftGeometry, oarMaterial)
+    shaft.position.x = -0.28
+    shaft.castShadow = true
+    const blade = new Mesh(oarBladeGeometry, oarMaterial)
+    blade.position.set(1.04, 0.01, 0)
+    blade.castShadow = true
+    oar.add(shaft, blade)
+    oar.position.set(spec.x, spec.y, spec.z)
+    oar.rotation.y = spec.yaw
+    oar.rotation.z = spec.tilt
+    scene.add(oar)
+  }
+
+  // ── 찢어진 그물 더미 (왼쪽 모래 위) ──────────────────────────────────
+  const netGroup = new Group()
+  netGroup.position.set(-2.55, 0, 1.35)
+  const netMoundMat = builder.material(
+    new MeshStandardMaterial({ color: '#98865f', roughness: 0.96, metalness: 0, flatShading: true }),
+  )
+  const netMound = new Mesh(builder.addGeometry(new IcosahedronGeometry(0.55, 1)), netMoundMat)
+  netMound.position.y = 0.24
+  netMound.scale.set(1.3, 0.56, 1.02)
+  netMound.castShadow = true
+  netMound.receiveShadow = true
+  netGroup.add(netMound)
+  const netTexture = builder.addTexture(
+    canvasTexture(
+      128,
+      128,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h)
+        ctx.strokeStyle = 'rgba(238, 219, 174, 0.92)'
+        ctx.lineWidth = 2.4
+        for (let i = -h; i < w + h; i += 15) {
+          ctx.beginPath()
+          ctx.moveTo(i, 0)
+          ctx.lineTo(i + h, h)
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.moveTo(i + h, 0)
+          ctx.lineTo(i, h)
+          ctx.stroke()
+        }
+      },
+      { repeat: [2, 2] },
+    ),
+  )
+  const netMat = builder.material(
+    new MeshStandardMaterial({
+      map: netTexture,
+      color: '#e9d3a2',
+      transparent: true,
+      alphaTest: 0.18,
+      roughness: 0.95,
+      metalness: 0,
+      side: DoubleSide,
+    }),
+  )
+  const netSheetGeometry = builder.addGeometry(new PlaneGeometry(1.75, 1.4, 10, 8))
+  {
+    const position = netSheetGeometry.attributes.position
+    if (position) {
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i)
+        const y = position.getY(i)
+        const dome = Math.max(0, Math.cos((x / 0.95) * 1.1) * Math.cos((y / 0.78) * 1.15))
+        position.setZ(i, 0.05 + dome * 0.5)
+      }
+      position.needsUpdate = true
+      netSheetGeometry.computeVertexNormals()
+    }
+    netSheetGeometry.rotateX(-Math.PI / 2)
+  }
+  const netSheet = new Mesh(netSheetGeometry, netMat)
+  netSheet.castShadow = true
+  netGroup.add(netSheet)
+  const floatGeometry = builder.addGeometry(new SphereGeometry(0.065, 10, 8))
+  const floatMaterial = builder.material(new MeshStandardMaterial({ color: '#d9b98a', roughness: 0.8, metalness: 0.02 }))
+  for (const [fx, fz] of [
+    [-0.95, 0.5],
+    [-0.55, -0.72],
+    [0.85, 0.35],
+    [0.55, 0.78],
+    [1.02, -0.25],
+  ] as const) {
+    const cork = new Mesh(floatGeometry, floatMaterial)
+    cork.position.set(fx, 0.07, fz)
+    cork.castShadow = true
+    netGroup.add(cork)
+  }
+  scene.add(netGroup)
+
+  // ── 등불 바위와 1세기 토기 등잔 ───────────────────────────────────────
+  addRock(builder, 3.4, 0.3, 1.95, 0.58, 163, { color: '#b7a68a', scale: [1.25, 0.62, 1.05] })
+  const lamp = createClayOilLamp(builder)
+  lamp.group.position.set(3.4, 0.64, 1.95)
+  lamp.group.rotation.y = 0.6
+  lamp.group.scale.setScalar(1.06)
+  // 아침 햇살 속이라 등잔 후광은 작게 — 바위·등잔이 하얗게 날아가지 않도록.
+  lamp.halo.scale.setScalar(0.6)
+  scene.add(lamp.group)
+  const lampLight = new PointLight('#ffb35c', 2.6, 5.5, 2)
+  lampLight.position.set(3.42, 0.92, 1.9)
+  scene.add(lampLight)
+
+  // 그물 뒤에 놓인 토기 항아리 두 개.
+  const jarMaterial = builder.material(new MeshStandardMaterial({ color: '#b4703f', roughness: 0.86, metalness: 0.02 }))
+  const jarGeometry = builder.addGeometry(
+    new LatheGeometry(
+      [
+        new Vector2(0.02, 0),
+        new Vector2(0.24, 0.02),
+        new Vector2(0.32, 0.24),
+        new Vector2(0.3, 0.5),
+        new Vector2(0.2, 0.68),
+        new Vector2(0.14, 0.76),
+        new Vector2(0.17, 0.82),
+      ],
+      16,
+    ),
+  )
+  for (const [jx, jz, js] of [[-3.55, 2.45, 1], [-3.05, 2.75, 0.82]] as const) {
+    const jar = new Mesh(jarGeometry, jarMaterial)
+    jar.position.set(jx, 0, jz)
+    jar.scale.setScalar(js)
+    jar.castShadow = true
+    jar.receiveShadow = true
+    scene.add(jar)
+  }
+
+  // 아침 햇살 속을 떠도는 먼지.
+  const motes = addDustMotes(builder, 173, 52, '#ffe6b0', 0.085, {
+    x: [-4, 4],
+    y: [0.4, 3.2],
+    z: [-2.4, 4],
+  })
+
+  // 2.3m 황금 근접 링.
+  const ringView = createProximityRing(builder)
+  scene.add(ringView.group)
+
+  // ── 클리어 전환: 햇살이 퍼지고 호수 너머 다음 여정으로 빛의 길이 열린다 ──
+  const pathTexture = builder.addTexture(pathLightTexture())
+  const pathMaterial = builder.material(
+    new MeshBasicMaterial({
+      map: pathTexture,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      fog: false,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+    }),
+  )
+  const pathGeometry = builder.addGeometry(new PlaneGeometry(3.1, 7.6))
+  pathGeometry.rotateX(-Math.PI / 2)
+  const lightPath = new Mesh(pathGeometry, pathMaterial)
+  lightPath.position.set(2.35, 0.045, 3.65)
+  lightPath.rotation.y = 0.95
+  lightPath.renderOrder = 2
+  scene.add(lightPath)
+  // 호수 위로 해를 향해 길게 뻗는 황금빛 길 (먼 쪽이 더 밝다).
+  const waterPathTexture = builder.addTexture(pathLightTexture())
+  waterPathTexture.center.set(0.5, 0.5)
+  waterPathTexture.rotation = Math.PI
+  const waterPathMat = builder.material(
+    new MeshBasicMaterial({
+      map: waterPathTexture,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      fog: false,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+    }),
+  )
+  const waterPathGeometry = builder.addGeometry(new PlaneGeometry(3.8, 48))
+  waterPathGeometry.rotateX(-Math.PI / 2)
+  const waterPath = new Mesh(waterPathGeometry, waterPathMat)
+  waterPath.position.set(SUN_X, -0.03, -24.5)
+  waterPath.renderOrder = 1
+  scene.add(waterPath)
+
+  // ── 조명 ───────────────────────────────────────────────────────────────
+  const hemisphere = new HemisphereLight('#ffe2c0', '#7d664a', 1.0)
+  scene.add(hemisphere)
+  const sunLight = new DirectionalLight('#ffd3a1', 2.25)
+  sunLight.position.set(4.5, 9, -7)
+  sunLight.target.position.set(0.2, 0.3, 0.6)
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.set(1024, 1024)
+  sunLight.shadow.camera.left = -9
+  sunLight.shadow.camera.right = 9
+  sunLight.shadow.camera.top = 9
+  sunLight.shadow.camera.bottom = -7
+  sunLight.shadow.camera.near = 1
+  sunLight.shadow.camera.far = 40
+  sunLight.shadow.bias = -0.0009
+  sunLight.shadow.normalBias = 0.025
+  scene.add(sunLight, sunLight.target)
+  const skyFill = new DirectionalLight('#cfe4ff', 0.38)
+  skyFill.position.set(-4.5, 7, 9)
+  skyFill.target.position.set(0, 1, 0)
+  scene.add(skyFill, skyFill.target)
+
+  return {
+    addPlayer(avatar) {
+      scene.add(avatar.root)
+    },
+    update(state, elapsed, dawn, reducedMotion) {
+      const t = state.nowMs / 1000
+      const flicker = reducedMotion
+        ? 0
+        : Math.sin(t * 11.3) * 0.08 + Math.sin(t * 23.7 + 1.2) * 0.05 + Math.sin(t * 5.1) * 0.04
+      lampLight.intensity = 2.6 * (1 + flicker) * (1 + dawn * 0.25)
+      lamp.flame.scale.set(1 + flicker * 0.8, 1 + flicker * 1.3, 1 + flicker * 0.8)
+      lamp.core.scale.copy(lamp.flame.scale)
+      lamp.haloMaterial.opacity = 0.36 + flicker * 0.5
+      lamp.halo.rotation.z = t * 0.12
+
+      // 호수 잔물결 · 수면 반사.
+      waterTile.offset.x = Math.sin(t * 0.11) * 0.03
+      waterTile.offset.y = (t * 0.014) % 1
+      sunColumnTexture.offset.y = (t * 0.05) % 1
+      sunColumnTexture.offset.x = Math.sin(t * 0.4) * 0.02
+      const shimmer = reducedMotion ? 0 : Math.sin(t * 1.9) * 0.06 + Math.sin(t * 3.7 + 0.6) * 0.04
+      sunColumnMat.opacity = (0.34 + shimmer) * (1 + dawn * 0.6)
+      horizonGlowMat.opacity = 0.8 + dawn * 0.2
+      const wave = reducedMotion ? 0 : Math.sin(t * 0.62) * 0.5 + Math.sin(t * 0.27 + 1.2) * 0.5
+      foam.position.z = -2.82 + wave * 0.07
+      foamMaterial.opacity = 0.5 + wave * 0.16
+      foamTexture.offset.x = (t * 0.012) % 1
+      waterEdge.position.z = -2.6 + wave * 0.16
+      waterEdgeMaterial.opacity = 0.34 + wave * 0.12
+
+      // 햇살 · 해 · 빛 전환.
+      sunLight.intensity = 2.25 + dawn * 1.15
+      hemisphere.intensity = 1.0 + dawn * 0.24
+      skyFill.intensity = 0.38 + dawn * 0.14
+      sunGlowMat.opacity = 0.8 + shimmer * 0.35 + dawn * 0.12
+      sunHaloMat.opacity = 0.5 + dawn * 0.22
+      sunCoreMat.opacity = 0.94 + dawn * 0.06
+      sunGroup.scale.setScalar(1 + dawn * 0.1)
+      sunRaysMat.opacity = dawn * (reducedMotion ? 0.5 : 0.42 + Math.sin(t * 0.7) * 0.08)
+      sunRays.rotation.z = reducedMotion ? 0 : t * 0.035
+      waterPathMat.opacity = dawn * (reducedMotion ? 0.7 : 0.62 + Math.sin(t * 1.4) * 0.08)
+      pathMaterial.opacity = dawn * (reducedMotion ? 0.92 : 0.82 + Math.sin(t * 1.6) * 0.1)
+
+      for (const tree of oliveTrees) {
+        for (const leaf of tree.foliage) {
+          leaf.mesh.position.y = leaf.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 1.15 + leaf.phase) * 0.035)
+          leaf.mesh.rotation.z = reducedMotion ? 0 : Math.sin(elapsed * 0.9 + leaf.phase) * 0.035
+        }
+      }
+
+      const posAttr = motes.points.geometry.getAttribute('position') as { array: Float32Array; needsUpdate: boolean }
+      if (!reducedMotion) {
+        for (let i = 0; i < motes.phases.length; i++) {
+          const phase = motes.phases[i] as number
+          posAttr.array[i * 3] = (motes.base[i * 3] as number) + Math.sin(elapsed * 0.5 + phase) * 0.25
+          posAttr.array[i * 3 + 1] = (motes.base[i * 3 + 1] as number) + Math.sin(elapsed * 0.7 + phase * 1.3) * 0.18
+          posAttr.array[i * 3 + 2] = (motes.base[i * 3 + 2] as number) + Math.cos(elapsed * 0.4 + phase) * 0.2
+        }
+        posAttr.needsUpdate = true
+      }
+      motes.material.opacity = 0.5 + dawn * 0.32
+
+      const ring = state.ring ?? null
+      ringView.group.visible = Boolean(ring)
+      if (ring) {
+        ringView.group.position.set(ring.x, 0, ring.z)
+        const pulse = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.16
+        ringView.edgeMaterial.opacity = 0.78 + pulse
+        ringView.outerMaterial.opacity = 0.26 + pulse * 0.5
+        ringView.discMaterial.opacity = 0.34 + pulse
+      }
+    },
+    dispose() {
+      oliveTrees.forEach((tree) => tree.dispose())
+      lamp.dispose()
     },
   }
 }

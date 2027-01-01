@@ -283,6 +283,64 @@
   color: #3d2400;
 }
 
+/* ── 로비 테마 카드의 3D 배지 (Liquid Glass 골드 톤) ─────────────────── */
+
+.coverTopLeft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cover3dChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 10px 0 4px;
+  border: 1px solid rgba(255, 244, 214, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 238, 194, 0.94), rgba(232, 191, 116, 0.9));
+  box-shadow:
+    0 2px 12px rgba(232, 191, 116, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68);
+  color: #2b1a04;
+  font-size: 0.72rem;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
+
+.cover3dMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #241a0c, #120c05);
+  color: #ffe9b5;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.cover3dRooms {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cover3dChip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #f3dfae;
+  }
+}
+
 .themeBody {
   display: grid;
   gap: 8px;
@@ -1408,7 +1466,7 @@
   }
 }
 
-/* ── 3D 지원 방(jesus-4 · jesus-5)을 2D로 볼 때의 3D 전환 스위치 ──────── */
+/* ── 3D 지원 방(jesus-1 · jesus-4 · jesus-5)을 2D로 볼 때의 3D 전환 스위치 ──────── */
 
 .viewToggleRow {
   display: flex;

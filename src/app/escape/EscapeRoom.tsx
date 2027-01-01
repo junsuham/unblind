@@ -39,7 +39,7 @@ import {
 } from '@/lib/escapeWorld3D'
 import styles from './escape.module.css'
 
-// 3D 뷰포트(Three.js)는 jesus-4 · jesus-5에서만 지연 로드한다 — 2D 방과 SSR은 Three.js 번들을 싣지 않는다.
+// 3D 뷰포트(Three.js)는 jesus-1 · jesus-4 · jesus-5에서만 지연 로드한다 — 2D 방과 SSR은 Three.js 번들을 싣지 않는다.
 const EscapeWorld3D = dynamic(() => import('./EscapeWorld3D'), { ssr: false })
 
 type SheetState =
@@ -327,7 +327,7 @@ export default function EscapeRoom({
   const collected = themeProgress.collected[room.id] ?? []
   const hintLevel = themeProgress.hintLevels[room.id] ?? 0
 
-  // 3D 지원 방(jesus-4 · jesus-5)은 방금 푼 방을 계속 보여 주며 문·빛 전환을 그린다.
+  // 3D 지원 방(jesus-1 · jesus-4 · jesus-5)은 방금 푼 방을 계속 보여 주며 문·빛 전환을 그린다.
   const room3D = activeModalRoom ?? room
   const collected3D = themeProgress.collected[room3D.id] ?? []
   const hintLevel3D = themeProgress.hintLevels[room3D.id] ?? 0
@@ -398,7 +398,9 @@ export default function EscapeRoom({
 
       {isEscape3DRoom(room.id) && (
         <div className={styles.viewToggleRow} data-view-toggle-row>
-          <span className={styles.viewToggleLabel}>3D 동산으로 보기</span>
+          <span className={styles.viewToggleLabel}>
+            {room.id === 'jesus-1' ? '3D 해변으로 보기' : '3D 동산으로 보기'}
+          </span>
           <div className={styles.viewToggle} role="group" aria-label="보기 모드">
             <button
               type="button"
