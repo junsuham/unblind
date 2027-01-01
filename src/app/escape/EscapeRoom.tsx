@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -29,7 +30,17 @@ import {
   type EscapeThemeId,
   type EscapeThemeProgress,
 } from '@/lib/bibleEscape'
+import {
+  isEscape3DRoom,
+  loadEscape3DViewMode,
+  resolveEscape3DViewMode,
+  saveEscape3DViewMode,
+  type Escape3DViewMode,
+} from '@/lib/escapeWorld3D'
 import styles from './escape.module.css'
+
+// 3D 뷰포트(Three.js)는 jesus-4 · jesus-5에서만 지연 로드한다 — 2D 방과 SSR은 Three.js 번들을 싣지 않는다.
+const EscapeWorld3D = dynamic(() => import('./EscapeWorld3D'), { ssr: false })
 
 type SheetState =
   | { kind: 'clue'; clue: EscapeClue; isNew: boolean }
@@ -52,12 +63,15 @@ export default function EscapeRoom({
   const [newBest, setNewBest] = useState(false)
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
   const [canShare, setCanShare] = useState(false)
+  const [viewPreference, setViewPreference] = useState<Escape3DViewMode>('3d')
+  const [fallbackTo2D, setFallbackTo2D] = useState(false)
 
   useEffect(() => {
     // Storage is read in the next frame so hydration stays deterministic.
     const frame = window.requestAnimationFrame(() => {
       setProgress(loadProgress(window.localStorage))
       setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+      setViewPreference(loadEscape3DViewMode(window.localStorage))
     })
     return () => window.cancelAnimationFrame(frame)
   }, [])
@@ -150,6 +164,18 @@ export default function EscapeRoom({
     setNewBest(false)
     setCopyStatus('idle')
     setSheet(null)
+    setFallbackTo2D(false)
+  }
+
+  function handleToggleView(mode: Escape3DViewMode) {
+    saveEscape3DViewMode(window.localStorage, mode)
+    setViewPreference(mode)
+    if (mode === '3d') setFallbackTo2D(false)
+  }
+
+  function handleFallbackTo2D() {
+    // WebGL 컨텍스트 손실·초기화 실패 — 저장된 선호는 건드리지 않고 이번 세션만 2D로 내려간다.
+    setFallbackTo2D(true)
   }
 
   async function handleCopy() {
@@ -301,8 +327,44 @@ export default function EscapeRoom({
   const collected = themeProgress.collected[room.id] ?? []
   const hintLevel = themeProgress.hintLevels[room.id] ?? 0
 
+  // 3D 지원 방(jesus-4 · jesus-5)은 방금 푼 방을 계속 보여 주며 문·빛 전환을 그린다.
+  const room3D = activeModalRoom ?? room
+  const collected3D = themeProgress.collected[room3D.id] ?? []
+  const hintLevel3D = themeProgress.hintLevels[room3D.id] ?? 0
+  const resolvedView = resolveEscape3DViewMode(room3D.id, viewPreference, { fallback: fallbackTo2D })
+
+  if (resolvedView === '3d') {
+    return (
+      <div className={styles.stack} data-escape-room={room3D.id} data-escape-view="3d">
+        <Portal>
+          <EscapeWorld3D
+            key={room3D.id}
+            room={room3D}
+            roomNumber={room3D.index + 1}
+            roomCount={theme.rooms.length}
+            nextRoomTitle={theme.rooms[room3D.index + 1]?.title ?? null}
+            collected={collected3D}
+            hintLevel={hintLevel3D}
+            hintsUsed={themeProgress.hintsUsed}
+            isAdmin={isAdmin}
+            sheet={sheet}
+            solved={activeModalRoom !== null}
+            finalRoom={completed && activeModalRoom !== null && room3D.index === theme.rooms.length - 1}
+            onHotspot={(hotspotId) => handleHotspot(room3D, hotspotId)}
+            onCloseSheet={() => setSheet(null)}
+            onRevealHint={() => handleRevealHint(room3D)}
+            onSolve={(answer) => handleSolve(room3D, answer)}
+            onContinue={() => setClearedRoomId(null)}
+            onToggleView={handleToggleView}
+            onFallbackTo2D={handleFallbackTo2D}
+          />
+        </Portal>
+      </div>
+    )
+  }
+
   return (
-    <div className={styles.stack} data-escape-room={room.id}>
+    <div className={styles.stack} data-escape-room={room.id} data-escape-view="2d">
       <header className={styles.roomHead}>
         <div>
           <h2 className={styles.roomTitle}>
@@ -333,6 +395,31 @@ export default function EscapeRoom({
       </header>
 
       <p className={styles.introLine}>{room.intro}</p>
+
+      {isEscape3DRoom(room.id) && (
+        <div className={styles.viewToggleRow} data-view-toggle-row>
+          <span className={styles.viewToggleLabel}>3D 동산으로 보기</span>
+          <div className={styles.viewToggle} role="group" aria-label="보기 모드">
+            <button
+              type="button"
+              className={styles.viewToggleOption}
+              aria-pressed="false"
+              data-view-mode="3d"
+              onClick={() => handleToggleView('3d')}
+            >
+              3D
+            </button>
+            <button
+              type="button"
+              className={`${styles.viewToggleOption} ${styles.viewToggleOptionActive}`}
+              aria-pressed="true"
+              data-view-mode="2d"
+            >
+              2D
+            </button>
+          </div>
+        </div>
+      )}
 
       <RoomPlay
         key={room.id}

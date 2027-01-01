@@ -1,0 +1,1246 @@
+/* 바이블 방탈출 3D — 앰비언트 moonlit/dawwn 씬 위의 Liquid Glass HUD (다크·라이트 테마 공용 고대비) */
+
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  overflow: hidden;
+  isolation: isolate;
+  background: #070a14;
+  color: #f6ecd6;
+  font-family: var(--ub-font-system);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.loading {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 198, 124, 0.3);
+  background: rgba(7, 10, 20, 0.74);
+  color: #f1e4c8;
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+/* ── 월드 태그 · 거리 배지 ─────────────────────────────────────────── */
+
+.tagLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.worldTag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 220, 180, 0.34);
+  background: rgba(17, 15, 23, 0.78);
+  color: #f8efdc;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px rgba(255, 240, 210, 0.14);
+  will-change: transform, opacity;
+  transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+
+.worldTag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 12px;
+  background: linear-gradient(rgba(244, 218, 166, 0.72), rgba(244, 218, 166, 0));
+  transform: translateX(-50%);
+}
+
+.worldTagActive {
+  border-color: rgba(248, 218, 156, 0.78);
+  color: #fff7e6;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 16px rgba(240, 196, 120, 0.22), inset 0 1px rgba(255, 240, 210, 0.2);
+}
+
+.worldTagDot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0c4, #e2a94e 72%);
+  box-shadow: 0 0 10px rgba(255, 206, 120, 0.85);
+}
+
+.distancePill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 220, 180, 0.3);
+  background: rgba(14, 13, 20, 0.8);
+  color: #f6e9cd;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  will-change: transform, opacity;
+  transition: opacity 0.18s ease;
+}
+
+.distancePill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0cf8d;
+}
+
+/* ── 상단 HUD ──────────────────────────────────────────────────────── */
+
+.topHud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: grid;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 26px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 7, 15, 0.82) 0%, rgba(4, 7, 15, 0.5) 58%, rgba(4, 7, 15, 0) 100%);
+}
+
+.topHud > * {
+  pointer-events: auto;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.topSpacer {
+  flex: 1 1 auto;
+}
+
+.iconButton {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 210, 170, 0.24);
+  background: rgba(22, 20, 30, 0.56);
+  color: #f6ecd6;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px rgba(255, 240, 210, 0.12), 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.titlePill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 210, 170, 0.22);
+  background: rgba(22, 20, 30, 0.56);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px rgba(255, 240, 210, 0.1);
+}
+
+.roomFraction {
+  color: #ecd29a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.titleDivider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 14px;
+  background: rgba(240, 220, 180, 0.28);
+}
+
+.roomName {
+  min-width: 0;
+  overflow: hidden;
+  color: #fbf2de;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modeToggle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 210, 170, 0.24);
+  background: rgba(22, 20, 30, 0.56);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+.modeOption {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(246, 236, 214, 0.66);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.modeOptionActive {
+  background: linear-gradient(180deg, #ffe5a8 0%, #e3b05c 100%);
+  color: #1d1608;
+  box-shadow: 0 2px 10px rgba(232, 180, 96, 0.42), inset 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.subRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.cluePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 210, 170, 0.2);
+  background: rgba(22, 20, 30, 0.5);
+  color: #f3e7cf;
+  font-size: 0.75rem;
+  font-weight: 750;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  white-space: nowrap;
+}
+
+.cluePillLabel {
+  color: rgba(246, 236, 214, 0.86);
+}
+
+.clueDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.clueDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 198, 124, 0.55);
+  background: transparent;
+}
+
+.clueDotFilled {
+  border-color: #e8c67c;
+  background: #e8c67c;
+  box-shadow: 0 0 8px rgba(232, 198, 124, 0.62);
+}
+
+.clueCount {
+  color: #ecd29a;
+  font-variant-numeric: tabular-nums;
+}
+
+.scriptureTag {
+  color: #fff8e9;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.82), 0 0 2px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+/* ── 하단 HUD ──────────────────────────────────────────────────────── */
+
+.bottomLeft {
+  position: absolute;
+  left: 18px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+}
+
+.bottomRight {
+  position: absolute;
+  right: 16px;
+  bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.puzzlePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 210, 170, 0.24);
+  background: rgba(24, 22, 32, 0.62);
+  color: #f6ecd6;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 240, 210, 0.1);
+}
+
+.puzzlePillSolved {
+  border-color: rgba(246, 214, 150, 0.72);
+  color: #ffeab8;
+}
+
+.lookButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 156px;
+  height: 58px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 236, 196, 0.75);
+  background: linear-gradient(180deg, #fbe2ab 0%, #eebd68 55%, #e0a64c 100%);
+  color: #1c1408;
+  font-size: 1.0625rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 10px 26px rgba(224, 166, 76, 0.38), 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px rgba(255, 255, 255, 0.65);
+  transition: transform 0.14s ease, opacity 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.lookButton:disabled {
+  cursor: default;
+  opacity: 0.42;
+  filter: saturate(0.6);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.lookButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.brandLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  margin: 0;
+  color: rgba(244, 232, 208, 0.58);
+  font-family: var(--ub-font-system);
+  font-size: 0.59375rem;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* ── 하단 시트 ─────────────────────────────────────────────────────── */
+
+.sheetLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: calc(92px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(180deg, rgba(4, 6, 14, 0) 0%, rgba(4, 6, 14, 0.28) 40%, rgba(4, 6, 14, 0.62) 100%);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(240, 220, 180, 0.16);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(180deg, rgba(31, 29, 39, 0.86) 0%, rgba(16, 15, 23, 0.94) 34%, rgba(11, 11, 17, 0.97) 100%);
+  padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  color: #f6ecd6;
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.5), inset 0 1px rgba(255, 240, 210, 0.14);
+  animation: sheetUp 0.24s ease-out;
+  outline: none;
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 208, 150, 0.55), transparent);
+  pointer-events: none;
+}
+
+.sheetHandle {
+  display: block;
+  width: 42px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: rgba(244, 232, 208, 0.28);
+}
+
+.sheetClose {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(240, 220, 180, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f2e6cf;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.sheetBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.sheetBody > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.eyebrowPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  justify-self: start;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 214, 160, 0.42);
+  background: rgba(240, 214, 160, 0.08);
+  color: #f4dfb2;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.sparkleIcon {
+  color: #f2d28e;
+}
+
+.clueHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 34px;
+}
+
+.clueIconTile {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  border: 1px solid rgba(240, 220, 180, 0.28);
+  background: radial-gradient(circle at 30% 20%, rgba(255, 236, 200, 0.16), rgba(255, 255, 255, 0.04) 60%), rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px rgba(255, 240, 210, 0.16), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.clueIconTileLamp {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 206, 120, 0.35), rgba(255, 170, 80, 0.08) 65%), rgba(255, 255, 255, 0.04);
+}
+
+.clueEmoji {
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+
+.lampSvg {
+  filter: drop-shadow(0 0 10px rgba(255, 196, 100, 0.55));
+}
+
+.clueHeadText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sheetTitle {
+  margin: 0;
+  color: #fdf6e8;
+  font-size: 1.5rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  word-break: keep-all;
+}
+
+.clueVerse {
+  margin: 0;
+  color: #e8c67c;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.clueDetail {
+  margin: 0;
+  padding: 4px 0 4px 14px;
+  border-left: 3px solid rgba(232, 198, 124, 0.85);
+  color: #f4ecdc;
+  font-size: 0.96875rem;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.flavorText {
+  margin: 0;
+  color: #f4ecdc;
+  font-size: 0.96875rem;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.sheetNote {
+  margin: 0;
+  color: rgba(246, 236, 214, 0.58);
+  font-size: 0.8125rem;
+}
+
+.clueStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clueStripItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 46px;
+  padding: 8px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 220, 180, 0.14);
+  background: rgba(255, 255, 255, 0.045);
+  color: rgba(246, 236, 214, 0.78);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.clueStripLabel {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: keep-all;
+}
+
+.clueStripCurrent {
+  border-color: rgba(246, 214, 150, 0.8);
+  background: rgba(240, 206, 140, 0.12);
+  color: #fff4dc;
+  box-shadow: 0 0 0 1px rgba(246, 214, 150, 0.18), 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.clueStripLocked {
+  opacity: 0.5;
+}
+
+.newBadge {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f2d08f;
+  color: #23180a;
+  font-size: 0.5625rem;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+}
+
+.checkIcon {
+  flex: 0 0 auto;
+  color: #f0cf8d;
+}
+
+.lockIcon {
+  flex: 0 0 auto;
+  opacity: 0.8;
+}
+
+.goldButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 236, 196, 0.72);
+  background: linear-gradient(180deg, #fbe2ab 0%, #eebd68 55%, #e0a64c 100%);
+  color: #1c1408;
+  font-size: 1rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 10px 24px rgba(224, 166, 76, 0.32), inset 0 1px rgba(255, 255, 255, 0.62);
+  transition: transform 0.14s ease, opacity 0.18s ease, filter 0.18s ease;
+}
+
+.goldButton:disabled {
+  cursor: default;
+  opacity: 0.42;
+  filter: saturate(0.55);
+  box-shadow: none;
+}
+
+.goldButton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ── 퍼즐 시트 ─────────────────────────────────────────────────────── */
+
+.puzzleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 30px;
+}
+
+.puzzleKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #eed6a0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.puzzleRef {
+  color: rgba(246, 236, 214, 0.72);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.solvedEyebrow {
+  color: #e9d2a1;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.solvedPill {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 214, 160, 0.45);
+  color: #f4dfb2;
+  font-size: 0.6875rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.puzzlePrompt {
+  margin: 0;
+  color: #f8f0e0;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.sequenceSlots {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sequenceSlot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 1px dashed rgba(240, 220, 180, 0.22);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(246, 236, 214, 0.5);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.sequenceSlotFilled {
+  border-style: solid;
+  border-color: rgba(246, 214, 150, 0.45);
+  background: rgba(240, 206, 140, 0.1);
+  color: #fbf1dc;
+  cursor: pointer;
+}
+
+.sequenceNumber {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe4a8, #e3b25e);
+  color: #22170a;
+  font-size: 0.8125rem;
+  font-weight: 850;
+}
+
+.sequenceText {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+}
+
+.sequencePlaceholder {
+  flex: 1 1 auto;
+  opacity: 0.8;
+}
+
+.sequenceChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sequenceChip {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 220, 180, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f6ecd6;
+  font-size: 0.78125rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  word-break: keep-all;
+}
+
+.sequenceChip:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.puzzleActions {
+  display: grid;
+  gap: 8px;
+}
+
+.ghostButton {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 220, 180, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #eadcc2;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keywordRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.keywordInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 54px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(246, 214, 150, 0.65);
+  background: rgba(8, 9, 15, 0.72);
+  color: #fdf4e0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  caret-color: #f6d690;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(246, 214, 150, 0.12), inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.keywordInput::placeholder {
+  color: rgba(246, 236, 214, 0.35);
+  font-weight: 600;
+}
+
+.keywordInput:focus {
+  border-color: #ffe1a0;
+  box-shadow: 0 0 0 3px rgba(246, 214, 150, 0.24), 0 0 22px rgba(240, 190, 110, 0.22);
+}
+
+.keywordButton {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 88px;
+  min-height: 54px;
+  padding: 0 20px;
+}
+
+.clueStripHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.clueStripTitle {
+  color: #e9d6ac;
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+
+.clueChips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clueChip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 220, 180, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f3e9d4;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.clueChipFound {
+  border-color: rgba(246, 214, 150, 0.32);
+  background: rgba(240, 206, 140, 0.08);
+}
+
+.clueChipLocked {
+  opacity: 0.46;
+}
+
+.errorText {
+  margin: 0;
+  color: #ffb7a0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.shake {
+  animation: shake 0.4s ease;
+}
+
+/* ── 풀린 퍼즐 ─────────────────────────────────────────────────────── */
+
+.solvedList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.solvedItem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #f9f0dd;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.solvedNumber {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe4a8, #e3b25e);
+  color: #22170a;
+  font-size: 0.8125rem;
+  font-weight: 850;
+}
+
+.solvedText {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+}
+
+.solvedMessage {
+  margin: 0;
+  color: #f8f0e0;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.doorBanner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(246, 214, 150, 0.55);
+  background: rgba(240, 206, 140, 0.09);
+  color: #fff2d6;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 1px rgba(255, 240, 210, 0.1);
+}
+
+.doorBannerCheck {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f2d08f;
+  color: #241808;
+}
+
+.doorBannerCheck .checkIcon {
+  color: #241808;
+}
+
+/* ── 관리자 힌트 ───────────────────────────────────────────────────── */
+
+.hintList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hintItem {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 220, 180, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f6ecd6;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.hintLevel {
+  color: #e8c67c;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* ── 포커스 ────────────────────────────────────────────────────────── */
+
+.iconButton:focus-visible,
+.modeOption:focus-visible,
+.puzzlePill:focus-visible,
+.lookButton:focus-visible,
+.worldTag:focus-visible,
+.sheetClose:focus-visible,
+.ghostButton:focus-visible,
+.sequenceSlotFilled:focus-visible,
+.sequenceChip:focus-visible,
+.goldButton:focus-visible,
+.keywordInput:focus-visible {
+  outline: 2px solid #fff0c8;
+  outline-offset: 2px;
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0.6;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+/* ── 좁은 화면 · 높이 작은 화면 ────────────────────────────────────── */
+
+@media (max-width: 359px) {
+  .topHud {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .titlePill {
+    padding: 0 11px;
+    gap: 6px;
+  }
+  .roomName {
+    font-size: 0.875rem;
+  }
+  .lookButton {
+    min-width: 140px;
+    padding: 0 18px;
+  }
+}
+
+@media (max-height: 700px) {
+  .topHud {
+    gap: 7px;
+    padding-bottom: 18px;
+  }
+  .sheetLayer {
+    padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+  .sheet {
+    padding-top: 9px;
+    border-radius: 24px 24px 0 0;
+  }
+  .sheetHandle {
+    margin-bottom: 9px;
+  }
+  .sheetBody {
+    gap: 10px;
+  }
+  .sheetTitle {
+    font-size: 1.3125rem;
+  }
+  .clueIconTile {
+    width: 54px;
+    height: 54px;
+  }
+  .clueDetail,
+  .puzzlePrompt {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .goldButton {
+    min-height: 50px;
+  }
+  .bottomRight {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+  .lookButton {
+    height: 52px;
+  }
+  .brandLine {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .brandLine {
+    display: none;
+  }
+  .sheetLayer {
+    padding-top: calc(40px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  /* 3D 씬은 밤/새벽 그대로라 HUD는 같은 어두운 유리로 두되, 라이트 테마에서 경계를 또렷하게 한다. */
+  .sheet {
+    background: linear-gradient(180deg, rgba(34, 32, 43, 0.9) 0%, rgba(18, 17, 26, 0.95) 34%, rgba(12, 12, 19, 0.975) 100%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .iconButton,
+  .titlePill,
+  .modeToggle,
+  .cluePill,
+  .puzzlePill,
+  .worldTag,
+  .distancePill,
+  .sheet {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .iconButton,
+  .titlePill,
+  .modeToggle,
+  .puzzlePill {
+    background: rgba(17, 16, 24, 0.94);
+  }
+  .sheet {
+    background: #101018;
+  }
+  .worldTag,
+  .distancePill {
+    background: rgba(14, 13, 20, 0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+  .shake {
+    animation: none;
+  }
+  .lookButton,
+  .goldButton,
+  .worldTag,
+  .distancePill {
+    transition: none;
+  }
+}
