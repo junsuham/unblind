@@ -720,22 +720,25 @@ describe('bible escape formatting, navigation and routes', () => {
     const lobbyClient = read('../src/app/escape/EscapeLobby.tsx')
     const css = read('../src/app/escape/escape.module.css')
 
-    expect(lobbyPage).toContain('await requireBetaUser()')
+    // 로비와 방 모두 게스트에게 열려 있다 — 로그인으로 리다이렉트하는 requireBetaUser를 쓰지 않는다.
+    expect(lobbyPage).toContain('await getOptionalBetaUser()')
+    expect(lobbyPage).not.toContain('requireBetaUser')
     expect(lobbyPage).toContain('topTitle="바이블 방탈출"')
     expect(lobbyPage).toContain('topBackHref="/"')
     expect(lobbyPage).toContain('<BottomTabBar active="home" />')
     expect(lobbyPage).toContain('<EscapeLobby />')
 
-    expect(roomPage).toContain('await requireBetaUser()')
+    expect(roomPage).toContain('await getOptionalBetaUser()')
+    expect(roomPage).not.toContain('requireBetaUser')
     expect(roomPage).toContain('isCurrentUserAdmin()')
     expect(roomPage).toContain('notFound()')
     expect(roomPage).toContain('isThemeLocked(themeData)')
     expect(roomPage).toContain('<EscapeLockedNotice theme={themeData} />')
     expect(roomPage).toContain('topTitle="바이블 방탈출"')
-    expect(roomPage).toContain('topBackHref="/escape"')
+    expect(roomPage).toContain('topBackHref={backHref}')
     expect(roomPage).toContain('<BottomTabBar active="home" />')
-    expect(roomPage).toContain('const isAdmin = await isCurrentUserAdmin()')
-    expect(roomPage).toContain('<EscapeRoom themeId={themeData.id} isAdmin={isAdmin} />')
+    expect(roomPage).toContain('const isAdmin = session ? await isCurrentUserAdmin() : false')
+    expect(roomPage).toContain('<EscapeRoom themeId={themeData.id} isAdmin={isAdmin} fromChapel={fromChapel} />')
 
     // 포인트 앤 클릭: 씬 위의 % 핫스팟 버튼 + aria-label + 단서 인벤토리 + 퍼즐 + 관리자 전용 힌트 + 결과 복사.
     expect(roomClient).toContain('data-hotspot={spot.id}')

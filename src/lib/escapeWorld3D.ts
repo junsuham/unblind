@@ -7,7 +7,7 @@
  * 각 방의 실제 EscapeHotspot.id를 3D 월드 좌표(앵커)에 1:1로 대응시킨다.
  */
 
-import { BIBLE_WORLD_CHARACTERS, parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
+import { BIBLE_WORLD_CHARACTERS, bibleWorldCharacterHref, parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
 
 export type Escape3DViewMode = '3d' | '2d'
 export type Escape3DRoomId = 'jesus-1' | 'jesus-4' | 'jesus-5'
@@ -436,6 +436,24 @@ export type Escape3DCharacterLookup = {
 /** 초기 캐릭터 결정: URL 쿼리 → localStorage 저장값 → 기본 paul. */
 export function resolveEscape3DCharacter(options: Escape3DCharacterLookup = {}): BibleWorldCharacter {
   return escape3DCharacterFromQuery(options.query) ?? loadEscape3DCharacter(options.storage)
+}
+
+/**
+ * 회당 두루마리(`?from=chapel`)를 타고 바로 들어왔는지 읽는다.
+ * `from`은 문자열 또는 검색 파라미터 배열(Next searchParams)일 수 있다.
+ */
+export function escapeEntryFromChapel(from: string | readonly string[] | null | undefined): boolean {
+  const value = Array.isArray(from) ? from[0] : from
+  return value === 'chapel'
+}
+
+/**
+ * 방탈출 뒤로가기 목적지.
+ * 회당에서 바로 들어왔으면 같은 캐릭터로 회당(`/pray/chapel?character=…`)에 돌아가고,
+ * 일반 진입이면 기존 로비(`/escape`)로 간다.
+ */
+export function escapeBackHref(fromChapel: boolean, character: BibleWorldCharacter = ESCAPE_3D_DEFAULT_CHARACTER): string {
+  return fromChapel ? bibleWorldCharacterHref(character, 'chapel') : '/escape'
 }
 
 /**

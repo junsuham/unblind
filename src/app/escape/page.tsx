@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { requireBetaUser } from '@/lib/betaAuth'
+import { getOptionalBetaUser } from '@/lib/betaAuth'
 import { AppShell, BottomTabBar } from '@/app/components/ui/AppShell'
 import EscapeLobby from './EscapeLobby'
 
@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 }
 
 export default async function EscapePage() {
-  await requireBetaUser()
+  // 방탈출 로비는 게스트도 둘러본다 — 로그인하지 않아도 열린 테마를 바로 시작하고,
+  // 진행 기록은 기존 localStorage(`unblind-bible-escape-v1`)에 그대로 저장된다.
+  await getOptionalBetaUser()
 
   return (
     <AppShell topTitle="바이블 방탈출" topBackHref="/" bottomBar={<BottomTabBar active="home" />}>

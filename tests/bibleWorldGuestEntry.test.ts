@@ -179,7 +179,6 @@ describe('바이블 월드 3개 입장 페이지 — 게스트 허용, 나머지
       '../src/app/praise/page.tsx',
       '../src/app/gratitude/page.tsx',
       '../src/app/mbti/page.tsx',
-      '../src/app/escape/page.tsx',
       '../src/app/admin/page.tsx',
     ]) {
       const source = read(path)

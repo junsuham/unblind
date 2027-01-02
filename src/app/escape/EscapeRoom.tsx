@@ -32,12 +32,15 @@ import {
   type EscapeThemeProgress,
 } from '@/lib/bibleEscape'
 import {
+  escapeBackHref,
   isEscape3DRoom,
+  loadEscape3DCharacter,
   loadEscape3DViewMode,
   resolveEscape3DViewMode,
   saveEscape3DViewMode,
   type Escape3DViewMode,
 } from '@/lib/escapeWorld3D'
+import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import styles from './escape.module.css'
 import EscapeLockedNotice from './EscapeLockedNotice'
 
@@ -51,7 +54,7 @@ type SheetState =
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-export default function EscapeRoom(props: { themeId: EscapeThemeId; isAdmin?: boolean }) {
+export default function EscapeRoom(props: { themeId: EscapeThemeId; isAdmin?: boolean; fromChapel?: boolean }) {
   const theme = getTheme(props.themeId)
   // 오픈 전 잠금 테마 — 라우트 가드에 더해 클라이언트에서 직접 렌더해도 방을 열지 않는다.
   if (isThemeLocked(theme)) return <EscapeLockedNotice theme={theme} />
@@ -61,12 +64,15 @@ export default function EscapeRoom(props: { themeId: EscapeThemeId; isAdmin?: bo
 function EscapeRoomPlay({
   themeId,
   isAdmin = false,
+  fromChapel = false,
 }: {
   themeId: EscapeThemeId
   isAdmin?: boolean
+  fromChapel?: boolean
 }) {
   const theme = getTheme(themeId)
   const [progress, setProgress] = useState<EscapeProgress | null>(null)
+  const [character, setCharacter] = useState<BibleWorldCharacter | null>(null)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [clearedRoomId, setClearedRoomId] = useState<string | null>(null)
   const [newBest, setNewBest] = useState(false)
@@ -81,6 +87,7 @@ function EscapeRoomPlay({
       setProgress(loadProgress(window.localStorage))
       setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
       setViewPreference(loadEscape3DViewMode(window.localStorage))
+      setCharacter(loadEscape3DCharacter(window.localStorage))
     })
     return () => window.cancelAnimationFrame(frame)
   }, [])
@@ -89,6 +96,8 @@ function EscapeRoomPlay({
     ? getThemeProgress(progress, themeId)
     : createThemeProgress()
   const completed = themeProgress.completed
+  // 회당에서 직접 들어왔으면 같은 캐릭터로 회당으로, 아니면 기존 로비로 돌아간다.
+  const backHref = escapeBackHref(fromChapel, character ?? undefined)
   const activeModalRoom = clearedRoomId
     ? theme.rooms.find((room) => room.id === clearedRoomId) ?? null
     : null
@@ -308,8 +317,8 @@ function EscapeRoomPlay({
               <button type="button" className={styles.secondaryButton} onClick={handleReset}>
                 다시 하기
               </button>
-              <Link href="/escape" className={styles.secondaryButton}>
-                테마 목록으로
+              <Link href={backHref} className={styles.secondaryButton}>
+                {fromChapel ? '회당으로 돌아가기' : '테마 목록으로'}
               </Link>
             </div>
             {copyStatus === 'copied' && (
@@ -356,6 +365,7 @@ function EscapeRoomPlay({
             hintLevel={hintLevel3D}
             hintsUsed={themeProgress.hintsUsed}
             isAdmin={isAdmin}
+            fromChapel={fromChapel}
             sheet={sheet}
             solved={activeModalRoom !== null}
             finalRoom={completed && activeModalRoom !== null && room3D.index === theme.rooms.length - 1}

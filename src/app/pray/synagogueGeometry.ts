@@ -18,9 +18,9 @@
  */
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry,
-  Group, IcosahedronGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  NoColorSpace, PlaneGeometry, QuadraticBezierCurve3, RepeatWrapping, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial,
-  SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, type Material, type Texture,
+  Float32BufferAttribute, Group, IcosahedronGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  NoColorSpace, PlaneGeometry, PointLight, Points, PointsMaterial, QuadraticBezierCurve3, RepeatWrapping, Scene, Shape, ShapeGeometry,
+  SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3, type BufferAttribute, type Material, type Texture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -995,6 +995,71 @@ export function createSynagogueEnvironment(options: {
     }
   }
 
+  /* ---------- golden aura around the open scroll — the doorway to Bible Escape ----------
+   * Same warm additive tone as the Jerusalem verse chest: a soft halo lying on the
+   * parchment, a faint rising bloom behind the rollers, one warm point light and
+   * slowly rising dust motes. All procedural — no new GLB or texture files. */
+  const scrollGlowMat = material(new MeshBasicMaterial({
+    map: glowTex, color: new Color('#ffd58f'), transparent: true, blending: AdditiveBlending,
+    depthWrite: false, opacity: 0.34, toneMapped: false,
+  }))
+  const scrollHaloGeometry = new PlaneGeometry(1.5, 1.0)
+  ownedGeometries.add(scrollHaloGeometry)
+  const scrollHalo = new Mesh(scrollHaloGeometry, scrollGlowMat)
+  scrollHalo.rotation.x = -Math.PI / 2
+  scrollHalo.position.set(0, 1.055, metrics.bima.centerZ + 0.015)
+  root.add(scrollHalo)
+
+  const scrollBloomMat = material(scrollGlowMat.clone())
+  scrollBloomMat.opacity = 0.2
+  const scrollBloomGeometry = new PlaneGeometry(1.05, 1.55)
+  ownedGeometries.add(scrollBloomGeometry)
+  const scrollBloom = new Mesh(scrollBloomGeometry, scrollBloomMat)
+  scrollBloom.position.set(0, 1.42, metrics.bima.centerZ - 0.03)
+  scrollBloom.rotation.x = -0.2
+  root.add(scrollBloom)
+
+  // A soft camera-facing golden haze behind the scroll (billboard, radial falloff) so the
+  // scroll still reads as a lit doorway from the entrance, without a hard-edged shape.
+  const scrollAuraMat = material(new SpriteMaterial({
+    map: glowTex, color: new Color('#ffb552'), transparent: true, blending: AdditiveBlending,
+    depthWrite: false, opacity: 0.34, toneMapped: false,
+  }))
+  const scrollAura = new Sprite(scrollAuraMat)
+  scrollAura.position.set(0, 1.33, metrics.bima.centerZ - 0.04)
+  scrollAura.scale.set(1.65, 1.45, 1)
+  root.add(scrollAura)
+
+  const scrollLight = new PointLight('#ffcf86', 2.4, 3.6, 2)
+  scrollLight.position.set(0, 1.35, metrics.bima.centerZ + 0.28)
+  root.add(scrollLight)
+
+  const scrollSparkCount = 28
+  const scrollSparkSeeds = Array.from({ length: scrollSparkCount }, (_, i) => {
+    const random = rng(8100 + i * 41)
+    return {
+      x: (random() - .5) * .8, z: metrics.bima.centerZ + 0.015 + (random() - .5) * .34,
+      phase: random(), speed: .14 + random() * .16, sway: random() * TAU,
+    }
+  })
+  const scrollSparkPositions = new Float32Array(scrollSparkCount * 3)
+  for (let i = 0; i < scrollSparkCount; i++) {
+    const seed = scrollSparkSeeds[i]
+    scrollSparkPositions[i * 3] = seed.x
+    scrollSparkPositions[i * 3 + 1] = 1.09 + seed.phase * .95
+    scrollSparkPositions[i * 3 + 2] = seed.z
+  }
+  const scrollSparkGeometry = new BufferGeometry()
+  scrollSparkGeometry.setAttribute('position', new Float32BufferAttribute(scrollSparkPositions, 3))
+  ownedGeometries.add(scrollSparkGeometry)
+  const scrollSparkMaterial = material(new PointsMaterial({
+    map: glowTex, color: new Color('#ffdca0'), size: .11, sizeAttenuation: true, transparent: true,
+    blending: AdditiveBlending, depthWrite: false, opacity: .9, toneMapped: false,
+  }))
+  const scrollSparks = new Points(scrollSparkGeometry, scrollSparkMaterial)
+  scrollSparks.frustumCulled = false
+  root.add(scrollSparks)
+
   /* ---------- stepped limestone benches + linen cushions ---------- */
   chapelPews.forEach(({ x, z }, pewIndex) => {
     const m = metrics.bench
@@ -1284,6 +1349,23 @@ export function createSynagogueEnvironment(options: {
   /* ---------- animation: incense smoke, flame flicker ---------- */
   function update(timeMs: number, reduceMotion: boolean) {
     const t = timeMs / 1000
+    // The scroll's golden aura breathes gently and its dust motes drift upward.
+    const aura = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.5)
+    scrollGlowMat.opacity = 0.3 + 0.1 * aura
+    scrollBloomMat.opacity = 0.16 + 0.08 * aura
+    scrollAuraMat.opacity = 0.28 + 0.12 * aura
+    scrollLight.intensity = 2.1 + 0.55 * aura
+    if (!reduceMotion) {
+      const sparkPosition = scrollSparkGeometry.getAttribute('position') as BufferAttribute
+      for (let i = 0; i < scrollSparkCount; i++) {
+        const seed = scrollSparkSeeds[i]
+        const rise = (seed.phase + t * seed.speed) % 1
+        sparkPosition.setX(i, seed.x + Math.sin(t * .7 + seed.sway) * .05)
+        sparkPosition.setY(i, 1.09 + rise * .95)
+        sparkPosition.setZ(i, seed.z + Math.cos(t * .6 + seed.sway) * .04)
+      }
+      sparkPosition.needsUpdate = true
+    }
     for (let i = 0; i < smokePuffs.length; i++) {
       const puff = smokePuffs[i]
       const progress = reduceMotion ? (puff.phase + 0.35) % 1 : ((t * 0.085 * puff.speed + puff.phase) % 1)

@@ -14,6 +14,7 @@ import {
   ESCAPE_3D_DEFAULT_CHARACTER,
   ESCAPE_3D_INTERACT_RADIUS,
   clampEscape3DTagPosition,
+  escapeBackHref,
   getEscape3DAnchor,
   getEscape3DScene,
   nearbyEscape3DAnchors,
@@ -44,6 +45,8 @@ export type EscapeWorld3DProps = {
   hintLevel: number
   hintsUsed: number
   isAdmin: boolean
+  /** 회당 두루마리에서 바로 들어와 뒤로가기가 로비가 아닌 회당을 향한다. */
+  fromChapel?: boolean
   sheet: Escape3DSheet
   solved: boolean
   finalRoom: boolean
@@ -104,6 +107,7 @@ export default function EscapeWorld3D({
   hintLevel,
   hintsUsed,
   isAdmin,
+  fromChapel = false,
   sheet,
   solved,
   finalRoom,
@@ -586,7 +590,7 @@ export default function EscapeWorld3D({
       {/* 상단 HUD */}
       <header className={styles.topHud}>
         <div className={styles.topRow}>
-          <Link href="/escape" className={styles.iconButton} aria-label="방탈출 로비로 이동" prefetch={false}>
+          <Link href={escapeBackHref(fromChapel, character)} className={styles.iconButton} aria-label={fromChapel ? '회당으로 돌아가기' : '방탈출 로비로 이동'} prefetch={false}>
             <ChevronLeftIcon />
           </Link>
 
