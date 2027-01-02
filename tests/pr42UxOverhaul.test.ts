@@ -9,24 +9,20 @@ const exists = (path: string) => existsSync(new URL(path, import.meta.url))
 /* ───────────────────────── 1. 주간 마니또 제거 (DB 무변경) ───────────────────────── */
 
 describe('주간 마니또 제거 — UI/진입점만 사라지고 DB 코드는 남긴다', () => {
-  it('전용 페이지·API·관리자 화면과 관련 컴포넌트·라이브러리가 삭제됐다', () => {
+  it('주간 마니또 전용 페이지·API·관리자 화면과 관련 컴포넌트·라이브러리가 삭제됐다', () => {
     for (const path of [
       '../src/app/manitto/page.tsx',
-      '../src/app/manitto/maker/page.tsx',
       '../src/app/api/manitto/route.ts',
-      '../src/app/api/manitto/maker/route.ts',
       '../src/app/admin/manitto/page.tsx',
       '../src/app/components/HomeManittoFinder.tsx',
       '../src/lib/manitto.ts',
       '../src/lib/homeManitto.ts',
-      '../public/app-thumbs/thumb-manitto.jpg',
       '../mobile/src/app/(tabs)/manitto.tsx',
     ]) {
       expect(exists(path), path).toBe(false)
     }
-    // Nothing in src routes a user to the removed pages any more.
+    // Weekly manitto has no entry point left anywhere in src, mobile, or the home drawer.
     for (const file of [
-      '../src/app/components/HomeAppDrawer.tsx',
       '../src/app/components/DailyFaithCheckIn.tsx',
       '../src/lib/faithInsights.ts',
       '../src/lib/notificationHref.ts',
@@ -39,6 +35,26 @@ describe('주간 마니또 제거 — UI/진입점만 사라지고 DB 코드는 
       expect(source, file).not.toMatch(/['"`]\/manitto|마니또|manitto_enabled,\s*label|id: 'manitto'/)
     }
     expect(read('../src/app/counsel/page.tsx')).toContain("redirect('/')")
+  })
+
+  it('마니또 만들기(PR #54)만 복원됐고 홈 서랍 카드는 /manitto/maker로만 연결된다', () => {
+    for (const path of [
+      '../src/app/manitto/maker/page.tsx',
+      '../src/app/api/manitto/maker/route.ts',
+      '../src/lib/manittoMakerShared.ts',
+      '../public/app-thumbs/thumb-manitto.jpg',
+      '../tests/manittoMakerApi.test.ts',
+    ]) {
+      expect(exists(path), path).toBe(true)
+    }
+    const drawer = read('../src/app/components/HomeAppDrawer.tsx')
+    expect(drawer).toContain("href: '/manitto/maker'")
+    expect(drawer).toContain("title: '마니또 만들기'")
+    expect(drawer).not.toContain('/api/manitto')
+    expect(drawer).not.toContain("href: '/manitto'")
+    expect(drawer).not.toContain('주간 마니또')
+    expect(read('../src/app/manitto/maker/page.tsx')).toContain('topBackHref="/"')
+    expect(read('../src/app/manitto/maker/page.tsx')).not.toContain('topBackHref="/manitto"')
   })
 
   it('DB 테이블·컬럼을 다루는 서버 코드와 마이그레이션은 그대로 유지된다 (DROP/DELETE 없음)', () => {

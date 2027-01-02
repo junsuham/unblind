@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 const expectedOrder = [
+  ['manitto', '마니또 만들기', '/manitto/maker', '비공개 추첨 · 미션 체크'],
   ['gratitude', '감사일기 챌린지', '/gratitude', '하루 한 줄 · 익명 전달'],
   ['racing', '바이블레이싱', '/bible-racing', '실시간 썰매 레이스'],
   ['escape', '바이블 방탈출', '/escape', '3개 테마 · 단서 찾기'],
@@ -26,14 +27,14 @@ function renderDrawer() {
 }
 
 describe('home app thumbnail carousel', () => {
-  it('renders the seven apps in the v4 order with bold title and one-line subtitle', () => {
+  it('renders the eight apps in the v4 order with bold title and one-line subtitle', () => {
     const html = renderDrawer()
 
     expect(homeApps.map(({ id }) => id)).toEqual(expectedOrder.map(([id]) => id))
-    expect(homeApps).toHaveLength(7)
+    expect(homeApps).toHaveLength(8)
     expect(html).toContain('언블라인드 앱')
-    expect(html).toContain('언블라인드 앱 7개 가로 스와이프')
-    expect(read('../src/app/components/HomeAppDrawer.tsx')).toContain('언블라인드 앱 <span className={styles.gridCount}>7개</span>')
+    expect(html).toContain('언블라인드 앱 8개 가로 스와이프')
+    expect(read('../src/app/components/HomeAppDrawer.tsx')).toContain('언블라인드 앱 <span className={styles.gridCount}>8개</span>')
 
     let cursor = -1
     for (const [, title, , sub] of expectedOrder) {
@@ -56,7 +57,7 @@ describe('home app thumbnail carousel', () => {
     }
   })
 
-  it('renders the 4:5 thumbnail image for all seven cards, eager for the first three', () => {
+  it('renders the 4:5 thumbnail image for all eight cards, eager for the first three', () => {
     const html = renderDrawer()
 
     expectedOrder.forEach(([id], index) => {
@@ -70,7 +71,7 @@ describe('home app thumbnail carousel', () => {
       )
     })
 
-    expect(html.match(/<img/g)).toHaveLength(7)
+    expect(html.match(/<img/g)).toHaveLength(8)
     expect(html).not.toContain('<picture')
   })
 
@@ -114,17 +115,27 @@ describe('home app thumbnail carousel', () => {
     expect(read('../src/app/page.tsx')).toContain('<HomeAppDrawer />')
   })
 
-  it('no longer offers the weekly manitto app or its status badge', () => {
+  it('restores the 마니또 만들기 card at /manitto/maker while keeping the weekly manitto app and status badge gone', () => {
     const html = renderDrawer()
     const source = read('../src/app/components/HomeAppDrawer.tsx')
 
-    expect(html).not.toContain('마니또')
+    expect(homeApps[0]).toMatchObject({
+      id: 'manitto',
+      title: '마니또 만들기',
+      sub: '비공개 추첨 · 미션 체크',
+      href: '/manitto/maker',
+    })
+    expect(html).toContain('마니또 만들기')
+    expect(html).toContain('/app-thumbs/thumb-manitto.jpg')
+    expect(html).toMatch(/<a(?=[^>]*aria-label="마니또 만들기")(?=[^>]*href="\/manitto\/maker")/)
+    // Weekly manitto stays removed: no badge fetch, no status pill, no /manitto or /api/manitto link.
     expect(html).not.toContain('진행 중')
     expect(html).not.toContain('대기 중')
-    expect(html).not.toContain('/manitto')
+    expect(html).not.toContain('주간 마니또')
     expect(source).not.toContain('/api/manitto')
-    expect(source).not.toContain('manitto')
+    expect(source).not.toContain("href: '/manitto'")
     expect(source).not.toContain('needsManittoBadge')
+    expect(source).not.toContain('homeManitto')
   })
 
   it('provides 전체 보기 grid dialog markup, Escape and backdrop close, and focus handling', () => {
