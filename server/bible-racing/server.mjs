@@ -4,7 +4,7 @@ import { isIP } from 'node:net'
 import { pathToFileURL } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
 import { getCourse, RACE_MAPS, RACE_MULTIPLIERS } from '../../src/lib/bibleRacing/course.mjs'
-import { clamp, makeRacer, rankRacers, stepRacer, STEP_MS } from '../../src/lib/bibleRacing/physics.mjs'
+import { clamp, makeRacer, PHYSICS, rankRacers, stepRacer, STEP_MS } from '../../src/lib/bibleRacing/physics.mjs'
 
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const codePattern = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/
@@ -31,6 +31,19 @@ const errors = {
   'course-invalid': '레이싱 거리와 맵을 다시 선택해 주세요.',
   'server-full': '열려 있는 방이 너무 많아요. 잠시 후 다시 시도해 주세요.',
 }
+
+const MAX_CAPACITY = 50
+// A whole youth group scans the QR on one church Wi-Fi (a single NAT IP), so
+// join/create, resume and websocket upgrades are limited in separate buckets
+// that still leave room for 50 phones plus a host and a few reconnect rounds.
+const RATE_WINDOW_MS = 20_000
+const RATE_JOIN_LIMIT = 120
+const RATE_RESUME_LIMIT = 300
+const RATE_UPGRADE_WINDOW_MS = 60_000
+const RATE_UPGRADE_LIMIT = 300
+// Hard cap on rate-limit map entries so spoofed IPs cannot grow memory forever.
+const RATE_MAP_LIMIT = 4096
+const DIAGNOSTIC_SAMPLES = 2048
 
 function numberOption(value, fallback, min, max) {
   const parsed = Number(value)
@@ -65,9 +78,13 @@ function privateDevelopmentOrigin(origin) {
   } catch { return false }
 }
 
-function withinBucket(map, key, now, limit, windowMs) {
+function withinBucket(map, key, now, limit, windowMs, maxKeys = RATE_MAP_LIMIT) {
   const bucket = map.get(key)
   if (!bucket || now >= bucket.until) {
+    if (!bucket && map.size >= maxKeys) {
+      for (const [entryKey, entry] of map) if (now >= entry.until) map.delete(entryKey)
+      while (map.size >= maxKeys) map.delete(map.keys().next().value)
+    }
     map.set(key, { count: 1, until: now + windowMs })
     return true
   }
@@ -82,8 +99,46 @@ function takeToken(bucket, max, perSecond, now) {
   return true
 }
 
+// Pre-computes the strictly-ahead count (rank ratio) and slipstream drafting for
+// every racing racer in O(N log N) per 60 Hz step: one sort by progress, one
+// two-pointer sweep along s. Replaces the per-racer O(N) scans that turned a
+// 50-player room into O(N^2) work every tick.
+function raceContexts(active) {
+  const count = active.length
+  const order = active.slice().sort((a, b) => b.checkpoint - a.checkpoint || b.s - a.s || a.slot - b.slot)
+  let leadS = 0
+  for (const racer of active) if (racer.s > leadS) leadS = racer.s
+  const ratios = new Map()
+  let ahead = 0
+  for (let i = 0; i < count; i++) {
+    const racer = order[i]
+    if (i > 0) {
+      const prev = order[i - 1]
+      if (prev.checkpoint !== racer.checkpoint || prev.s !== racer.s) ahead = i
+    }
+    ratios.set(racer, ahead / (count - 1))
+  }
+  const byS = active.slice().sort((a, b) => a.s - b.s || a.slot - b.slot)
+  const contexts = new Map()
+  let low = 0
+  let high = 0
+  for (let i = 0; i < count; i++) {
+    const racer = byS[i]
+    if (low < i + 1) low = i + 1
+    while (low < count && byS[low].s - racer.s < PHYSICS.draftBehind) low++
+    if (high < low) high = low
+    while (high < count && byS[high].s - racer.s <= PHYSICS.draftAhead) high++
+    let draft = false
+    for (let j = low; j < high; j++) {
+      if (Math.abs(byS[j].x - racer.x) <= PHYSICS.draftWidth) { draft = true; break }
+    }
+    contexts.set(racer, { racers: byS, rankRatio: ratios.get(racer), leadS, count, draft })
+  }
+  return contexts
+}
+
 export function createRacingServer(options = {}) {
-  const capacity = numberOption(options.capacity ?? process.env.RACING_CAPACITY, 16, 2, 24)
+  const capacity = numberOption(options.capacity ?? process.env.RACING_CAPACITY, 16, 2, MAX_CAPACITY)
   const minimum = numberOption(options.minimum, 2, 2, capacity)
   const maxRooms = numberOption(options.maxRooms ?? process.env.RACING_MAX_ROOMS, 100, 1, 1000)
   const countdownMs = options.countdownMs ?? 3000
@@ -99,9 +154,33 @@ export function createRacingServer(options = {}) {
   const trustProxy = options.trustProxy ?? process.env.RACING_TRUST_PROXY === '1'
   const rooms = new Map()
   const tombstones = new Map()
-  const attempts = new Map()
+  const joinAttempts = new Map()
+  const resumeAttempts = new Map()
   const upgrades = new Map()
   const clients = new Map()
+  // Recent timing samples for /health diagnostics only (no room data, names or IPs).
+  const loopSamples = new Float64Array(DIAGNOSTIC_SAMPLES)
+  const stepSamples = new Float64Array(DIAGNOSTIC_SAMPLES)
+  let loopSampleCount = 0
+  let stepSampleCount = 0
+  const recordLoopMs = (value) => { loopSamples[loopSampleCount++ % DIAGNOSTIC_SAMPLES] = value }
+  const recordStepMs = (value) => { stepSamples[stepSampleCount++ % DIAGNOSTIC_SAMPLES] = value }
+  const percentile = (samples, count, ratio) => {
+    const size = Math.min(count, samples.length)
+    if (!size) return 0
+    const sorted = Array.from(samples.subarray(0, size)).sort((a, b) => a - b)
+    return rounded(sorted[Math.min(size - 1, Math.floor(ratio * (size - 1)))], 1000)
+  }
+  const tickDiagnostics = () => ({
+    samples: Math.min(loopSampleCount, DIAGNOSTIC_SAMPLES),
+    steps: Math.min(stepSampleCount, DIAGNOSTIC_SAMPLES),
+    loopP50Ms: percentile(loopSamples, loopSampleCount, .5),
+    loopP95Ms: percentile(loopSamples, loopSampleCount, .95),
+    loopMaxMs: percentile(loopSamples, loopSampleCount, 1),
+    stepP50Ms: percentile(stepSamples, stepSampleCount, .5),
+    stepP95Ms: percentile(stepSamples, stepSampleCount, .95),
+    stepMaxMs: percentile(stepSamples, stepSampleCount, 1),
+  })
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false })
 
   const server = createServer((req, res) => {
@@ -109,7 +188,12 @@ export function createRacingServer(options = {}) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if ((req.method === 'GET' || req.method === 'HEAD') && req.url === '/health') {
-      res.end(JSON.stringify({ ok: true, service: 'bible-racing', protocol: 1 }))
+      // Public, non-sensitive diagnostics: the original keys stay unchanged.
+      res.end(JSON.stringify({
+        ok: true, service: 'bible-racing', protocol: 1,
+        capacity, maxRooms, activeRooms: rooms.size, activeClients: clients.size,
+        tick: tickDiagnostics(),
+      }))
       return
     }
     if (options.serveHttp?.(req, res)) return
@@ -124,47 +208,82 @@ export function createRacingServer(options = {}) {
     // skipped snapshot is replaced by the next one 200 ms later.
     if (ws.bufferedAmount > 256 * 1024) return ws.terminate()
     if (dropIfBacklogged && ws.bufferedAmount > 48 * 1024) return
-    ws.send(typeof message === 'string' ? message : JSON.stringify(message))
+    try { ws.send(typeof message === 'string' ? message : JSON.stringify(message)) } catch { /* socket closed between the check and send */ }
   }
 
   const fail = (ws, code) => send(ws, { type: 'error', code, message: errors[code] })
   const connected = (owner) => owner.socket?.readyState === WebSocket.OPEN
 
-  function view(room, now) {
+  function roomMeta(room, now) {
+    return {
+      code: room.code, phase: room.phase, round: room.round, capacity, minimum,
+      multiplier: room.multiplier, mapId: room.mapId, courseLength: room.course.length,
+      hostConnected: connected(room.host), startsAt: room.startsAt, endsAt: room.endsAt,
+      serverMs: Math.floor(now),
+    }
+  }
+
+  // Compact racer snapshot: active party effects are added only while present,
+  // and lobby-only (ready) / owner-only (boost) fields are trimmed per viewer.
+  function racerSnapshot(player, { lobby = true, boost = false } = {}) {
+    const r = player.racer
+    const snapshot = {
+      id: player.id, name: player.name, slot: player.slot,
+      connected: connected(player), x: rounded(r.x), s: rounded(r.s), height: rounded(r.height),
+      speed: rounded(r.speed), steer: rounded(r.steer, 1000), checkpoint: r.checkpoint,
+      finishMs: r.finishMs, status: r.status, rank: r.rank, event: r.event, eventId: r.eventId,
+    }
+    if (lobby) snapshot.ready = player.ready
+    if (boost) snapshot.boost = rounded(r.boost)
+    if (r.drafting) snapshot.drafting = true
+    if (r.item) snapshot.item = r.item
+    if (r.shield) snapshot.shield = true
+    if (r.goldenTime > 0) snapshot.effect = 'golden'
+    else if (r.windTime > 0) snapshot.effect = 'wind'
+    if (r.boostTime > 0) snapshot.boostTime = rounded(r.boostTime, 100)
+    if (r.rubberband !== 1) snapshot.rubberband = rounded(r.rubberband, 1000)
+    return snapshot
+  }
+
+  function raceSummary(room) {
+    let totalRacers = 0
+    let leadS = 0
+    for (const p of room.players.values()) {
+      const r = p.racer
+      if (r.status === 'left') continue
+      totalRacers++
+      if (r.status === 'racing' && r.s > leadS) leadS = r.s
+    }
+    return { totalRacers, leadS }
+  }
+
+  function hostView(room, now) {
+    const lobby = room.phase === 'lobby' || room.phase === 'countdown'
+    const players = []
+    for (const p of room.players.values()) players.push(racerSnapshot(p, { lobby, boost: false }))
+    return JSON.stringify({ type: 'state', room: { ...roomMeta(room, now), players } })
+  }
+
+  // Phones only need their own racer plus the race-wide count and leader
+  // distance (used by RaceController for the "N위 / 총원" and gap readout).
+  // Sending 50 full racer objects to 50 phones at 5 Hz was the main bandwidth
+  // bottleneck; a phone snapshot is ~0.5 KB instead of ~12 KB.
+  function phoneView(room, player, now, meta, summary) {
     return JSON.stringify({
-      type: 'state', room: {
-        code: room.code, phase: room.phase, round: room.round, capacity, minimum,
-        multiplier: room.multiplier, mapId: room.mapId, courseLength: room.course.length,
-        hostConnected: connected(room.host), startsAt: room.startsAt, endsAt: room.endsAt,
-        serverMs: Math.floor(now),
-        players: [...room.players.values()].map((player) => {
-          const r = player.racer
-          const snapshot = {
-            id: player.id, name: player.name, slot: player.slot, ready: player.ready,
-            connected: connected(player), x: rounded(r.x), s: rounded(r.s), height: rounded(r.height),
-            speed: rounded(r.speed), steer: rounded(r.steer, 1000), checkpoint: r.checkpoint,
-            finishMs: r.finishMs, status: r.status, rank: r.rank, event: r.event, eventId: r.eventId,
-            boost: rounded(r.boost),
-          }
-          // Party state is sent only when active to keep 24-player snapshots small.
-          if (r.drafting) snapshot.drafting = true
-          if (r.item) snapshot.item = r.item
-          if (r.shield) snapshot.shield = true
-          if (r.goldenTime > 0) snapshot.effect = 'golden'
-          else if (r.windTime > 0) snapshot.effect = 'wind'
-          if (r.boostTime > 0) snapshot.boostTime = rounded(r.boostTime, 100)
-          if (r.rubberband !== 1) snapshot.rubberband = rounded(r.rubberband, 1000)
-          return snapshot
-        }),
+      type: 'state',
+      room: {
+        ...(meta ?? roomMeta(room, now)), ...(summary ?? raceSummary(room)),
+        players: [racerSnapshot(player, { lobby: true, boost: true })],
       },
     })
   }
 
   function announce(room, now = clock()) {
     if (room.phase === 'racing' || room.phase === 'results') rankRacers(room.players.values())
-    const message = view(room, now)
-    send(room.host.socket, message)
-    for (const p of room.players.values()) send(p.socket, message)
+    send(room.host.socket, hostView(room, now))
+    const meta = roomMeta(room, now)
+    const summary = raceSummary(room)
+    for (const p of room.players.values()) send(p.socket, phoneView(room, p, now, meta, summary))
     room.lastHostSnapshot = room.lastPhoneSnapshot = now
   }
 
@@ -243,7 +362,7 @@ export function createRacingServer(options = {}) {
       code, host, players: new Map(), phase: 'lobby', round: 1,
       multiplier, mapId, course: getCourse(multiplier),
       createdAt: now, lastActivity: now, startsAt: null, endsAt: null,
-      lastPhoneSnapshot: 0, lastHostSnapshot: 0, simElapsed: 0, simClock: now,
+      lastPhoneSnapshot: 0, lastHostSnapshot: 0, simElapsed: 0, simClock: now, errors: 0,
     }
     rooms.set(code, room)
     attach(ctx, room, host, token)
@@ -344,10 +463,15 @@ export function createRacingServer(options = {}) {
     if (!room || !owner) {
       const kind = json.type
       if (kind !== 'join' && kind !== 'create' && kind !== 'resume') return fail(ws, 'forbidden')
-      if (!withinBucket(attempts, ctx.ip, now, 35, 20_000)) return fail(ws, 'rate-limited')
+      if (kind === 'resume') {
+        // Reconnect bursts after a Wi-Fi blip use their own bucket so they never
+        // consume the admission budget that new phones need to join.
+        if (!withinBucket(resumeAttempts, ctx.ip, now, RATE_RESUME_LIMIT, RATE_WINDOW_MS)) return fail(ws, 'rate-limited')
+        return resume(ctx, json, now)
+      }
+      if (!withinBucket(joinAttempts, ctx.ip, now, RATE_JOIN_LIMIT, RATE_WINDOW_MS)) return fail(ws, 'rate-limited')
       if (kind === 'create') return create(ctx, json, now)
-      if (kind === 'join') return join(ctx, json, now)
-      return resume(ctx, json, now)
+      return join(ctx, json, now)
     }
     if (owner.socket !== ws || rooms.get(room.code) !== room) return fail(ws, 'session-invalid')
     if (json.type === 'input') return consumeInput(ctx, json, now)
@@ -419,34 +543,23 @@ export function createRacingServer(options = {}) {
     if (room.phase !== 'racing') return
     if (now - room.simClock > 200) room.simClock = now - 200
     while (room.simClock + STEP_MS <= now) {
+      const stepStarted = performance.now()
       room.simClock += STEP_MS
       room.simElapsed += STEP_MS
       const active = []
-      let leadS = 0
-      for (const p of room.players.values()) {
-        if (p.racer.status !== 'racing') continue
-        active.push(p.racer)
-        if (p.racer.s > leadS) leadS = p.racer.s
-      }
-      const count = active.length
+      for (const p of room.players.values()) if (p.racer.status === 'racing') active.push(p.racer)
+      const contexts = active.length > 1 ? raceContexts(active) : null
       for (const p of room.players.values()) {
         const racer = p.racer
         if (racer.status !== 'racing') continue
-        let ahead = 0
-        if (count > 1) {
-          for (const other of active) {
-            if (other === racer) continue
-            if (other.checkpoint > racer.checkpoint || (other.checkpoint === racer.checkpoint && other.s > racer.s)) ahead++
-          }
-        }
-        const context = count > 1 ? { racers: active, rankRatio: ahead / (count - 1), leadS, count } : null
         const was = racer.status
-        stepRacer(racer, p.input, now, room.simElapsed, room.course, context)
+        stepRacer(racer, p.input, now, room.simElapsed, room.course, contexts ? contexts.get(racer) : null)
         if (was === 'racing' && racer.status === 'finished') {
           const grace = finisherGraceMs * (1 + (room.multiplier - 1) / 2)
           room.endsAt = Math.min(room.endsAt, Math.round(now + grace))
         }
       }
+      recordStepMs(performance.now() - stepStarted)
     }
     if (now >= room.endsAt || [...room.players.values()].every((p) => p.racer.status !== 'racing')) {
       for (const p of room.players.values()) if (p.racer.status === 'racing') p.racer.status = 'dnf'
@@ -456,17 +569,21 @@ export function createRacingServer(options = {}) {
       announce(room, now)
       return
     }
-    const hostDue = now - room.lastHostSnapshot >= 1000 / 15 - 3
+    // A projector laptop with a slow socket gets fewer host snapshots instead
+    // of an unbounded queue; phones stay at 5 Hz because their payload is tiny.
+    const hostBacklogged = (room.host.socket?.bufferedAmount ?? 0) > 16 * 1024
+    const hostDue = now - room.lastHostSnapshot >= (hostBacklogged ? 100 : 1000 / 15) - 3
     const phonesDue = now - room.lastPhoneSnapshot >= 200 - 4
     if (!hostDue && !phonesDue) return
     rankRacers(room.players.values())
-    const message = view(room, now)
     if (hostDue) {
-      send(room.host.socket, message, { dropIfBacklogged: true })
+      send(room.host.socket, hostView(room, now), { dropIfBacklogged: true })
       room.lastHostSnapshot = now
     }
     if (phonesDue) {
-      for (const p of room.players.values()) send(p.socket, message, { dropIfBacklogged: true })
+      const meta = roomMeta(room, now)
+      const summary = raceSummary(room)
+      for (const p of room.players.values()) send(p.socket, phoneView(room, p, now, meta, summary), { dropIfBacklogged: true })
       room.lastPhoneSnapshot = now
     }
   }
@@ -478,7 +595,7 @@ export function createRacingServer(options = {}) {
     const ip = trustProxy && fromProxy && isIP(fromProxy) ? fromProxy : (req.socket.remoteAddress ?? 'unknown')
     const originOk = allowed.has(origin) || (devOrigins && (!origin || privateDevelopmentOrigin(origin)))
     const status = req.url !== '/race' ? '404 Not Found' : !originOk ? '403 Forbidden' :
-      clients.size >= (capacity + 1) * maxRooms + 48 || !withinBucket(upgrades, ip, clock(), 100, 60_000) ? '429 Too Many Requests' : null
+      clients.size >= (capacity + 1) * maxRooms + 48 || !withinBucket(upgrades, ip, clock(), RATE_UPGRADE_LIMIT, RATE_UPGRADE_WINDOW_MS) ? '429 Too Many Requests' : null
     if (status) return socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
     wss.handleUpgrade(req, socket, head, (ws) => {
       const now = clock()
@@ -489,20 +606,38 @@ export function createRacingServer(options = {}) {
       clients.set(ws, ctx)
       ws.on('error', () => {})
       ws.on('pong', () => { ctx.pulse = true })
-      ws.on('message', (data, binary) => handle(ctx, data, binary))
+      ws.on('message', (data, binary) => {
+        try { handle(ctx, data, binary) } catch (error) {
+          console.error('[bible-racing] message handler failed:', error)
+          try { ws.close(1011, 'error') } catch { /* already closing */ }
+        }
+      })
       ws.on('close', () => { clients.delete(ws); disconnect(ctx, ws) })
     })
   })
 
   const timer = setInterval(() => {
     const now = clock()
-    for (const room of rooms.values()) runRoom(room, now)
+    for (const room of rooms.values()) {
+      const wasRacing = room.phase === 'racing'
+      const started = performance.now()
+      try {
+        runRoom(room, now)
+      } catch (error) {
+        // One broken room must never stop the tick loop for every other room.
+        room.errors = (room.errors ?? 0) + 1
+        if (room.errors === 1 || room.errors === 10) console.error(`[bible-racing] room tick failed (${room.errors}):`, error)
+        if (room.errors >= 10) { try { endRoom(room, 'server-error', now) } catch { /* room already gone */ } }
+        continue
+      }
+      if (wasRacing) recordLoopMs(performance.now() - started)
+    }
   }, 8)
   const cleanup = setInterval(() => {
     const now = clock()
-    expire(now)
+    try { expire(now) } catch (error) { console.error('[bible-racing] expire failed:', error) }
     for (const [code, until] of tombstones) if (now >= until) tombstones.delete(code)
-    for (const map of [attempts, upgrades]) {
+    for (const map of [joinAttempts, resumeAttempts, upgrades]) {
       for (const [ip, item] of map) if (now >= item.until) map.delete(ip)
     }
   }, 500)

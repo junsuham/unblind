@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import * as T from 'three'
 import { getCourse } from '@/lib/bibleRacing/course.mjs'
 import { selectCameraDirector, type CameraEvent, type CameraMode, type CameraState, type HighlightKind } from '@/lib/bibleRacing/cameraDirector'
 import { RACER_COLORS, type RaceRoom } from '@/lib/bibleRacing/protocol'
 import { isSoftwareWebGL } from '@/lib/bibleRacing/quality'
-import { disposeVisual, getRaceTheme, makeArtBank, makeSled, makeTrack, sceneColors, type RaceCourse, type VisualSled } from './raceSceneAssets'
+import { disposeVisual, getRaceTheme, makeArtBank, makeSled, makeSledKit, makeTrack, sceneColors, type RaceCourse, type VisualSled } from './raceSceneAssets'
 import styles from './RaceScene.module.css'
 
 type Racer = RaceRoom['players'][number]
@@ -27,8 +27,10 @@ function interpolated(queue: Snapshot[], frameMs: number) {
   const p = queue[after - 1].room
   const n = queue[after].room
   const blend = T.MathUtils.clamp((stamp-p.serverMs) / Math.max(1,n.serverMs-p.serverMs),0,1)
+  // 50 players: index the previous frame by id instead of an O(N^2) find per racer.
+  const previous = new Map(p.players.map((snap) => [snap.id, snap]))
   return n.players.map((player) => {
-    const prev = p.players.find((snap) => snap.id === player.id)
+    const prev = previous.get(player.id)
     // A fall recovery or new racer is a deliberate snap, not a ghost slide across the map.
     if (!prev || Math.abs(player.s-prev.s) > 10 || Math.abs(player.x-prev.x) > 8 ||
       player.eventId !== prev.eventId && player.event === 'respawn') return player
@@ -42,6 +44,22 @@ function interpolated(queue: Snapshot[], frameMs: number) {
     }
   })
 }
+
+type RacerLabelsProps = { players: Racer[]; tags: RefObject<Map<string, HTMLSpanElement>>; signature: string }
+
+// Name-tag DOM is only rebuilt when the roster (id / slot / name) changes, not on
+// every 15 Hz snapshot; the animation loop moves the existing spans itself.
+const RacerLabels = memo(function RacerLabels({ players, tags }: RacerLabelsProps) {
+  return <div className={styles.labels} aria-hidden="true">
+    {players.map((racer) => (
+      <span key={racer.id} className={styles.label} hidden
+        style={{borderColor:sceneColors[racer.slot % sceneColors.length]}}
+        ref={(element) => { if (element) tags.current.set(racer.id,element); else tags.current.delete(racer.id) }}>
+        {racer.name}
+      </span>
+    ))}
+  </div>
+}, (a, b) => a.signature === b.signature && a.tags === b.tags)
 
 function markSled(sled: VisualSled, racer: Racer, course: RaceCourse, now: number, delta: number, leader: boolean) {
   const {centerAt, groundAt} = course
@@ -169,6 +187,8 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
     placeholder.hidden = true
 
     const art = makeArtBank()
+    // One shared geometry/material kit for every sled instead of 50 copies.
+    const kit = makeSledKit()
     const world = makeTrack(scene,course,theme,art,{ lowPower })
     const players = new Map<string,VisualSled>()
     const projected = new T.Vector3()
@@ -262,8 +282,9 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         setFocus({label: state.label, reason: state.reason, focusId: state.focusId})
       }
 
+      const activeById = new Map(active.map((p) => [p.id, p]))
       for (const [id,sled] of players) {
-        if (active.some((p) => p.id === id)) continue
+        if (activeById.has(id)) continue
         scene.remove(sled.root)
         disposeVisual(sled.root)
         players.delete(id)
@@ -271,7 +292,7 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       for (const racer of active) {
         let sled = players.get(racer.id)
         if (!sled) {
-          sled = makeSled(racer.slot,art)
+          sled = makeSled(racer.slot,art,kit)
           players.set(racer.id,sled)
           scene.add(sled.root)
         }
@@ -283,8 +304,8 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         markSled(sled,racer,course,now,delta,leader)
       }
 
-      const focusRacer = active.find((p) => p.id === state.focusId) ?? active[0]
-      const group = state.groupIds.map((id) => active.find((p) => p.id === id)).filter((p): p is Racer => Boolean(p))
+      const focusRacer = (state.focusId ? activeById.get(state.focusId) : undefined) ?? active[0]
+      const group = state.groupIds.map((id) => activeById.get(id)).filter((p): p is Racer => Boolean(p))
       const span = focusRacer && group.length ? Math.max(0, focusRacer.s - Math.min(...group.map((p) => p.s))) : 0
       const meanX = group.length ? group.reduce((sum, p) => sum + p.x,0) / group.length : (focusRacer?.x ?? 0)
       const s = T.MathUtils.clamp(focusRacer?.s ?? 0,0,course.length)
@@ -363,6 +384,7 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       renderer.domElement.removeEventListener('webglcontextrestored',contextChange)
       world.dispose()
       disposeVisual(scene)
+      kit.dispose()
       art.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
@@ -372,6 +394,8 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
 
   const activePlayers = room.players.filter((p) => p.status !== 'left')
   const courseLength = Math.max(1, room.courseLength)
+  // Only ids, slots and names matter to the DOM tags; positions are written by the render loop.
+  const labelSignature = room.players.map((p) => `${p.id}:${p.slot}:${p.name}`).join('|')
 
   return (
     <div className={styles.stage} data-race-theme={backdrop.id}>
@@ -395,15 +419,7 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         </div>
         <span className={styles.miniFlag}>🏁</span>
       </div>
-      <div className={styles.labels} aria-hidden="true">
-        {room.players.map((racer) => (
-          <span key={racer.id} className={styles.label} hidden
-            style={{borderColor:sceneColors[racer.slot % sceneColors.length]}}
-            ref={(element) => { if (element) tags.current.set(racer.id,element); else tags.current.delete(racer.id) }}>
-            {racer.name}
-          </span>
-        ))}
-      </div>
+      <RacerLabels players={room.players} tags={tags} signature={labelSignature} />
     </div>
   )
 }

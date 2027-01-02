@@ -57,8 +57,10 @@ export default function RaceController({initialCode}: {initialCode:string}) {
   const me = room?.players.find(p => p.id === session?.playerId)
   const controlFin = me?.status === 'finished' || me?.status === 'dnf' || me?.status === 'left'
   const needsUnready = Boolean(me?.ready && (room?.phase === 'lobby' || room?.phase === 'countdown'))
-  const totalRacers = room ? room.players.filter(p => p.status !== 'left').length : 0
-  const leadS = room ? room.players.reduce((top, p) => p.status === 'racing' ? Math.max(top, p.s) : top, 0) : 0
+  // Phone snapshots carry only this rider plus race-wide summaries; the
+  // fallbacks keep the controller compatible with full-roster host snapshots.
+  const totalRacers = room ? (room.totalRacers ?? room.players.filter(p => p.status !== 'left').length) : 0
+  const leadS = room ? (room.leadS ?? room.players.reduce((top, p) => p.status === 'racing' ? Math.max(top, p.s) : top, 0)) : 0
   const myPct = me && room ? Math.min(100, Math.max(0, (me.s / Math.max(1, room.courseLength)) * 100)) : 0
   const previousEvent = useRef<{eventId: number; event: string | null} | null>(null)
 
@@ -311,7 +313,7 @@ export default function RaceController({initialCode}: {initialCode:string}) {
         {mode === 'touch' && <div className={styles.controls}>{control('left','←','왼쪽으로 조향')}{control('right','→','오른쪽으로 조향')}</div>}
         {raceActive && <>
           <div className={styles.controls}>{control('brake','브레이크')}{control('boost','부스트')}</div>
-          <progress className={styles.progress} max={1} value={Math.min(1,Math.max(0,me.boost))} aria-label="부스트 잔량" />
+          <progress className={styles.progress} max={1} value={Math.min(1,Math.max(0,me.boost ?? 0))} aria-label="부스트 잔량" />
           {me.item && <p className={styles.subtle}>🎁 {itemLabels[me.item]} — 부스트 버튼을 누르거나 0.6초 뒤 자동으로 발동해요.</p>}
           {me.event && eventLabels[me.event] && <p className={styles.subtle} role="status">{eventLabels[me.event]}</p>}
         </>}

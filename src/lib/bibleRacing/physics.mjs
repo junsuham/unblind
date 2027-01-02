@@ -17,7 +17,9 @@ export const PHYSICS = Object.freeze({
   goldenAccel: 14, goldenSeconds: 1.9, goldenMaxSpeed: 34,
   itemPickupReach: 1.25, itemAutoUseMs: 600,
   // Staggered grid: six lanes inside the 12 m half-width start straight.
-  gridColumns: 6, gridColumnGap: 3, gridRowGap: 2.4, gridStagger: 1.5,
+  // Nine rows fit 50 racers: the back row starts at s = 19.2 m, well before the
+  // first obstacle (s = 52 m), jump (154 m) and checkpoint (118 m).
+  gridColumns: 6, gridColumnGap: 3, gridRowGap: 2.4, gridStagger: 1.5, gridMaxRacers: 50,
 })
 
 export const ITEMS = Object.freeze(['shield', 'wind', 'golden'])
@@ -27,9 +29,9 @@ export const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 
 // Staggered grid positions shared by makeRacer, the server and the tests.
 // Every slot stays on the track (s >= 0, |x| within the start straight) and at
-// least ~2.8 m from its neighbours even with 24 racers on a 6 x 4 grid.
+// least ~2.83 m from its neighbours even with 50 racers on a 6 x 9 grid.
 export function gridSlot(index = 0, count = 1) {
-  const total = Math.max(1, Math.min(count, 24))
+  const total = Math.max(1, Math.min(count, PHYSICS.gridMaxRacers))
   const slot = clamp(Math.floor(index), 0, total - 1)
   const cols = Math.min(total, PHYSICS.gridColumns)
   const rows = Math.ceil(total / cols)
@@ -169,11 +171,17 @@ export function stepRacer(racer, input, serverMs, elapsedMs, course = getCourse(
       gapBonus = Math.min(PHYSICS.gapBonusMax, (gap - PHYSICS.gapBonusStart) * PHYSICS.gapBonusPerMeter)
       speedScale += gapBonus
     }
-    for (const other of context.racers) {
-      if (other === racer || other.status !== 'racing') continue
-      const ahead = other.s - racer.s
-      if (ahead >= PHYSICS.draftBehind && ahead <= PHYSICS.draftAhead &&
-        Math.abs(other.x - racer.x) <= PHYSICS.draftWidth) { draft = true; break }
+    // The server precomputes drafting for all racers in O(N log N) per tick and
+    // passes it as `context.draft`; direct callers/tests keep the inline scan.
+    if (typeof context.draft === 'boolean') {
+      draft = context.draft
+    } else {
+      for (const other of context.racers) {
+        if (other === racer || other.status !== 'racing') continue
+        const ahead = other.s - racer.s
+        if (ahead >= PHYSICS.draftBehind && ahead <= PHYSICS.draftAhead &&
+          Math.abs(other.x - racer.x) <= PHYSICS.draftWidth) { draft = true; break }
+      }
     }
     if (racer.boost < 1) {
       const charge = PHYSICS.boostRegenPerSec + (draft ? PHYSICS.draftChargePerSec : 0) + (gapBonus > 0 ? PHYSICS.gapChargePerSec : 0)
