@@ -176,7 +176,7 @@ export default function RaceHost() {
         <h2>현재 순위</h2>
         <p className={styles.courseTag}>{courseLabel}</p>
         <RankList players={room.players} length={courseLength} dense selectedId={pinned?.id ?? null}
-          onSelectPlayer={togglePin} />
+          pingIds={room.activePings?.map(p => p.id)} onSelectPlayer={togglePin} />
         {room.phase === 'racing' && room.endsAt !== null && <p className={styles.subtle}>종료까지 {Math.max(0,Math.ceil((room.endsAt-room.serverMs)/1000))}초</p>}
       </section>
     </div>}

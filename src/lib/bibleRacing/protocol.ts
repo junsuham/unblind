@@ -4,6 +4,20 @@ export type RaceMultiplier = 1 | 2 | 3
 export type RaceMapId = 'ararat' | 'sinai' | 'red-sea' | 'galilee'
 export type RaceItem = 'shield' | 'wind' | 'golden'
 export type RacerEffect = 'wind' | 'golden'
+// A live "📍 여기!" ping from one phone. `id` is the racer/player id; the
+// highlight stays on the big screen until `expiresAt` (server epoch ms).
+export type ActivePing = { id: string; expiresAt: number }
+// Compact summary of the racer directly ahead/behind on the phone's mini lane.
+// `gapMeters` is relative to the viewer: negative = ahead, positive = behind.
+export type NearbyRacer = {
+  id: string
+  name: string
+  rank: number
+  slot: number
+  gapMeters: number
+  s: number
+}
+
 export type Racer = {
   id: string
   name: string
@@ -31,6 +45,8 @@ export type Racer = {
   effect?: RacerEffect | null
   boostTime?: number
   rubberband?: number
+  // Owner-only: server epoch ms when this racer may send the next "여기!" ping.
+  pingReadyAt?: number
 }
 
 export type RaceRoom = {
@@ -51,6 +67,13 @@ export type RaceRoom = {
   // does not ship 50 full racer objects to every phone at 5 Hz.
   totalRacers?: number
   leadS?: number
+  // Phone-only extras (optional so older snapshots stay readable):
+  // the single racer directly ahead/behind, plus the distance to the leader.
+  ahead?: NearbyRacer | null
+  behind?: NearbyRacer | null
+  leadGapMeters?: number
+  // Host-only: racers currently pinging, newest last (max 8, 2.5 s TTL).
+  activePings?: ActivePing[]
   players: Racer[]
 }
 
@@ -69,7 +92,9 @@ export type RaceCommand =
   | { type: 'resume'; code: string; token: string }
   | { type: 'ready'; ready: boolean }
   | { type: 'input'; seq: number; steer: number; boost: boolean; brake: boolean; active: boolean; clientMs: number }
-  | { type: 'ping'; clientMs: number }
+  // clientMs present = latency probe (answered with pong, any phase).
+  // { type: 'ping' } alone = "📍 여기!" cheer from a racing phone (5 s server cooldown).
+  | { type: 'ping'; clientMs?: number }
 
 // 50 high-contrast lane colors for parties up to 50 racers. The first eight are
 // the original palette and slots 8–23 keep the 24-player palette unchanged, so
@@ -85,5 +110,34 @@ export const RACER_COLORS = [
   '#e160a7', '#bde77e',
 ]
 export const RACE_PARTY = Object.freeze({ defaultCapacity: 16, maxCapacity: 50 })
+export { PING_RULES } from './racePulse.mjs'
+
+// Korean colour name for a slot colour (e.g. #ff8955 → 코랄 오렌지), shown on the
+// phone so a racer can find "their colour" on the big screen at a glance.
+export function racerColorName(hex: string): string {
+  const value = /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#ffffff'
+  const r = parseInt(value.slice(1, 3), 16) / 255
+  const g = parseInt(value.slice(3, 5), 16) / 255
+  const b = parseInt(value.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  if (d < 0.08) return l > 0.86 ? '아이스 화이트' : l > 0.6 ? '실버 그레이' : '스모크 그레이'
+  const s = d / (1 - Math.abs(2 * l - 1))
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (h * 60 + 360) % 360
+  if (s < 0.28) return l > 0.78 ? '페일 화이트' : '실버 그레이'
+  if (h < 14 || h >= 345) return '레드'
+  if (h < 42) return '코랄 오렌지'
+  if (h < 70) return '골드 옐로'
+  if (h < 140) return '라임 그린'
+  if (h < 180) return '민트'
+  if (h < 225) return '스카이 블루'
+  if (h < 262) return '로열 블루'
+  if (h < 300) return '바이올렛'
+  if (h < 335) return '마젠타 핑크'
+  return '로즈 핑크'
+}
 export const normalizeRoomCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
 export const raceDuration = (ms: number) => `${(Math.max(0, ms) / 1000).toFixed(2)}초`

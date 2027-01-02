@@ -407,6 +407,102 @@ test('party capacity defaults to 16, grows to 50, and turns the next phone away'
   }
 })
 
+test('📍 여기! 핑: 경기 중만 허용, 5초 서버 쿨다운, 2.5초 만료, 폰 슬림 스냅숏 ahead/behind', { timeout: 30_000 }, async (t) => {
+  const origin = 'https://unblind.example'
+  const service = createRacingServer({ origins: [origin], countdownMs: 180, raceMs: 13_000, capacity: 4 })
+  t.after(service.close)
+  service.server.listen(0, '127.0.0.1')
+  await once(service.server, 'listening')
+  const url = `ws://127.0.0.1:${service.server.address().port}/race`
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const open = async () => { const peer = new Peer(url, origin); await once(peer.ws, 'open'); return peer }
+  const [host, a, b, c, stranger] = await Promise.all([open(), open(), open(), open(), open()])
+
+  // A ping with no session is refused; the host cannot send one either.
+  stranger.send('ping')
+  assert.equal((await stranger.of('error')).code, 'forbidden')
+  host.send('create')
+  const { code } = await host.of('session')
+  a.send('join', { code, name: '민지' })
+  b.send('join', { code, name: '지훈' })
+  c.send('join', { code, name: '청년07' })
+  const aSession = await a.of('session')
+  await Promise.all([b.of('session'), c.of('session')])
+  a.send('ready', { ready: true })
+  b.send('ready', { ready: true })
+  c.send('ready', { ready: true })
+  await host.forState((r) => r.players.length === 3 && r.players.every((p) => p.ready))
+
+  // Lobby: ping is unavailable (error, not a disconnect).
+  a.send('ping')
+  assert.equal((await a.of('error')).code, 'ping-unavailable')
+  host.send('ping')
+  assert.equal((await host.of('error')).code, 'forbidden')
+
+  host.send('start')
+  await host.forState((r) => r.phase === 'countdown')
+  a.send('ping')
+  assert.equal((await a.of('error')).code, 'ping-unavailable')
+  await host.forState((r) => r.phase === 'racing')
+  const clean = await host.forState((r) => r.phase === 'racing')
+  assert.equal(clean.activePings, undefined)
+
+  // Phone slim snapshot: own racer only + single ahead/behind + pingReadyAt.
+  const slim = await a.forState((r) => r.phase === 'racing' && r.totalRacers === 3 && r.players.length === 1 && 'ahead' in r && 'behind' in r)
+  assert.equal(slim.players.length, 1)
+  assert.equal(slim.players[0].id, aSession.playerId)
+  assert.equal(slim.players[0].pingReadyAt, 0)
+  assert.equal(slim.ahead, null) // grid leader has nobody ahead
+  assert.equal(slim.behind?.rank, 2)
+  assert.ok(slim.behind.gapMeters >= 0)
+  assert.ok(slim.leadGapMeters >= 0 && typeof slim.leadGapMeters === 'number')
+  assert.ok(JSON.stringify(slim).length < 1600, `phone snapshot too large: ${JSON.stringify(slim).length}`)
+
+  // First ping: host sees it immediately for 2.5 s, the phone gets the 5 s cooldown.
+  const sentAt = performance.now()
+  a.send('ping')
+  const pinged = await host.forState((r) => r.phase === 'racing' && r.activePings?.length === 1, 1500)
+  assert.equal(pinged.activePings[0].id, aSession.playerId)
+  const ttl = pinged.activePings[0].expiresAt - pinged.serverMs
+  assert.ok(ttl > 2000 && ttl <= 2500, `ttl ${ttl}`)
+  const firstExpiresAt = pinged.activePings[0].expiresAt
+  const cooled = await a.forState((r) => r.players[0].pingReadyAt > r.serverMs + 3500, 1500)
+  assert.ok(cooled.players[0].pingReadyAt - cooled.serverMs <= 5000)
+
+  // Spamming during the cooldown is silently ignored: same expiry, no duplicate,
+  // and the socket stays open (still receives snapshots).
+  a.send('ping')
+  a.send('ping')
+  const still = await host.forState((r) => r.phase === 'racing' && r.activePings?.length === 1, 1500)
+  assert.equal(still.activePings.length, 1)
+  assert.equal(still.activePings[0].expiresAt, firstExpiresAt)
+  assert.equal(a.ws.readyState, WebSocket.OPEN)
+
+  // The ping disappears from host snapshots after ~2.5 s.
+  const expired = await host.forState((r) => r.phase === 'racing' && !(r.activePings?.length), 4000)
+  assert.equal(expired.activePings, undefined)
+  assert.ok(performance.now() - sentAt >= 2300, 'ping must last its full 2.5 s')
+
+  // Still inside the 5 s cooldown: a new ping is ignored (no activePings).
+  a.send('ping')
+  await sleep(300)
+  const ignored = await host.forState((r) => r.phase === 'racing', 1000)
+  assert.equal(ignored.activePings?.length ?? 0, 0)
+
+  // After 5 s the same racer may ping again; the new expiry is later.
+  await sleep(Math.max(0, 5250 - (performance.now() - sentAt)))
+  a.send('ping')
+  const again = await host.forState((r) => r.phase === 'racing' && r.activePings?.length === 1, 2000)
+  assert.equal(again.activePings[0].id, aSession.playerId)
+  assert.ok(again.activePings[0].expiresAt > firstExpiresAt)
+
+  // Once the race is over (results), ping is unavailable again.
+  await host.forState((r) => r.phase === 'results', 15_000)
+  a.send('ping')
+  assert.equal((await a.of('error')).code, 'ping-unavailable')
+  host.send('close')
+})
+
 test('same-IP join attempts are rate-limited after the admission budget while resume keeps its own bucket', { timeout: 20_000 }, async (t) => {
   const origin = 'https://unblind.example'
   const service = createRacingServer({ origins: [origin], countdownMs: 80, raceMs: 500, capacity: 50 })
