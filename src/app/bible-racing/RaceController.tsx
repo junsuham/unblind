@@ -444,7 +444,7 @@ export default function RaceController({initialCode}: {initialCode:string}) {
                   strokeDasharray={PING_RING_CIRCUMFERENCE} strokeDashoffset={pingRingOffset} transform="rotate(-90 50 50)" />}
               </svg>
               {pingLeft > 0
-                ? <><strong>{Math.ceil(pingLeft / 1000)}초</strong><small>쿨다운</small></>
+                ? <strong>{Math.ceil(pingLeft / 1000)}초</strong>
                 : <><span className={styles.pingPin} aria-hidden="true">📍</span><strong>여기!</strong></>}
             </button>
             <span className={styles.pingCaption}>{pingLeft > 0 ? '쿨다운' : '핑 보내기'}</span>

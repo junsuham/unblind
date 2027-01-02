@@ -245,7 +245,8 @@ export function createRacingServer(options = {}) {
     if (r.boostTime > 0) snapshot.boostTime = rounded(r.boostTime, 100)
     if (r.rubberband !== 1) snapshot.rubberband = rounded(r.rubberband, 1000)
     // Owner-only: the phone mirrors the server's 5 s ping cooldown across reconnects.
-    if (boost) snapshot.pingReadyAt = Math.round(player.pingReadyAt ?? 0)
+    // Floor like serverMs (same fractional clock), so the remaining cooldown is never > 5000 ms.
+    if (boost) snapshot.pingReadyAt = Math.floor(player.pingReadyAt ?? 0)
     return snapshot
   }
 
