@@ -101,7 +101,10 @@ export function useRaceSocket(role: RaceRole, code = '') {
 
     function scheduleReconnect() {
       clearTimeout(reconnect)
-      reconnect = setTimeout(connect, Math.min(8000, 650 * 2 ** attempt++) + Math.random() * 250)
+      // Exponential backoff with equal jitter: 50 phones that lose the same
+      // Wi-Fi reconnect spread over seconds instead of in one synchronized wave.
+      const ceiling = Math.min(10_000, 600 * 2 ** Math.min(attempt++, 6))
+      reconnect = setTimeout(connect, Math.round(ceiling / 2 + Math.random() * ceiling / 2))
     }
 
     function connect() {

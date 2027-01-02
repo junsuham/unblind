@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { memo, useEffect, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { RACER_COLORS, raceDuration, type Racer } from '@/lib/bibleRacing/protocol'
 import { isSoftwareWebGL } from '@/lib/bibleRacing/quality'
@@ -53,6 +53,44 @@ function rankIcons(player: Racer, racing: boolean) {
     player.item ? '🎁' : '',
   ].filter(Boolean).join('')
 }
+type RankRowProps = {
+  player: Racer
+  final: boolean
+  length: number
+  selected: boolean
+  onSelect?: (id: string) => void
+}
+
+function sameRankRow(a: RankRowProps, b: RankRowProps) {
+  if (a.final !== b.final || a.length !== b.length || a.selected !== b.selected || a.onSelect !== b.onSelect) return false
+  const p = a.player, q = b.player
+  return p === q || (p.id === q.id && p.name === q.name && p.rank === q.rank && p.slot === q.slot &&
+    p.status === q.status && p.finishMs === q.finishMs && p.connected === q.connected && p.s === q.s &&
+    p.shield === q.shield && p.effect === q.effect && p.boostTime === q.boostTime &&
+    p.drafting === q.drafting && p.item === q.item)
+}
+
+// A 50-player room sends 15 host snapshots per second. Each row re-renders only
+// when its own distance, rank, status or effect badge actually changed.
+const RankRow = memo(function RankRow({ player, final, length, selected, onSelect }: RankRowProps) {
+  const racing = !final
+  const content = <>
+    <span className={styles.place}>{player.rank || '–'}</span><i aria-hidden="true" className={styles.dot} />
+    <strong>{player.name}</strong>
+    <span className={styles.rankIcons} aria-hidden="true">{rankIcons(player, racing)}</span>
+    <span className={styles.playerStatus}>{player.status === 'finished' && player.finishMs !== null ? raceDuration(player.finishMs)
+      : player.status === 'left' ? '이탈' : player.status === 'dnf' ? '미완주' : !player.connected ? '연결 끊김' : `${Math.min(100,Math.max(0,Math.round(player.s/length*100)))}%`}</span>
+  </>
+  return <li data-selected={selected || undefined}
+    data-podium={racing && player.rank >= 1 && player.rank <= 3 ? player.rank : undefined}
+    style={{'--racer': RACER_COLORS[player.slot % RACER_COLORS.length]} as CSSProperties}>
+    {onSelect
+      ? <button type="button" className={styles.rankRow} aria-pressed={selected} aria-label={`${player.name} 카메라 추적`}
+          onClick={() => onSelect(player.id)}>{content}</button>
+      : <div className={styles.rankRowStatic}>{content}</div>}
+    {!final && <progress className={styles.progress} max={length} value={Math.max(0,Math.min(length,player.s))} aria-label={`${player.name} 진행`} />}
+  </li>
+}, sameRankRow)
 
 export function RankList({players, final = false, length, dense = false, selectedId = null, onSelectPlayer}: {
   players: Racer[]
@@ -63,24 +101,10 @@ export function RankList({players, final = false, length, dense = false, selecte
   onSelectPlayer?: (id: string) => void
 }) {
   const sorted = [...players].sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.slot-b.slot)
-  const racing = !final
-  return <ol className={`${styles.roster} ${dense ? styles.rosterDense : ''}`} data-dense={dense || undefined} aria-label={final ? '최종 순위' : '현재 순위'}>
-    {sorted.map(player => {
-      const content = <>
-        <span className={styles.place}>{player.rank || '–'}</span><i aria-hidden="true" className={styles.dot} />
-        <strong>{player.name}</strong>
-        <span className={styles.rankIcons} aria-hidden="true">{rankIcons(player, racing)}</span>
-        <span className={styles.playerStatus}>{player.status === 'finished' && player.finishMs !== null ? raceDuration(player.finishMs)
-          : player.status === 'left' ? '이탈' : player.status === 'dnf' ? '미완주' : !player.connected ? '연결 끊김' : `${Math.min(100,Math.max(0,Math.round(player.s/length*100)))}%`}</span>
-      </>
-      return <li key={player.id} data-selected={selectedId === player.id || undefined}
-        style={{'--racer': RACER_COLORS[player.slot % RACER_COLORS.length]} as CSSProperties}>
-        {onSelectPlayer
-          ? <button type="button" className={styles.rankRow} aria-pressed={selectedId === player.id} aria-label={`${player.name} 카메라 추적`}
-              onClick={() => onSelectPlayer(player.id)}>{content}</button>
-          : <div className={styles.rankRowStatic}>{content}</div>}
-        {!final && <progress className={styles.progress} max={length} value={Math.max(0,Math.min(length,player.s))} aria-label={`${player.name} 진행`} />}
-      </li>
-    })}
+  const many = players.length > 24
+  return <ol className={`${styles.roster} ${dense ? styles.rosterDense : ''} ${many ? styles.rosterMany : ''}`}
+    data-dense={dense || undefined} data-many={many || undefined} aria-label={final ? '최종 순위' : '현재 순위'}>
+    {sorted.map(player => <RankRow key={player.id} player={player} final={final} length={length}
+      selected={selectedId === player.id} onSelect={onSelectPlayer} />)}
   </ol>
 }

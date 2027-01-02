@@ -171,6 +171,14 @@ test('real WS host and phones: lobby errors, countdown, input, finishing, result
   const url = `ws://127.0.0.1:${server.address().port}/race`
   const health = await fetch(`http://127.0.0.1:${server.address().port}/health`).then((response) => response.json())
   assert.equal(health.protocol, 1)
+  assert.equal(health.ok, true)
+  assert.equal(health.service, 'bible-racing')
+  assert.equal(health.capacity, 2)
+  assert.ok(health.maxRooms >= 1)
+  assert.equal(health.activeRooms, 0)
+  assert.equal(health.activeClients, 0)
+  assert.equal(health.tick.samples, 0)
+  assert.equal(typeof health.tick.stepP95Ms, 'number')
   const rejected = new WebSocket(url, { origin: 'https://different.example' })
   const [err] = await once(rejected, 'error')
   assert.match(err.message, /403/)
@@ -227,6 +235,14 @@ test('real WS host and phones: lobby errors, countdown, input, finishing, result
   t.after(() => clearInterval(sendInterval))
   const steer = await host.forState((r) => r.players.find((p) => p.id === oneSession.playerId)?.steer > .25)
   assert.ok(steer.players.some((p) => p.s > 0))
+  // Host snapshots carry the whole field; phone snapshots carry only the owner
+  // plus totalRacers/leadS so a 50-player room stays tiny on 50 phones.
+  assert.equal(steer.players.length, 2)
+  const slim = await one.forState((r) => r.phase === 'racing' && r.totalRacers === 2 && r.leadS > 0)
+  assert.equal(slim.players.length, 1)
+  assert.equal(slim.players[0].id, oneSession.playerId)
+  assert.equal(typeof slim.players[0].boost, 'number')
+  assert.equal(slim.players[0].ready, true)
   const newPeer = await open()
   newPeer.send('resume', { code, token: oneSession.token })
   assert.equal((await newPeer.of('session')).playerId, oneSession.playerId)
@@ -331,7 +347,7 @@ test('countdown cancels on loss; a nonreturning player is DNF; lost host invalid
   assert.equal(closed.reason, 'host-timeout')
 })
 
-test('party capacity defaults to 16, grows to 24, and turns the next phone away', { timeout: 15_000 }, async (t) => {
+test('party capacity defaults to 16, grows to 50, and turns the next phone away', { timeout: 20_000 }, async (t) => {
   const origin = 'https://unblind.example'
   const start = async (options) => {
     const service = createRacingServer({ origins: [origin], countdownMs: 80, raceMs: 500, ...options })
@@ -363,24 +379,66 @@ test('party capacity defaults to 16, grows to 24, and turns the next phone away'
     assert.equal((await extra.of('error')).code, 'room-full')
     host.send('close')
   }
-  // Options capacity is clamped to 24 and all 24 racers receive a unique slot.
+  // Options capacity is clamped to 50; all 50 phones join from the same IP in
+  // one burst without rate-limiting, get unique slots, and the 51st is refused.
   {
-    const { open } = await start({ capacity: 99 })
+    const { open } = await start({ capacity: 999 })
     const host = await open()
     host.send('create')
     const { code } = await host.of('session')
     const lobby = await host.forState((r) => r.phase === 'lobby')
-    assert.equal(lobby.capacity, 24)
-    for (let i = 1; i <= 24; i++) {
+    assert.equal(lobby.capacity, 50)
+    const phones = []
+    for (let i = 1; i <= 50; i++) {
       const phone = await open()
       phone.send('join', { code, name: `주자${String(i).padStart(2, '0')}` })
-      assert.ok((await phone.of('session')).playerId)
+      const session = await phone.of('session')
+      assert.ok(session.playerId)
+      phones.push(phone)
     }
-    const full = await host.forState((r) => r.players.length === 24)
-    assert.equal(new Set(full.players.map((p) => p.slot)).size, 24)
+    const full = await host.forState((r) => r.players.length === 50)
+    assert.equal(new Set(full.players.map((p) => p.slot)).size, 50)
+    assert.equal(new Set(full.players.map((p) => p.id)).size, 50)
+    assert.deepEqual(phones.map((p) => p.items.filter((m) => m.type === 'error').length), Array(50).fill(0))
     const extra = await open()
-    extra.send('join', { code, name: '스물다섯번째' })
+    extra.send('join', { code, name: '쉰한번째' })
     assert.equal((await extra.of('error')).code, 'room-full')
     host.send('close')
   }
+})
+
+test('same-IP join attempts are rate-limited after the admission budget while resume keeps its own bucket', { timeout: 20_000 }, async (t) => {
+  const origin = 'https://unblind.example'
+  const service = createRacingServer({ origins: [origin], countdownMs: 80, raceMs: 500, capacity: 50 })
+  t.after(service.close)
+  service.server.listen(0, '127.0.0.1')
+  await once(service.server, 'listening')
+  const url = `ws://127.0.0.1:${service.server.address().port}/race`
+  const open = async () => { const peer = new Peer(url, origin); await once(peer.ws, 'open'); return peer }
+  const host = await open()
+  host.send('create')
+  const { code } = await host.of('session')
+  assert.match(code, /^[A-Z2-9]{6}$/)
+  const joined = await open()
+  joined.send('join', { code, name: '먼저온사람' })
+  const session = await joined.of('session')
+  // 120 join/create attempts per 20 s per IP: create + valid join used 2, so
+  // 120 invalid-code attempts exhaust the remaining 118 and 2 are refused.
+  const probes = await Promise.all([open(), open(), open()])
+  for (let i = 0; i < 40; i++) for (const probe of probes) probe.send('join', { code: '------', name: `난입${i}` })
+  const codes = []
+  for (const probe of probes) {
+    for (let i = 0; i < 40; i++) codes.push((await probe.of('error', 3000)).code)
+  }
+  // Ordering between sockets is not guaranteed, so check the outcome counts.
+  assert.equal(codes.length, 120)
+  assert.ok(codes.includes('invalid-code'))
+  assert.ok(codes.includes('rate-limited'))
+  assert.ok(codes.filter((c) => c === 'rate-limited').length >= 1)
+  assert.ok(codes.filter((c) => c === 'rate-limited').length <= 4)
+  // A reconnect (resume) from the same IP still succeeds — its bucket is separate.
+  const back = await open()
+  back.send('resume', { code, token: session.token })
+  assert.equal((await back.of('session')).playerId, session.playerId)
+  host.send('close')
 })

@@ -561,8 +561,8 @@ export function makeTrack(scene: T.Scene, course: RaceCourse, theme: Theme, art:
   }
 }
 
-function transparentSprite(name: string) {
-  const sprite = new T.Sprite(new T.SpriteMaterial({alphaTest:.31}))
+function transparentSprite(name: string, material: T.SpriteMaterial = new T.SpriteMaterial({alphaTest:.31})) {
+  const sprite = new T.Sprite(material)
   sprite.name = name
   sprite.center.set(.5,0)
   sprite.visible = false
@@ -644,7 +644,57 @@ export type VisualSled = {
   sparkDirections: Float32Array
 }
 
-export function makeSled(slot: number, art: ArtBank): VisualSled {
+function shared<T extends T.BufferGeometry | T.Material>(value: T): T {
+  value.userData.shared = true
+  return value
+}
+
+export type SledKit = ReturnType<typeof makeSledKit>
+
+// Geometries and immutable materials shared by every sled in one scene. With 50
+// racers this turns ~50 copies of each primitive into one, cutting GPU/JS memory
+// and scene setup churn; slot colors and per-frame effects stay per sled.
+export function makeSledKit() {
+  const geometries = {
+    floor: shared(new T.BoxGeometry(1.94,.38,3.7)),
+    bow: shared(new T.BoxGeometry(1.94,.27,.75)),
+    ski: shared(new T.BoxGeometry(.17,.14,4.24)),
+    rail: shared(new T.BoxGeometry(.22,.48,3.34)),
+    bumper: shared(new T.BoxGeometry(.16,.22,2.9)),
+    nozzle: shared(new T.CylinderGeometry(.23,.31,.66,10)),
+    glow: shared(new T.CircleGeometry(.16,10)),
+    shadow: shared(new T.CircleGeometry(1,18)),
+    identity: shared(new T.RingGeometry(1.36,1.54,28)),
+    effect: shared(new T.RingGeometry(1.75,1.87,32)),
+    crownBand: shared(new T.TorusGeometry(.46,.085,6,18)),
+    crownSpike: shared(new T.ConeGeometry(.13,.42,4)),
+    shield: shared(new T.SphereGeometry(2.3,18,12)),
+    draftRing: shared(new T.TorusGeometry(1.75,.045,6,26)),
+    flameOuter: shared(new T.ConeGeometry(.36,2.2,8,1,true)),
+    flameInner: shared(new T.ConeGeometry(.2,1.35,8,1,true)),
+  }
+  const materials = {
+    runnerPaint: shared(new T.MeshLambertMaterial({color:0x36475c})),
+    metal: shared(new T.MeshLambertMaterial({color:0xcbd9e8, emissive:0x6f8ca6, emissiveIntensity:.22})),
+    nozzle: shared(new T.MeshLambertMaterial({color:0x283a4d})),
+    crown: shared(new T.MeshBasicMaterial({color:0xffd447})),
+    shadow: shared(new T.MeshBasicMaterial({color:0x1d3348, transparent:true, opacity:.24, depthWrite:false})),
+    emptySled: shared(new T.SpriteMaterial({alphaTest:.31})),
+  }
+  return {
+    geometries, materials,
+    dispose() {
+      for (const geometry of Object.values(geometries)) geometry.dispose()
+      for (const material of Object.values(materials)) material.dispose()
+    },
+  }
+}
+
+let fallbackKit: SledKit | null = null
+const defaultSledKit = () => (fallbackKit ??= makeSledKit())
+
+export function makeSled(slot: number, art: ArtBank, kit: SledKit = defaultSledKit()): VisualSled {
+  const { geometries: g, materials: m } = kit
   const color = sceneColors[slot % sceneColors.length]
   const root = new T.Group()
   root.name = `sled-${slot}`
@@ -653,41 +703,35 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   const fallback = new T.Group()
   motion.add(fallback)
   const gunwale = new T.MeshLambertMaterial({color,emissive:0xff6b2b,emissiveIntensity:0})
-  const runnerPaint = new T.MeshLambertMaterial({color:0x36475c})
-  const metal = new T.MeshLambertMaterial({color:0xcbd9e8, emissive:0x6f8ca6, emissiveIntensity:.22})
-  const nozzleMat = new T.MeshLambertMaterial({color:0x283a4d})
   const nozzleGlow = new T.MeshBasicMaterial({color:0x4a6b7c})
-  const floor = new T.Mesh(new T.BoxGeometry(1.94,.38,3.7),gunwale)
+  const floor = new T.Mesh(g.floor,gunwale)
   floor.position.y = .53
   fallback.add(floor)
-  const bow = new T.Mesh(new T.BoxGeometry(1.94,.27,.75),gunwale)
+  const bow = new T.Mesh(g.bow,gunwale)
   bow.position.set(0,.67,-1.96)
   bow.rotation.x = -.34
   fallback.add(bow)
-  const skiGeom = new T.BoxGeometry(.17,.14,4.24)
-  const railGeom = new T.BoxGeometry(.22,.48,3.34)
-  const bumperGeom = new T.BoxGeometry(.16,.22,2.9)
   for (const side of [-1,1]) {
-    const ski = new T.Mesh(skiGeom,metal)
+    const ski = new T.Mesh(g.ski,m.metal)
     ski.position.set(side*.76,.16,.01)
     fallback.add(ski)
-    const rail = new T.Mesh(railGeom,gunwale)
+    const rail = new T.Mesh(g.rail,gunwale)
     rail.position.set(side*.91,.73,.05)
     fallback.add(rail)
-    const bumper = new T.Mesh(bumperGeom,runnerPaint)
+    const bumper = new T.Mesh(g.bumper,m.runnerPaint)
     bumper.position.set(side*1.02,.5,.02)
     fallback.add(bumper)
   }
   // Rear booster nozzle stays visible over the pixel-art sled sprite as well.
-  const nozzle = new T.Mesh(new T.CylinderGeometry(.23,.31,.66,10),nozzleMat)
+  const nozzle = new T.Mesh(g.nozzle,m.nozzle)
   nozzle.rotation.x = Math.PI / 2
   nozzle.position.set(0,.68,2.08)
   motion.add(nozzle)
-  const glow = new T.Mesh(new T.CircleGeometry(.16,10),nozzleGlow)
+  const glow = new T.Mesh(g.glow,nozzleGlow)
   glow.position.set(0,.68,2.42)
   motion.add(glow)
 
-  const emptySled = transparentSprite(`sled-art-${slot}`)
+  const emptySled = transparentSprite(`sled-art-${slot}`, m.emptySled)
   const avatar = transparentSprite(`rear-rider-${slot}`)
   emptySled.position.y = avatar.position.y = .12
   motion.add(emptySled,avatar)
@@ -700,17 +744,17 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
     fallback.visible = false
   })
   // Ground contact shadow disc.
-  const shadow = new T.Mesh(new T.CircleGeometry(1,18),new T.MeshBasicMaterial({color:0x1d3348,transparent:true,opacity:.24,depthWrite:false}))
+  const shadow = new T.Mesh(g.shadow,m.shadow)
   shadow.rotation.x = -Math.PI/2
   shadow.scale.set(1.26,2.2,1)
   shadow.position.y = .028
   root.add(shadow)
-  const identity = new T.Mesh(new T.RingGeometry(1.36,1.54,28),new T.MeshBasicMaterial({color,transparent:true,opacity:.81,side:T.DoubleSide,depthWrite:false}))
+  const identity = new T.Mesh(g.identity,new T.MeshBasicMaterial({color,transparent:true,opacity:.81,side:T.DoubleSide,depthWrite:false}))
   identity.rotation.x = -Math.PI/2
   identity.scale.y = 1.24
   identity.position.y = .065
   motion.add(identity)
-  const ring = new T.Mesh(new T.RingGeometry(1.75,1.87,32),new T.MeshBasicMaterial({color:0xffb645,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}))
+  const ring = new T.Mesh(g.effect,new T.MeshBasicMaterial({color:0xffb645,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}))
   ring.rotation.x = -Math.PI/2
   ring.position.y = .11
   root.add(ring)
@@ -719,12 +763,11 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   const crown = new T.Group()
   crown.name = 'leader-crown'
   crown.visible = false
-  const crownMat = new T.MeshBasicMaterial({color:0xffd447})
-  const band = new T.Mesh(new T.TorusGeometry(.46,.085,6,18),crownMat)
+  const band = new T.Mesh(g.crownBand,m.crown)
   band.rotation.x = Math.PI/2
   crown.add(band)
   for (let i = 0; i < 5; i++) {
-    const spike = new T.Mesh(new T.ConeGeometry(.13,.42,4),crownMat)
+    const spike = new T.Mesh(g.crownSpike,m.crown)
     const angle = i / 5 * Math.PI * 2
     spike.position.set(Math.cos(angle)*.46,.24,Math.sin(angle)*.46)
     crown.add(spike)
@@ -733,7 +776,7 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   root.add(crown)
 
   // Translucent shield bubble while a shield blessing is active.
-  const shield = new T.Mesh(new T.SphereGeometry(2.3,18,12),new T.MeshBasicMaterial({color:0x86ecff,transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}))
+  const shield = new T.Mesh(g.shield,new T.MeshBasicMaterial({color:0x86ecff,transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}))
   shield.position.y = 1.7
   shield.visible = false
   motion.add(shield)
@@ -743,7 +786,7 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   draft.visible = false
   const draftRings: T.Mesh<T.TorusGeometry,T.MeshBasicMaterial>[] = []
   for (const z of [-.9,.55]) {
-    const ringMesh = new T.Mesh(new T.TorusGeometry(1.75,.045,6,26),new T.MeshBasicMaterial({color:0xc9f6ff,transparent:true,opacity:.6,depthWrite:false}))
+    const ringMesh = new T.Mesh(g.draftRing,new T.MeshBasicMaterial({color:0xc9f6ff,transparent:true,opacity:.6,depthWrite:false}))
     ringMesh.position.set(0,1.55,z)
     draft.add(ringMesh)
     draftRings.push(ringMesh)
@@ -756,16 +799,16 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   flame.position.set(0,.72,2.55)
   const flameOuter = new T.MeshBasicMaterial({color:0x44e1ce,transparent:true,opacity:.82,depthWrite:false})
   const flameInner = new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,depthWrite:false})
-  const outerCone = new T.Mesh(new T.ConeGeometry(.36,2.2,8,1,true),flameOuter)
+  const outerCone = new T.Mesh(g.flameOuter,flameOuter)
   outerCone.rotation.x = Math.PI / 2
   outerCone.position.z = 1.1
-  const innerCone = new T.Mesh(new T.ConeGeometry(.2,1.35,8,1,true),flameInner)
+  const innerCone = new T.Mesh(g.flameInner,flameInner)
   innerCone.rotation.x = Math.PI / 2
   innerCone.position.z = .68
   flame.add(outerCone,innerCone)
   motion.add(flame)
 
-  // Collision sparks.
+  // Collision sparks (positions animate per sled, so geometry stays per sled).
   const sparkCount = 10
   const sparkPositions = new Float32Array(sparkCount * 3)
   const sparkDirections = new Float32Array(sparkCount * 3)
@@ -785,14 +828,16 @@ export function makeSled(slot: number, art: ArtBank): VisualSled {
   return {root,motion,gunwale,avatar,effect:ring,eventAt:-Infinity,eventId:-1,roll:0,crown,shield,draft,draftRings,flame,flameOuter,flameInner,nozzleGlow,sparks,sparkDirections}
 }
 
+// Disposes only per-sled resources; geometries/materials marked `shared` belong
+// to the scene's SledKit and are released once by kit.dispose().
 export function disposeVisual(root: T.Object3D) {
   const geo = new Set<T.BufferGeometry>()
   const materials = new Set<T.Material>()
   root.traverse((child) => {
-    if (child instanceof T.Mesh) geo.add(child.geometry)
+    if (child instanceof T.Mesh && !child.geometry.userData?.shared) geo.add(child.geometry)
     if (child instanceof T.Sprite || child instanceof T.Mesh || child instanceof T.Points) {
       for (const m of Array.isArray(child.material) ? child.material : [child.material]) {
-        materials.add(m)
+        if (!m.userData?.shared) materials.add(m)
       }
     }
     if (child instanceof T.InstancedMesh) child.dispose()

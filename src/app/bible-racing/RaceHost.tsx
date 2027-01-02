@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { COURSE, RACE_MAPS } from '@/lib/bibleRacing/course.mjs'
 import type { CameraMode } from '@/lib/bibleRacing/cameraDirector'
@@ -72,7 +72,13 @@ export default function RaceHost() {
     ? active.find(p => p.id === chosen)
     : undefined
   const cameraMode: CameraMode = chosen !== 'auto' && chosen !== 'leader' && chosen !== 'pack' && !pinned ? 'auto' : chosen
-  const setCameraMode = (mode: CameraMode) => setCameraChoice({round, mode})
+  // Stable within a round (changes only on rematch) so memoized rank rows skip re-renders.
+  const togglePin = useCallback((id: string) => {
+    setCameraChoice(previous => {
+      const activeMode = previous.round === round ? previous.mode : 'auto'
+      return { round, mode: activeMode === id ? 'auto' : id }
+    })
+  }, [round])
 
   function run(action: 'create'|'start'|'rematch'|'close') {
     setError('')
@@ -142,7 +148,7 @@ export default function RaceHost() {
       <section className={styles.card}>
         <h2>참가자 <small>{active.length}/{room.capacity}</small></h2>
         {active.length === 0 && <p>휴대폰 참가자를 기다리는 중이에요.</p>}
-        <ul className={`${styles.roster} ${styles.lobbyRoster}`}>
+        <ul className={`${styles.roster} ${styles.lobbyRoster}`} data-many={active.length > 24 || undefined}>
           {active.map(p => <li key={p.id}>
             <i className={styles.dot} style={{background:RACER_COLORS[p.slot % RACER_COLORS.length]}} aria-hidden="true" />
             <strong>{p.name}</strong><span className={styles.playerStatus}>{!p.connected ? '다시 연결 중' : p.ready ? '준비 완료' : '준비 중'}</span>
@@ -153,7 +159,7 @@ export default function RaceHost() {
           {active.length < room.minimum
             ? ` · 최소 ${room.minimum}명이 필요해요.`
             : notReady.length
-              ? ` · 아직 준비 중: ${notReady.map(p => `${p.name}(${!p.connected ? '연결 중' : '준비 중'})`).join(', ')}`
+              ? ` · 아직 준비 중: ${notReady.slice(0, 5).map(p => `${p.name}(${!p.connected ? '연결 중' : '준비 중'})`).join(', ')}${notReady.length > 5 ? ` 외 ${notReady.length - 5}명` : ''}`
               : ' · 모두 준비됐어요. 진행자가 출발을 눌러 주세요.'}
         </p>
         <button type="button" className={styles.primary} disabled={!canStart} onClick={() => run('start')}>레이스 시작</button>
@@ -170,7 +176,7 @@ export default function RaceHost() {
         <h2>현재 순위</h2>
         <p className={styles.courseTag}>{courseLabel}</p>
         <RankList players={room.players} length={courseLength} dense selectedId={pinned?.id ?? null}
-          onSelectPlayer={id => setCameraMode(pinned?.id === id ? 'auto' : id)} />
+          onSelectPlayer={togglePin} />
         {room.phase === 'racing' && room.endsAt !== null && <p className={styles.subtle}>종료까지 {Math.max(0,Math.ceil((room.endsAt-room.serverMs)/1000))}초</p>}
       </section>
     </div>}

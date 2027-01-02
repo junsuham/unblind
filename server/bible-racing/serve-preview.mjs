@@ -45,8 +45,8 @@ const wsOrigin = publicUrl.origin.replace(/^http/, 'ws')
 const game = createRacingServer({
   origins: [publicUrl.origin],
   devOrigins: false,
-  capacity: 16,
-  maxRooms: 12,
+  capacity: 50,
+  maxRooms: 10,
   serveHttp(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false
     // Never construct a filesystem path from a request; look up only approved files.

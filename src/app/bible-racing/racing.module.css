@@ -139,6 +139,19 @@
 }
 .rosterDense { max-height: min(58vh, 34rem); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
 .rosterDense li { padding: 4px 7px; gap: 3px; }
+/* 25–50 players: tighter rows keep more of the field visible above the fold. */
+.rosterMany { gap: 4px; }
+.rosterMany li { padding: 3px 7px; gap: 2px; min-height: 30px; border-radius: 10px; }
+.rosterMany li strong { font-size: .84rem; }
+.rosterMany .place { min-width: 21px; font-size: .82rem; }
+.rosterMany .playerStatus { font-size: .72rem; }
+.rosterMany .progress { height: 5px; }
+.rosterDense.rosterMany { max-height: min(62vh, 36rem); }
+.roster li[data-podium='1'] .place { color: #b07a00; }
+.roster li[data-podium='2'] .place { color: #5d6d84; }
+.roster li[data-podium='3'] .place { color: #9a5a24; }
+.roster.lobbyRoster[data-many] { grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); }
+.roster.lobbyRoster[data-many] li { padding: 4px 7px; }
 .roster li[data-selected] { border-color: var(--race-brand); background: var(--race-selected); box-shadow: 0 0 0 1.5px var(--race-brand) inset; }
 .roster li strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
 .rankRow, .rankRowStatic { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }

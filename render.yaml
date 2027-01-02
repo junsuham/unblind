@@ -15,6 +15,8 @@ services:
       - key: RACING_ALLOWED_ORIGINS
         value: https://unbd.vercel.app
       - key: RACING_CAPACITY
-        value: '16'
+        value: '50'
+      # 10 rooms x 50 racers = 500 concurrent WebSocket clients max on a 512 MB
+      # free instance (measured ~0.1 MB per connected phone in the 50-player load test).
       - key: RACING_MAX_ROOMS
-        value: '20'
+        value: '10'
