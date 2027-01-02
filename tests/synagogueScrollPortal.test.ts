@@ -29,6 +29,7 @@ import {
   CHAPEL_SCROLL_ESCAPE_PATH,
   CHAPEL_SCROLL_FADE_MS,
   SynagogueScrollPortal,
+  chapelScrollEscapePath,
 } from '../src/app/pray/SynagogueScrollPortal'
 
 function hold(player: ChapelPlayer, direction: 'up' | 'down' | 'left' | 'right', ticks: number) {
@@ -136,11 +137,29 @@ describe('회당 → 방탈출 직행 — 대사창·전환·직접 탭', () => 
 
     const portal = read('../src/app/pray/SynagogueScrollPortal.tsx')
     expect(portal).toContain("import { useRouter } from 'next/navigation'")
-    expect(portal).toContain('router.push(CHAPEL_SCROLL_ESCAPE_PATH)')
+    expect(portal).toContain('router.push(destination)')
     expect(portal).toContain('prefers-reduced-motion: reduce')
     expect(portal).toContain('data-chapel-portal-veil')
     expect(portal).toContain("event.key !== 'Escape'")
     expect(portal).toContain('onClick={onDismiss}')
+  })
+
+  it('carries the Bible World character and the golden arrival veil into the escape URL', () => {
+    // 회당에서 고른 캐릭터가 방탈출 URL 쿼리로 그대로 이어진다 — HUD 캐릭터 선택창을 없앴다.
+    expect(chapelScrollEscapePath()).toBe('/escape/jesus?from=chapel&character=paul')
+    expect(chapelScrollEscapePath('mary')).toBe('/escape/jesus?from=chapel&character=mary')
+    expect(chapelScrollEscapePath('paul')).toBe('/escape/jesus?from=chapel&character=paul')
+    expect(chapelScrollEscapePath('bogus' as never)).toBe('/escape/jesus?from=chapel&character=paul')
+
+    const portal = read('../src/app/pray/SynagogueScrollPortal.tsx')
+    expect(portal).toContain('character = ESCAPE_3D_DEFAULT_CHARACTER')
+    expect(portal).toContain('saveEscape3DCharacter(window.localStorage, character)')
+    expect(portal).toContain('markEscapeArrivalVeil(window.sessionStorage)')
+    expect(portal).toContain('router.prefetch?.(destination)')
+    expect(portal).toContain('const destination = chapelScrollEscapePath(character)')
+
+    const scene = read('../src/app/pray/PrayerRoomScene.tsx')
+    expect(scene).toContain('character={avatar}')
   })
 
   it('wires proximity, input freeze, Escape close and direct scroll taps into the chapel scene', () => {
@@ -148,7 +167,7 @@ describe('회당 → 방탈출 직행 — 대사창·전환·직접 탭', () => 
     expect(scene).toContain('stepChapelScrollPrompt')
     expect(scene).toContain('type ChapelScrollPromptState')
     expect(scene).toContain('onScrollTarget={openPortal}')
-    expect(scene).toContain('<SynagogueScrollPortal open={portalOpen} onDismiss={dismissPortal} />')
+    expect(scene).toContain('<SynagogueScrollPortal open={portalOpen} onDismiss={dismissPortal} character={avatar} />')
     expect(scene).toContain("else if (portal.current === 'open') release()")
     expect(scene).toContain("if (portal.current === 'open' || activeDirection() || pendingPrayer.current) return")
     expect(scene).toContain("if (portal.current === 'open') return\n    if (player.current.seatId === id) {")

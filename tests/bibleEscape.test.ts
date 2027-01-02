@@ -738,7 +738,11 @@ describe('bible escape formatting, navigation and routes', () => {
     expect(roomPage).toContain('topBackHref={backHref}')
     expect(roomPage).toContain('<BottomTabBar active="home" />')
     expect(roomPage).toContain('const isAdmin = session ? await isCurrentUserAdmin() : false')
-    expect(roomPage).toContain('<EscapeRoom themeId={themeData.id} isAdmin={isAdmin} fromChapel={fromChapel} />')
+    expect(roomPage).toContain('<EscapeRoom')
+    expect(roomPage).toContain('themeId={themeData.id}')
+    expect(roomPage).toContain('isAdmin={isAdmin}')
+    expect(roomPage).toContain('fromChapel={fromChapel}')
+    expect(roomPage).toContain('initialCharacter={initialCharacter}')
 
     // 포인트 앤 클릭: 씬 위의 % 핫스팟 버튼 + aria-label + 단서 인벤토리 + 퍼즐 + 관리자 전용 힌트 + 결과 복사.
     expect(roomClient).toContain('data-hotspot={spot.id}')

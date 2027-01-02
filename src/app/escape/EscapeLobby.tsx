@@ -14,7 +14,7 @@ import {
   type EscapeProgress,
   type EscapeTheme,
 } from '@/lib/bibleEscape'
-import { escape3DRoomNumbers, hasEscape3DRooms } from '@/lib/escapeWorld3D'
+import { escape3DBadgeLabel, escape3DBadgeRoomsLabel, hasEscape3DRooms } from '@/lib/escapeWorld3D'
 import { LockGlyph } from './EscapeLockedNotice'
 import styles from './escape.module.css'
 
@@ -52,8 +52,9 @@ export default function EscapeLobby() {
     const actionLabel = completed ? '결과 보기' : inProgress ? '이어하기' : '시작하기'
     const percent = total > 0 ? Math.round((cleared / total) * 100) : 0
     const threeD = hasEscape3DRooms(theme)
-    const threeDRoomNumbers = escape3DRoomNumbers(theme)
-    const threeDLabel = `3D · ${threeDRoomNumbers.join('·')}번 방`
+    const threeDLabel = escape3DBadgeLabel(theme)
+    // 전부 3D로 열리는 테마는 '전체 5개 방', 일부만 3D이면 '1·4·5번 방'으로 표기한다.
+    const threeDBadgeRooms = escape3DBadgeRoomsLabel(theme)
 
     return (
       <Link
@@ -80,12 +81,12 @@ export default function EscapeLobby() {
             <span className={styles.coverTopLeft}>
               <span className={difficultyClass(theme.difficulty)}>난이도 {theme.difficulty}</span>
               {threeD && (
-                <span className={styles.cover3dChip} data-lobby-3d-badge={theme.id} aria-label={threeDLabel}>
+                <span className={styles.cover3dChip} data-lobby-3d-badge={theme.id} aria-label={threeDLabel ?? undefined}>
                   <span className={styles.cover3dMark} aria-hidden="true">
                     3D
                   </span>
                   <span className={styles.cover3dRooms} aria-hidden="true">
-                    {threeDRoomNumbers.join('·')}번 방
+                    {threeDBadgeRooms}
                   </span>
                 </span>
               )}

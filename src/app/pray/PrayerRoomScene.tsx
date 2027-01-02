@@ -369,7 +369,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
         <div className={worldStyles.chatDock}><PrayerRoomChat live={live} defaultCollapsed={!localReview} /></div>
       </div>
       <p className="sr-only" role="status">{portalOpen ? '회당의 두루마리가 성경에 대해 묻고 있어요.' : interaction.seatId !== null ? '돌벤치에 앉았어요.' : interaction.nearby !== null ? '가까운 돌벤치에 앉을 수 있어요.' : ''}</p>
-      <SynagogueScrollPortal open={portalOpen} onDismiss={dismissPortal} />
+      <SynagogueScrollPortal open={portalOpen} onDismiss={dismissPortal} character={avatar} />
       <BibleWorldScrollSheet open={scrollOpen} space="chapel" onClose={() => {
         setScrollOpen(false)
         scrollButton.current?.focus({ preventScroll: true })

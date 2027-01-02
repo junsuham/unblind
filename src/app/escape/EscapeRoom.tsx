@@ -32,20 +32,23 @@ import {
   type EscapeThemeProgress,
 } from '@/lib/bibleEscape'
 import {
+  consumeEscapeArrivalVeil,
   escapeBackHref,
-  isEscape3DRoom,
   loadEscape3DCharacter,
-  loadEscape3DViewMode,
   resolveEscape3DViewMode,
-  saveEscape3DViewMode,
-  type Escape3DViewMode,
+  saveEscape3DCharacter,
 } from '@/lib/escapeWorld3D'
 import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import styles from './escape.module.css'
+import world3dStyles from './escape3d.module.css'
 import EscapeLockedNotice from './EscapeLockedNotice'
 
-// 3D 뷰포트(Three.js)는 jesus-1 · jesus-4 · jesus-5에서만 지연 로드한다 — 2D 방과 SSR은 Three.js 번들을 싣지 않는다.
+// 3D 뷰포트(Three.js)는 지연 로드한다 — 방탈출 플레이 화면은 항상 3D이고(2D는 WebGL 실패 시 내부 폴백),
+// 서버 렌더에는 Three.js 번들을 싣지 않는다.
 const EscapeWorld3D = dynamic(() => import('./EscapeWorld3D'), { ssr: false })
+
+/** 도착 베일이 걷히는 시간 — 3D 캔버스 ready 직후 부드럽게 사라진다. */
+const ARRIVAL_VEIL_FADE_MS = 700
 
 type SheetState =
   | { kind: 'clue'; clue: EscapeClue; isNew: boolean }
@@ -54,7 +57,30 @@ type SheetState =
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-export default function EscapeRoom(props: { themeId: EscapeThemeId; isAdmin?: boolean; fromChapel?: boolean }) {
+/**
+ * 몰입형 방탈출 첫 프레임의 금빛/다크 전환 베일.
+ * 서버 렌더 HTML에도 그대로 들어가 리다이렉트·로딩 순간에도 앱 화면이나 흰 화면이 비치지 않는다.
+ */
+function ArrivalVeil({ leaving, kind }: { leaving: boolean; kind: 'golden' | 'dark' }) {
+  return (
+    <div
+      className={`${world3dStyles.arrivalVeil} ${leaving ? world3dStyles.arrivalVeilLeaving : ''}`}
+      data-escape-arrival-veil
+      data-arrival-state={leaving ? 'leaving' : 'visible'}
+      data-arrival-kind={kind}
+      aria-hidden="true"
+    >
+      <span className={world3dStyles.arrivalCaption}>성경 속으로 들어가는 중…</span>
+    </div>
+  )
+}
+
+export default function EscapeRoom(props: {
+  themeId: EscapeThemeId
+  isAdmin?: boolean
+  fromChapel?: boolean
+  initialCharacter?: BibleWorldCharacter | null
+}) {
   const theme = getTheme(props.themeId)
   // 오픈 전 잠금 테마 — 라우트 가드에 더해 클라이언트에서 직접 렌더해도 방을 열지 않는다.
   if (isThemeLocked(theme)) return <EscapeLockedNotice theme={theme} />
@@ -65,32 +91,60 @@ function EscapeRoomPlay({
   themeId,
   isAdmin = false,
   fromChapel = false,
+  initialCharacter = null,
 }: {
   themeId: EscapeThemeId
   isAdmin?: boolean
   fromChapel?: boolean
+  initialCharacter?: BibleWorldCharacter | null
 }) {
   const theme = getTheme(themeId)
   const [progress, setProgress] = useState<EscapeProgress | null>(null)
-  const [character, setCharacter] = useState<BibleWorldCharacter | null>(null)
+  const [character, setCharacter] = useState<BibleWorldCharacter | null>(initialCharacter)
   const [sheet, setSheet] = useState<SheetState>(null)
   const [clearedRoomId, setClearedRoomId] = useState<string | null>(null)
   const [newBest, setNewBest] = useState(false)
   const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle')
   const [canShare, setCanShare] = useState(false)
-  const [viewPreference, setViewPreference] = useState<Escape3DViewMode>('3d')
   const [fallbackTo2D, setFallbackTo2D] = useState(false)
+  const [veilLeaving, setVeilLeaving] = useState(false)
+  const [veilGone, setVeilGone] = useState(false)
+  const [arrivalKind, setArrivalKind] = useState<'golden' | 'dark'>('dark')
+  const veilReadyRef = useRef(false)
+  const veilTimerRef = useRef(0)
 
   useEffect(() => {
     // Storage is read in the next frame so hydration stays deterministic.
     const frame = window.requestAnimationFrame(() => {
       setProgress(loadProgress(window.localStorage))
       setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function')
-      setViewPreference(loadEscape3DViewMode(window.localStorage))
-      setCharacter(loadEscape3DCharacter(window.localStorage))
+      // 바이블 월드·회당에서 고른 캐릭터를 URL 쿼리 → 저장값 → 기본 paul 순서로 이어받는다.
+      const resolved = initialCharacter ?? loadEscape3DCharacter(window.localStorage)
+      if (initialCharacter) saveEscape3DCharacter(window.localStorage, initialCharacter)
+      setCharacter(resolved)
+      try {
+        const arrival = consumeEscapeArrivalVeil(window.sessionStorage)
+        setArrivalKind(arrival === 'golden' ? 'golden' : 'dark')
+      } catch {
+        setArrivalKind('dark')
+      }
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [])
+  }, [initialCharacter])
+
+  useEffect(() => () => window.clearTimeout(veilTimerRef.current), [])
+
+  // 3D 캔버스가 첫 프레임을 그리면(또는 2D 폴백으로 내려가면) 도착 베일을 걷어 낸다.
+  function handleSceneReady() {
+    if (veilReadyRef.current) return
+    veilReadyRef.current = true
+    setVeilLeaving(true)
+    const reduce =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    veilTimerRef.current = window.setTimeout(() => setVeilGone(true), reduce ? 40 : ARRIVAL_VEIL_FADE_MS + 40)
+  }
 
   const themeProgress: EscapeThemeProgress = progress
     ? getThemeProgress(progress, themeId)
@@ -185,15 +239,10 @@ function EscapeRoomPlay({
     setFallbackTo2D(false)
   }
 
-  function handleToggleView(mode: Escape3DViewMode) {
-    saveEscape3DViewMode(window.localStorage, mode)
-    setViewPreference(mode)
-    if (mode === '3d') setFallbackTo2D(false)
-  }
-
   function handleFallbackTo2D() {
-    // WebGL 컨텍스트 손실·초기화 실패 — 저장된 선호는 건드리지 않고 이번 세션만 2D로 내려간다.
+    // WebGL 컨텍스트 손실·초기화 실패 — 쓸 수 있는 3D가 없을 때만 내부 2D 안전 폴백으로 내려간다.
     setFallbackTo2D(true)
+    handleSceneReady()
   }
 
   async function handleCopy() {
@@ -233,11 +282,10 @@ function EscapeRoomPlay({
   }
 
   if (!progress) {
+    // 서버 렌더 첫 프레임 — 앱 셸 없이 금빛/다크 베일만 그리고, 저장된 진행을 읽는 다음 프레임에 3D로 넘어간다.
     return (
-      <div className={styles.stack}>
-        <section className={`${styles.card} ${styles.loadingCard}`} aria-live="polite">
-          방을 준비하는 중…
-        </section>
+      <div className={world3dStyles.immersiveBoot} data-escape-immersion data-escape-boot data-escape-room={themeId}>
+        <ArrivalVeil leaving={false} kind={arrivalKind} />
       </div>
     )
   }
@@ -245,7 +293,7 @@ function EscapeRoomPlay({
   if (completed && !activeModalRoom) {
     const nextTheme = getNextTheme(themeId)
     return (
-      <div className={styles.stack} data-escape-result={themeId}>
+      <div className={world3dStyles.resultShell} data-escape-result={themeId} data-escape-immersion>
         <ShareTextSource text={shareText} />
         <section className={`${styles.card} ${styles.resultCard}`} aria-labelledby="escape-result-title">
           <div className={styles.resultHero}>
@@ -345,15 +393,15 @@ function EscapeRoomPlay({
   const collected = themeProgress.collected[room.id] ?? []
   const hintLevel = themeProgress.hintLevels[room.id] ?? 0
 
-  // 3D 지원 방(jesus-1 · jesus-4 · jesus-5)은 방금 푼 방을 계속 보여 주며 문·빛 전환을 그린다.
+  // 방탈출 플레이 화면은 항상 3D 전용이다 — 방금 푼 방을 계속 보여 주며 문·빛 전환을 그린다.
   const room3D = activeModalRoom ?? room
   const collected3D = themeProgress.collected[room3D.id] ?? []
   const hintLevel3D = themeProgress.hintLevels[room3D.id] ?? 0
-  const resolvedView = resolveEscape3DViewMode(room3D.id, viewPreference, { fallback: fallbackTo2D })
+  const resolvedView = resolveEscape3DViewMode(room3D.id, { fallback: fallbackTo2D })
 
   if (resolvedView === '3d') {
     return (
-      <div className={styles.stack} data-escape-room={room3D.id} data-escape-view="3d">
+      <div className={styles.stack} data-escape-room={room3D.id} data-escape-view="3d" data-escape-immersion>
         <Portal>
           <EscapeWorld3D
             key={room3D.id}
@@ -366,24 +414,39 @@ function EscapeRoomPlay({
             hintsUsed={themeProgress.hintsUsed}
             isAdmin={isAdmin}
             fromChapel={fromChapel}
+            initialCharacter={character ?? undefined}
             sheet={sheet}
             solved={activeModalRoom !== null}
             finalRoom={completed && activeModalRoom !== null && room3D.index === theme.rooms.length - 1}
+            onReady={handleSceneReady}
             onHotspot={(hotspotId) => handleHotspot(room3D, hotspotId)}
             onCloseSheet={() => setSheet(null)}
             onRevealHint={() => handleRevealHint(room3D)}
             onSolve={(answer) => handleSolve(room3D, answer)}
             onContinue={() => setClearedRoomId(null)}
-            onToggleView={handleToggleView}
             onFallbackTo2D={handleFallbackTo2D}
           />
         </Portal>
+        {!veilGone && <ArrivalVeil leaving={veilLeaving} kind={arrivalKind} />}
       </div>
     )
   }
 
   return (
-    <div className={styles.stack} data-escape-room={room.id} data-escape-view="2d">
+    <div
+      className={world3dStyles.fallbackShell}
+      data-escape-room={room.id}
+      data-escape-view="2d"
+      data-escape-immersion
+      data-escape-fallback="true"
+    >
+      <div className={world3dStyles.fallbackNotice} role="status">
+        <span>3D 화면을 불러오지 못해 간단한 화면으로 열었어요.</span>
+        <button type="button" className={world3dStyles.retryButton} data-escape-retry-3d onClick={() => setFallbackTo2D(false)}>
+          다시 시도
+        </button>
+      </div>
+      <div className={world3dStyles.fallbackBody}>
       <header className={styles.roomHead}>
         <div>
           <h2 className={styles.roomTitle}>
@@ -415,33 +478,6 @@ function EscapeRoomPlay({
 
       <p className={styles.introLine}>{room.intro}</p>
 
-      {isEscape3DRoom(room.id) && (
-        <div className={styles.viewToggleRow} data-view-toggle-row>
-          <span className={styles.viewToggleLabel}>
-            {room.id === 'jesus-1' ? '3D 해변으로 보기' : '3D 동산으로 보기'}
-          </span>
-          <div className={styles.viewToggle} role="group" aria-label="보기 모드">
-            <button
-              type="button"
-              className={styles.viewToggleOption}
-              aria-pressed="false"
-              data-view-mode="3d"
-              onClick={() => handleToggleView('3d')}
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              className={`${styles.viewToggleOption} ${styles.viewToggleOptionActive}`}
-              aria-pressed="true"
-              data-view-mode="2d"
-            >
-              2D
-            </button>
-          </div>
-        </div>
-      )}
-
       <RoomPlay
         key={room.id}
         room={room}
@@ -470,6 +506,7 @@ function EscapeRoomPlay({
           />
         </Portal>
       )}
+      </div>
     </div>
   )
 }

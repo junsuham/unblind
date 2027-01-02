@@ -1,17 +1,22 @@
 'use client'
 
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { LAUNCH_SPLASH_EXIT_MS, LAUNCH_SPLASH_HOLD_MS, LAUNCH_SPLASH_SESSION_KEY, markLaunchSplashDone } from '@/lib/launchSplash'
+import { isImmersiveEscapePath } from '@/lib/escapeWorld3D'
 
 export function AppLaunchSplash() {
-  const [visible, setVisible] = useState(true)
+  const pathname = usePathname()
+  // Bible Escape 3D play screens open on their own golden arrival veil — never cover them with the app splash.
+  const immersiveEscape = isImmersiveEscapePath(pathname)
+  const [visible, setVisible] = useState(!immersiveEscape)
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
-    let splashSeen = false
+    let splashSeen = immersiveEscape
     try {
-      splashSeen = window.sessionStorage.getItem(LAUNCH_SPLASH_SESSION_KEY) === '1'
+      splashSeen = splashSeen || window.sessionStorage.getItem(LAUNCH_SPLASH_SESSION_KEY) === '1'
     } catch {
       // Safari privacy settings can block storage. The splash must still finish.
     }
@@ -45,7 +50,7 @@ export function AppLaunchSplash() {
       window.clearTimeout(fadeTimer)
       window.clearTimeout(removeTimer)
     }
-  }, [])
+  }, [immersiveEscape])
 
   if (!visible) return null
 

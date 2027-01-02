@@ -365,6 +365,8 @@ export function PwaLifecycle() {
 
   // Installation and update prompts must not cover the room chat or controls.
   if (pathname === '/login' || pathname === '/pray' || pathname.startsWith('/pray/')) return null
+  // Bible Escape 3D play screens are full-screen — no install offer or update banner over the scene.
+  if (pathname.startsWith('/escape/')) return null
 
   if (waitingWorker) {
     return (

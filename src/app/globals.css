@@ -464,6 +464,22 @@ body:has(.ub-app-frame) {
   background-color: var(--ub-system-background);
 }
 
+/* Bible Escape 3D play screens (/escape/<theme>) own the whole viewport from the first frame:
+   the app background (or a white flash in light mode) must never show behind the golden arrival veil. */
+html:has([data-escape-immersion]),
+body:has([data-escape-immersion]) {
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #070a14;
+  background-color: #070a14;
+}
+html:has([data-escape-immersion]):has(.ub-launch-splash),
+body:has([data-escape-immersion]):has(.ub-launch-splash) {
+  background: #070a14;
+}
+
 html:has(.ub-launch-splash:not(.ub-launch-splash-leaving)),
 body:has(.ub-launch-splash:not(.ub-launch-splash-leaving)) {
   background: var(--ub-splash-background);

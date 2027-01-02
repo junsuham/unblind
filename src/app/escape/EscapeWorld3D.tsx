@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { WorldJoystick } from '@/app/pray/WorldJoystick'
 import {
+  createDialValue,
   getRoomHints,
   type EscapeClue,
   type EscapePuzzleAnswer,
   type EscapeRoom as EscapeRoomData,
 } from '@/lib/bibleEscape'
 import {
-  ESCAPE_3D_CHARACTERS,
   ESCAPE_3D_DEFAULT_CHARACTER,
   ESCAPE_3D_INTERACT_RADIUS,
   clampEscape3DTagPosition,
@@ -19,7 +19,6 @@ import {
   getEscape3DScene,
   nearbyEscape3DAnchors,
   resolveEscape3DCharacter,
-  saveEscape3DCharacter,
   stepEscape3DPlayer,
   visibleEscape3DTagAnchors,
   type Escape3DPlayerState,
@@ -47,15 +46,18 @@ export type EscapeWorld3DProps = {
   isAdmin: boolean
   /** 회당 두루마리에서 바로 들어와 뒤로가기가 로비가 아닌 회당을 향한다. */
   fromChapel?: boolean
+  /** 바이블 월드에서 고른 캐릭터 — URL 쿼리·저장값보다 우선한다. */
+  initialCharacter?: BibleWorldCharacter
   sheet: Escape3DSheet
   solved: boolean
   finalRoom: boolean
+  /** 첫 3D 프레임이 그려지면 알린다 — 도착 베일을 걷는 신호. */
+  onReady?: () => void
   onHotspot: (hotspotId: string) => void
   onCloseSheet: () => void
   onRevealHint: () => void
   onSolve: (answer: EscapePuzzleAnswer) => boolean
   onContinue: () => void
-  onToggleView: (mode: '2d') => void
   onFallbackTo2D: () => void
 }
 
@@ -63,7 +65,8 @@ const MOVEMENT_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'Arro
 const TAG_SAFE_TOP = 132
 const TAG_SAFE_BOTTOM = 196
 
-function readCharacter(): BibleWorldCharacter {
+function readCharacter(initialCharacter?: BibleWorldCharacter): BibleWorldCharacter {
+  if (initialCharacter) return initialCharacter
   if (typeof window === 'undefined') return ESCAPE_3D_DEFAULT_CHARACTER
   try {
     return resolveEscape3DCharacter({ query: window.location.search, storage: window.localStorage })
@@ -108,15 +111,16 @@ export default function EscapeWorld3D({
   hintsUsed,
   isAdmin,
   fromChapel = false,
+  initialCharacter,
   sheet,
   solved,
   finalRoom,
+  onReady,
   onHotspot,
   onCloseSheet,
   onRevealHint,
   onSolve,
   onContinue,
-  onToggleView,
   onFallbackTo2D,
 }: EscapeWorld3DProps) {
   const config = getEscape3DScene(room.id)
@@ -126,7 +130,7 @@ export default function EscapeWorld3D({
   const tagRefs = useRef(new Map<string, HTMLButtonElement>())
   const distancePillRef = useRef<HTMLSpanElement>(null)
 
-  const [character, setCharacter] = useState<BibleWorldCharacter>(() => readCharacter())
+  const [character] = useState<BibleWorldCharacter>(() => readCharacter(initialCharacter))
   const [ready, setReady] = useState(false)
   const [nearState, setNearState] = useState<{ tagIds: string[]; activeId: string | null; distance: number }>({
     tagIds: [],
@@ -136,6 +140,7 @@ export default function EscapeWorld3D({
   const [puzzleOpen, setPuzzleOpen] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
   const [sequenceValue, setSequenceValue] = useState<string[]>([])
+  const [dialValue, setDialValue] = useState(() => createDialValue(room))
   const [keywordValue, setKeywordValue] = useState('')
   const [puzzleError, setPuzzleError] = useState<string | null>(null)
   const [shaking, setShaking] = useState(false)
@@ -144,6 +149,7 @@ export default function EscapeWorld3D({
   const latest = useRef({
     onHotspot,
     onFallbackTo2D,
+    onReady,
     solved,
     sheet,
     room,
@@ -157,7 +163,7 @@ export default function EscapeWorld3D({
   const readyRef = useRef(false)
 
   useEffect(() => {
-    latest.current = { onHotspot, onFallbackTo2D, solved, sheet, room, config, character }
+    latest.current = { onHotspot, onFallbackTo2D, onReady, solved, sheet, room, config, character }
     nearStateRef.current = nearState
     inputLockedRef.current = Boolean(sheet) || puzzleOpen || hintOpen
   })
@@ -172,17 +178,6 @@ export default function EscapeWorld3D({
 
   const handleStick = useCallback((input: WorldJoystickInput) => {
     stickRef.current = input
-  }, [])
-
-  // 바울 ↔ 마리아 — 씬·WebGL 컨텍스트를 다시 만들지 않고 월드에 전환을 알린다.
-  const chooseCharacter = useCallback((next: BibleWorldCharacter) => {
-    setCharacter(next)
-    try {
-      saveEscape3DCharacter(window.localStorage, next)
-    } catch {
-      /* 저장소가 막혀 있으면 이번 방문에만 적용한다. */
-    }
-    worldRef.current?.setCharacter(next)
   }, [])
 
   useEffect(() => {
@@ -382,6 +377,7 @@ export default function EscapeWorld3D({
       if (!readyRef.current && !stopped) {
         readyRef.current = true
         setReady(true)
+        latest.current.onReady?.()
       }
 
       // DOM 월드 태그 · 거리 배지 위치를 카메라 투영에 맞춰 갱신한다.
@@ -519,6 +515,27 @@ export default function EscapeWorld3D({
     window.setTimeout(() => setShaking(false), 420)
   }
 
+  function changeDialDigit(index: number, delta: number) {
+    setPuzzleError(null)
+    setDialValue((current) => {
+      const digits = current.split('')
+      const digit = Number(digits[index] ?? '0')
+      digits[index] = String((((digit + delta) % 10) + 10) % 10)
+      return digits.join('')
+    })
+  }
+
+  function submitDial() {
+    const ok = onSolve(dialValue)
+    if (ok) {
+      setPuzzleError(null)
+      return
+    }
+    setPuzzleError('아직 잠겨 있어요. 단서를 다시 확인해 보세요.')
+    setShaking(true)
+    window.setTimeout(() => setShaking(false), 420)
+  }
+
   function submitKeyword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const ok = onSolve(keywordValue)
@@ -604,26 +621,6 @@ export default function EscapeWorld3D({
 
           <div className={styles.topSpacer} />
 
-          <div className={styles.modeToggle} role="group" aria-label="보기 모드">
-            <button
-              type="button"
-              className={`${styles.modeOption} ${styles.modeOptionActive}`}
-              aria-pressed="true"
-              data-view-mode="3d"
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              className={styles.modeOption}
-              aria-pressed="false"
-              data-view-mode="2d"
-              onClick={() => onToggleView('2d')}
-            >
-              2D
-            </button>
-          </div>
-
           {isAdmin && (
             <button
               type="button"
@@ -651,20 +648,6 @@ export default function EscapeWorld3D({
             <span className={styles.clueCount}>
               {foundCount}/{clues.length}
             </span>
-          </div>
-          <div className={styles.characterToggle} role="group" aria-label="캐릭터" data-character-toggle>
-            {ESCAPE_3D_CHARACTERS.map(({ id, name }) => (
-              <button
-                key={id}
-                type="button"
-                className={`${styles.characterOption} ${character === id ? styles.characterOptionActive : ''}`}
-                aria-pressed={character === id}
-                data-character-option={id}
-                onClick={() => chooseCharacter(id)}
-              >
-                {name}
-              </button>
-            ))}
           </div>
           <span className={styles.scriptureTag}>{room.scripture}</span>
         </div>
@@ -850,6 +833,74 @@ export default function EscapeWorld3D({
                         순서 비우기
                       </button>
                     )}
+                  </div>
+                </>
+              )}
+
+              {puzzle.kind === 'dial' && (
+                <>
+                  <div className={styles.dialRow} role="group" aria-label="숫자 다이얼">
+                    {dialValue.split('').map((digit, index) => {
+                      const label = puzzle.wheelLabels[index] ?? `${index + 1}번째 자리`
+                      return (
+                        <div key={index} className={styles.dialWheel}>
+                          <button
+                            type="button"
+                            className={styles.dialButton}
+                            aria-label={`${label} 숫자 올리기`}
+                            data-dial-up={index}
+                            onClick={() => changeDialDigit(index, 1)}
+                          >
+                            ▲
+                          </button>
+                          <span className={styles.dialDigit} data-dial-digit={index}>
+                            {digit}
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.dialButton}
+                            aria-label={`${label} 숫자 내리기`}
+                            data-dial-down={index}
+                            onClick={() => changeDialDigit(index, -1)}
+                          >
+                            ▼
+                          </button>
+                          <span className={styles.dialLabel}>{label}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <div className={styles.clueStripHead}>
+                    <span className={styles.clueStripTitle}>
+                      단서 {foundCount}/{clues.length} {foundCount === clues.length ? '완료' : '수집'}
+                    </span>
+                    <span className={styles.clueDots} aria-hidden="true">
+                      {clues.map((clue) => (
+                        <span
+                          key={clue.id}
+                          className={`${styles.clueDot} ${collected.includes(clue.id) ? styles.clueDotFilled : ''}`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  <ul className={styles.clueChips}>
+                    {clues.map((clue) => {
+                      const found = collected.includes(clue.id)
+                      return (
+                        <li
+                          key={clue.id}
+                          className={`${styles.clueChip} ${found ? styles.clueChipFound : styles.clueChipLocked}`}
+                        >
+                          {found ? <CheckIcon /> : <LockIcon />}
+                          <span>{found ? clue.label : '아직 못 찾은 단서'}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <div className={styles.puzzleActions}>
+                    <button type="button" className={styles.goldButton} data-unlock onClick={submitDial}>
+                      문 열기
+                    </button>
                   </div>
                 </>
               )}
