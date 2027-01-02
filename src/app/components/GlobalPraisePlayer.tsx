@@ -182,7 +182,7 @@ export function GlobalPraisePlayer() {
     }
   }, [open, selectedTrack?.id, sendPlayerCommand])
 
-  if (!open || !selectedTrack || pathname.startsWith('/praise')) return null
+  if (!open || !selectedTrack || pathname.startsWith('/praise') || pathname.startsWith('/escape/')) return null
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+6px)] z-[80] flex justify-center px-3">

@@ -807,7 +807,11 @@ export function createEscape3DWorld(
       ? new Fog('#0b1730', 16, 52)
       : config.kind === 'galilee'
         ? new Fog('#f2bb8d', 20, 62)
-        : new Fog('#e0b184', 22, 60)
+        : config.kind === 'cana'
+          ? new Fog('#4a3a5e', 18, 60)
+          : config.kind === 'field'
+            ? new Fog('#d9e9ef', 22, 66)
+            : new Fog('#e0b184', 22, 60)
   const builder = createBuilder(scene)
   let disposed = false
 
@@ -816,7 +820,11 @@ export function createEscape3DWorld(
       ? buildGethsemane(builder)
       : config.kind === 'galilee'
         ? buildGalilee(builder)
-        : buildTomb(builder)
+        : config.kind === 'cana'
+          ? buildCana(builder)
+          : config.kind === 'field'
+            ? buildField(builder)
+            : buildTomb(builder)
 
   const playerAvatarScope = {
     /** 현재 선택된 캐릭터 — 전환 중 늦게 끝난 이전 요청이 현재 선택을 덮지 않는 가드. */
@@ -3139,6 +3147,2124 @@ function buildGalilee(builder: SceneBuilder): InternalScene {
     dispose() {
       oliveTrees.forEach((tree) => tree.dispose())
       lamp.dispose()
+    },
+  }
+}
+
+// ── ④ 가나 혼인잔치 (jesus-2) ────────────────────────────────────────────
+
+/** 잔치 마당 바닥의 불규칙한 판석(flagstone) 패턴. */
+function courtyardPavingTexture() {
+  const random = rng(251)
+  return canvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#a9895f'
+      ctx.fillRect(0, 0, w, h)
+      const rows = 6
+      const rowH = h / rows
+      for (let row = 0; row < rows; row++) {
+        const offset = (row % 2) * 46
+        let x = -offset
+        while (x < w) {
+          const cw = 74 + random() * 46
+          const tone = 0.82 + random() * 0.3
+          ctx.fillStyle = `rgb(${Math.round(186 * tone)},${Math.round(156 * tone)},${Math.round(118 * tone)})`
+          const pad = 3.5
+          const rx = 7
+          const px = x + pad
+          const py = row * rowH + pad
+          const pw = cw - pad * 2
+          const ph = rowH - pad * 2
+          ctx.beginPath()
+          ctx.moveTo(px + rx, py)
+          ctx.lineTo(px + pw - rx, py)
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + rx)
+          ctx.lineTo(px + pw, py + ph - rx)
+          ctx.quadraticCurveTo(px + pw, py + ph, px + pw - rx, py + ph)
+          ctx.lineTo(px + rx, py + ph)
+          ctx.quadraticCurveTo(px, py + ph, px, py + ph - rx)
+          ctx.lineTo(px, py + rx)
+          ctx.quadraticCurveTo(px, py, px + rx, py)
+          ctx.fill()
+          x += cw
+        }
+      }
+      // 이끼 낀 틈새와 모래 먼지.
+      ctx.globalAlpha = 0.09
+      ctx.fillStyle = '#5d4c36'
+      for (let i = 0; i < 70; i++) {
+        ctx.beginPath()
+        ctx.ellipse(random() * w, random() * h, 6 + random() * 18, 2 + random() * 5, random() * Math.PI, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    },
+    { repeat: [16, 16] },
+  )
+}
+
+/** 잔치 마당 한가운데 깔린 직조 융단 — 남보라 바탕에 금실 문양. */
+function feastRunnerTexture() {
+  return canvasTexture(
+    128,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#2b3a66'
+      ctx.fillRect(0, 0, w, h)
+      for (const [x0, x1, color] of [
+        [0, 9, '#b6502f'],
+        [9, 14, '#e9c67f'],
+        [14, 19, '#8f2f3e'],
+        [w - 19, w - 14, '#8f2f3e'],
+        [w - 14, w - 9, '#e9c67f'],
+        [w - 9, w, '#b6502f'],
+      ] as const) {
+        ctx.fillStyle = color
+        ctx.fillRect(x0, 0, x1 - x0, h)
+      }
+      ctx.strokeStyle = 'rgba(233,198,127,0.85)'
+      ctx.lineWidth = 3
+      for (let y = 24; y < h; y += 58) {
+        ctx.beginPath()
+        ctx.moveTo(w / 2, y - 17)
+        ctx.lineTo(w / 2 + 17, y)
+        ctx.lineTo(w / 2, y + 17)
+        ctx.lineTo(w / 2 - 17, y)
+        ctx.closePath()
+        ctx.stroke()
+        ctx.fillStyle = 'rgba(182,80,47,0.85)'
+        ctx.beginPath()
+        ctx.moveTo(w / 2, y - 7)
+        ctx.lineTo(w / 2 + 7, y)
+        ctx.lineTo(w / 2, y + 7)
+        ctx.lineTo(w / 2 - 7, y)
+        ctx.closePath()
+        ctx.fill()
+      }
+      const random = rng(263)
+      ctx.globalAlpha = 0.08
+      for (let i = 0; i < 260; i++) {
+        ctx.fillStyle = random() > 0.5 ? '#ffffff' : '#000000'
+        ctx.fillRect(random() * w, random() * h, 1, 3 + random() * 8)
+      }
+      ctx.globalAlpha = 1
+    },
+    { repeat: [1, 2] },
+  )
+}
+
+/** 전대 위에 펼쳐진 양피지 초대장 — 붓 획 제목·먹 줄·붉은 밀랍 인장. */
+function invitationScrollTexture() {
+  const random = rng(271)
+  return canvasTexture(256, 192, (ctx, w, h) => {
+    const paper = ctx.createLinearGradient(0, 0, w, h)
+    paper.addColorStop(0, '#f7ebcd')
+    paper.addColorStop(0.55, '#efdfba')
+    paper.addColorStop(1, '#e2cc9e')
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, w, h)
+    ctx.strokeStyle = 'rgba(150,112,64,0.55)'
+    ctx.lineWidth = 6
+    ctx.strokeRect(7, 7, w - 14, h - 14)
+    ctx.strokeStyle = 'rgba(178,72,48,0.8)'
+    ctx.lineWidth = 2.5
+    ctx.strokeRect(15, 15, w - 30, h - 30)
+    ctx.strokeStyle = 'rgba(52,32,16,0.9)'
+    ctx.lineWidth = 7
+    ctx.lineCap = 'round'
+    for (const [y, x0, x1] of [[46, 72, 184], [62, 90, 166]] as const) {
+      ctx.beginPath()
+      ctx.moveTo(x0, y)
+      ctx.lineTo(x1, y)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(70,46,24,0.55)'
+    ctx.lineWidth = 2.4
+    for (let y = 86; y < 160; y += 13) {
+      const end = 196 - random() * 50
+      ctx.beginPath()
+      ctx.moveTo(42, y)
+      ctx.lineTo(end, y)
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#a5302c'
+    ctx.beginPath()
+    ctx.arc(208, 148, 17, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,210,170,0.55)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(208, 148, 10, 0, Math.PI * 2)
+    ctx.stroke()
+  })
+}
+
+/** 문 너머로 이어지는 금빛 잔치 — 문이 열리면 이 빛이 쏟아진다. */
+function canaVistaTexture() {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 6, w * 0.5, h * 0.42, w * 0.62)
+    glow.addColorStop(0, '#fffbe8')
+    glow.addColorStop(0.22, '#fff0b8')
+    glow.addColorStop(0.48, '#ffd27a')
+    glow.addColorStop(0.76, '#e6933e')
+    glow.addColorStop(1, '#9a5a26')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalAlpha = 0.22
+    ctx.fillStyle = '#fff6d2'
+    for (let i = 0; i < 7; i++) {
+      const angle = -Math.PI / 2 + (i - 3) * 0.22
+      ctx.beginPath()
+      ctx.moveTo(w * 0.5, h * 0.42)
+      ctx.lineTo(w * 0.5 + Math.cos(angle - 0.05) * w, h * 0.42 + Math.sin(angle - 0.05) * h)
+      ctx.lineTo(w * 0.5 + Math.cos(angle + 0.05) * w, h * 0.42 + Math.sin(angle + 0.05) * h)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.fillStyle = 'rgba(92,52,26,0.72)'
+    ctx.beginPath()
+    ctx.ellipse(w * 0.5, h * 0.82, w * 0.3, h * 0.045, 0, 0, Math.PI * 2)
+    ctx.fill()
+    for (const [jx, js] of [[0.2, 1], [0.3, 0.8], [0.72, 0.85], [0.82, 1]] as const) {
+      ctx.beginPath()
+      ctx.ellipse(w * jx, h * 0.74, 13 * js, 26 * js, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    for (const [px, pr] of [[0.4, 13], [0.48, 15], [0.57, 13], [0.64, 12]] as const) {
+      ctx.beginPath()
+      ctx.arc(w * px, h * 0.66, pr, Math.PI, 0)
+      ctx.lineTo(w * px + pr, h * 0.78)
+      ctx.lineTo(w * px - pr, h * 0.78)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.fillStyle = '#fff3c8'
+    for (const [lx, ly] of [[0.32, 0.3], [0.5, 0.24], [0.68, 0.31], [0.42, 0.34], [0.59, 0.35]] as const) {
+      ctx.beginPath()
+      ctx.arc(w * lx, h * ly, 4.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+}
+
+/** 해 질 녘 담장 너머 마을 실루엣 — 낮은 집·둥근 돔·사이프러스와 창 불빛. */
+function eveningVillageTexture() {
+  const random = rng(281)
+  return canvasTexture(1024, 112, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h)
+    ctx.fillStyle = 'rgba(52,36,74,0.88)'
+    ctx.beginPath()
+    ctx.moveTo(0, h)
+    ctx.lineTo(0, h * 0.62)
+    ctx.quadraticCurveTo(w * 0.12, h * 0.5, w * 0.25, h * 0.6)
+    ctx.quadraticCurveTo(w * 0.4, h * 0.7, w * 0.55, h * 0.58)
+    ctx.quadraticCurveTo(w * 0.72, h * 0.46, w * 0.86, h * 0.6)
+    ctx.quadraticCurveTo(w * 0.94, h * 0.66, w, h * 0.58)
+    ctx.lineTo(w, h)
+    ctx.closePath()
+    ctx.fill()
+    let x = 20
+    while (x < w - 40) {
+      const bw = 46 + random() * 54
+      const bh = 22 + random() * 26
+      const tone = 0.82 + random() * 0.3
+      ctx.fillStyle = `rgb(${Math.round(46 * tone)},${Math.round(32 * tone)},${Math.round(66 * tone)})`
+      ctx.fillRect(x, h - bh, bw, bh)
+      if (random() > 0.55) {
+        ctx.beginPath()
+        ctx.arc(x + bw / 2, h - bh, bw * 0.32, Math.PI, 0)
+        ctx.fill()
+      }
+      const windows = 1 + Math.floor(random() * 2)
+      for (let i = 0; i < windows; i++) {
+        ctx.fillStyle = 'rgba(255,196,104,0.9)'
+        ctx.fillRect(x + 8 + random() * (bw - 22), h - bh + 7 + random() * (bh - 20), 5, 6)
+      }
+      x += bw + 6 + random() * 18
+    }
+    for (let i = 0; i < 12; i++) {
+      const tx = random() * w
+      const th = 30 + random() * 30
+      ctx.fillStyle = 'rgba(34,26,52,0.94)'
+      ctx.beginPath()
+      ctx.moveTo(tx, h - th)
+      ctx.lineTo(tx + 9, h)
+      ctx.lineTo(tx - 9, h)
+      ctx.closePath()
+      ctx.fill()
+    }
+  })
+}
+
+/** 잔치 깃발 줄 — 처진 밧줄을 따라 천 조각 페넌트가 걸린다. */
+function addPennantStrings(
+  builder: SceneBuilder,
+  strings: readonly {
+    from: readonly [number, number, number]
+    to: readonly [number, number, number]
+    sag: number
+    count: number
+    seed: number
+  }[],
+) {
+  const ropeMaterial = builder.material(new MeshStandardMaterial({ color: '#6d5233', roughness: 0.95, metalness: 0 }))
+  const triangle = new BufferGeometry()
+  triangle.setAttribute('position', new Float32BufferAttribute([-0.085, 0, 0, 0.085, 0, 0, 0, -0.23, 0], 3))
+  triangle.setAttribute('uv', new Float32BufferAttribute([0, 1, 1, 1, 0.5, 0], 2))
+  triangle.computeVertexNormals()
+  const pennantGeometry = builder.addGeometry(triangle)
+  const pennantMaterial = builder.material(
+    new MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0, side: DoubleSide }),
+  )
+  const palette = ['#f3e5c4', '#c3553a', '#39538a', '#e0a94e', '#7a8f5a', '#b6502f']
+  let total = 0
+  for (const s of strings) total += s.count
+  const pennants = new InstancedMesh(pennantGeometry, pennantMaterial, total)
+  const dummy = new Object3D()
+  let index = 0
+  for (const s of strings) {
+    const random = rng(s.seed)
+    const points: Vector3[] = []
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12
+      points.push(
+        new Vector3(
+          s.from[0] + (s.to[0] - s.from[0]) * t,
+          s.from[1] + (s.to[1] - s.from[1]) * t - Math.sin(Math.PI * t) * s.sag,
+          s.from[2] + (s.to[2] - s.from[2]) * t,
+        ),
+      )
+    }
+    const curve = new CatmullRomCurve3(points)
+    const rope = new Mesh(builder.addGeometry(new TubeGeometry(curve, 24, 0.012, 5, false)), ropeMaterial)
+    builder.scene.add(rope)
+    for (let i = 0; i < s.count; i++) {
+      const t = (i + 0.5) / s.count
+      const p = curve.getPoint(t)
+      dummy.position.copy(p)
+      dummy.rotation.set(0, (t - 0.5) * 0.5 + (random() - 0.5) * 0.25, (random() - 0.5) * 0.18)
+      const scale = 0.85 + random() * 0.4
+      dummy.scale.set(scale, scale, scale)
+      dummy.updateMatrix()
+      pennants.setMatrixAt(index, dummy.matrix.clone())
+      pennants.setColorAt(index, new Color(palette[Math.floor(random() * palette.length)] as string))
+      index++
+    }
+  }
+  pennants.instanceMatrix.needsUpdate = true
+  if (pennants.instanceColor) pennants.instanceColor.needsUpdate = true
+  builder.scene.add(pennants)
+  return pennants
+}
+
+/** 잔치 상의 토기 잔 — 발그릇과 짧은 굽이 있는 1세기 잔. */
+function makeGobletGeometry() {
+  return new LatheGeometry(
+    [
+      new Vector2(0.05, 0),
+      new Vector2(0.055, 0.012),
+      new Vector2(0.028, 0.032),
+      new Vector2(0.022, 0.082),
+      new Vector2(0.05, 0.1),
+      new Vector2(0.078, 0.128),
+      new Vector2(0.084, 0.175),
+      new Vector2(0.07, 0.178),
+      new Vector2(0.0, 0.158),
+    ],
+    14,
+  )
+}
+
+type StoneJarRow = {
+  waterMaterial: MeshStandardMaterial
+}
+
+/** 정결 예식용 돌항아리 여섯 — solvedProgress에 따라 물빛이 포도주빛으로 물든다. */
+function addStonePurificationJars(builder: SceneBuilder, specs: readonly [number, number, number, number][]): StoneJarRow {
+  const profile = [
+    new Vector2(0.02, 0),
+    new Vector2(0.26, 0.02),
+    new Vector2(0.355, 0.17),
+    new Vector2(0.375, 0.46),
+    new Vector2(0.34, 0.7),
+    new Vector2(0.27, 0.83),
+    new Vector2(0.262, 0.89),
+    new Vector2(0.292, 0.925),
+    new Vector2(0.3, 0.955),
+    new Vector2(0.27, 0.955),
+  ]
+  const jarGeometry = builder.addGeometry(new LatheGeometry(profile, 24))
+  const jarMaterial = builder.material(new MeshStandardMaterial({ color: '#cfbf9e', roughness: 0.9, metalness: 0 }))
+  const bandGeometry = builder.addGeometry(new TorusGeometry(0.366, 0.026, 8, 28))
+  bandGeometry.rotateX(Math.PI / 2)
+  const bandMaterial = builder.material(new MeshStandardMaterial({ color: '#b39f7c', roughness: 0.92, metalness: 0 }))
+  const waterGeometry = builder.addGeometry(new CircleGeometry(0.262, 24))
+  waterGeometry.rotateX(-Math.PI / 2)
+  const waterMaterial = builder.material(
+    new MeshStandardMaterial({ color: '#2f5c6c', emissive: '#103842', emissiveIntensity: 0.45, roughness: 0.16, metalness: 0.3 }),
+  )
+  for (const [x, z, scale, rotY] of specs) {
+    const jar = new Group()
+    const body = new Mesh(jarGeometry, jarMaterial)
+    body.castShadow = true
+    body.receiveShadow = true
+    const band = new Mesh(bandGeometry, bandMaterial)
+    band.position.y = 0.3
+    const water = new Mesh(waterGeometry, waterMaterial)
+    water.position.y = 0.84
+    jar.add(body, band, water)
+    jar.position.set(x, 0, z)
+    jar.scale.setScalar(scale)
+    jar.rotation.y = rotY
+    builder.scene.add(jar)
+  }
+  return { waterMaterial }
+}
+
+function buildCana(builder: SceneBuilder): InternalScene {
+  const scene = builder.scene
+  const SUNSET_X = -1.4
+  const SUNSET_Y = 4.2
+  const SUNSET_Z = -24
+
+  // ── 초저녁 하늘: 짙은 남보라에서 노을의 주홍·금빛으로 번진다 ──────────
+  addBackdrop(builder, [
+    [0, '#0a0e2c'],
+    [0.28, '#1d1d50'],
+    [0.46, '#3f2d66'],
+    [0.58, '#7b3f6b'],
+    [0.67, '#c95f5f'],
+    [0.735, '#f78d55'],
+    [0.79, '#ffb968'],
+    [0.88, '#ffd489'],
+    [1, '#ffe1a3'],
+  ])
+
+  // 초저녁의 옅은 별 — 지평선 위 높은 하늘에만 뿌린다.
+  {
+    const random = rng(47)
+    const count = 110
+    const positions = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (random() - 0.5) * 76
+      positions[i * 3 + 1] = 9 + random() * 24
+      positions[i * 3 + 2] = -31 - random() * 11
+    }
+    const geometry = builder.addGeometry(new BufferGeometry())
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    const material = builder.material(
+      new PointsMaterial({
+        color: '#f4ecff',
+        map: builder.addTexture(roundDotTexture()),
+        size: 0.24,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.7,
+        alphaTest: 0.02,
+        depthWrite: false,
+        fog: false,
+      }),
+    )
+    scene.add(new Points(geometry, material))
+  }
+
+  // 먼 언덕 실루엣.
+  const hillsTexture = builder.addTexture(
+    canvasTexture(512, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const hill = (fill: string, peaks: readonly [number, number][]) => {
+        ctx.fillStyle = fill
+        ctx.beginPath()
+        ctx.moveTo(0, h)
+        ctx.lineTo(0, peaks[0]![1] * h)
+        for (let i = 1; i < peaks.length; i++) {
+          const [px, py] = peaks[i]!
+          const [prevX, prevY] = peaks[i - 1]!
+          ctx.quadraticCurveTo(((prevX + px) / 2) * w, Math.min(prevY, py) * h - 6, px * w, py * h)
+        }
+        ctx.lineTo(w, h)
+        ctx.closePath()
+        ctx.fill()
+      }
+      hill('rgba(108, 70, 110, 0.9)', [
+        [0, 0.64], [0.1, 0.56], [0.22, 0.63], [0.36, 0.54], [0.5, 0.62], [0.64, 0.55], [0.78, 0.63], [0.9, 0.57], [1, 0.64],
+      ])
+      hill('rgba(64, 42, 82, 0.95)', [
+        [0, 0.7], [0.09, 0.66], [0.2, 0.7], [0.33, 0.64], [0.46, 0.71], [0.6, 0.66], [0.72, 0.7], [0.85, 0.65], [1, 0.69],
+      ])
+    }),
+  )
+  const hillsMaterial = builder.material(
+    new MeshBasicMaterial({ map: hillsTexture, transparent: true, depthWrite: false, fog: false }),
+  )
+  const hills = new Mesh(builder.addGeometry(new PlaneGeometry(130, 18)), hillsMaterial)
+  hills.position.set(0, 2.6, -41)
+  hills.renderOrder = -10
+  scene.add(hills)
+
+  // 노을 구름 — 분홍빛으로 물든 띠구름.
+  const cloudTexture = builder.addTexture(
+    canvasTexture(512, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const random = rng(229)
+      const tones = ['rgba(255, 190, 150, 0.8)', 'rgba(244, 150, 150, 0.62)', 'rgba(206, 140, 176, 0.5)']
+      for (let i = 0; i < 24; i++) {
+        const cx = w * (0.12 + random() * 0.76)
+        const cy = h * (0.32 + random() * 0.36)
+        const rx = 26 + random() * 58
+        const ry = 6 + random() * 10
+        const tone = tones[Math.floor(random() * tones.length)] as string
+        const gradient = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx)
+        gradient.addColorStop(0, tone)
+        gradient.addColorStop(1, 'rgba(220, 140, 150, 0)')
+        ctx.fillStyle = gradient
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.scale(1, ry / rx)
+        ctx.translate(-cx, -cy)
+        ctx.beginPath()
+        ctx.arc(cx, cy, rx, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+    }),
+  )
+  for (const spec of [
+    { x: -9, y: 9.4, z: -36, w: 30, h: 7, opacity: 0.72 },
+    { x: 10, y: 8.2, z: -35, w: 24, h: 5.6, opacity: 0.6 },
+    { x: 1, y: 10.8, z: -37, w: 26, h: 5.4, opacity: 0.44 },
+  ]) {
+    const material = builder.material(
+      new MeshBasicMaterial({ map: cloudTexture, transparent: true, depthWrite: false, opacity: spec.opacity, fog: false }),
+    )
+    const cloud = new Mesh(builder.addGeometry(new PlaneGeometry(spec.w, spec.h)), material)
+    cloud.position.set(spec.x, spec.y, spec.z)
+    cloud.renderOrder = -9
+    scene.add(cloud)
+  }
+
+  // 지는 해 — 주홍빛 후광 · 밝은 광휘 · 해 코어.
+  const sunGroup = new Group()
+  sunGroup.position.set(SUNSET_X, SUNSET_Y, SUNSET_Z)
+  const sunsetHaloMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 150, 96, 0.5)', 'rgba(230, 96, 92, 0.14)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.62,
+    }),
+  )
+  const sunsetHalo = new Mesh(builder.addGeometry(new PlaneGeometry(26, 26)), sunsetHaloMat)
+  sunsetHalo.position.z = -0.3
+  sunsetHalo.renderOrder = -9
+  const sunsetGlowMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 232, 186, 0.95)', 'rgba(255, 160, 96, 0.48)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.86,
+    }),
+  )
+  const sunsetGlow = new Mesh(builder.addGeometry(new PlaneGeometry(11, 11)), sunsetGlowMat)
+  sunsetGlow.position.z = -0.2
+  sunsetGlow.renderOrder = -8
+  const sunsetCoreTexture = builder.addTexture(
+    canvasTexture(128, 128, (ctx, w, h) => {
+      const gradient = ctx.createRadialGradient(w * 0.5, h * 0.5, 2, w / 2, h / 2, w / 2)
+      gradient.addColorStop(0, '#fff8e2')
+      gradient.addColorStop(0.5, '#ffe2a4')
+      gradient.addColorStop(0.84, '#ffb068')
+      gradient.addColorStop(1, '#ff8f52')
+      ctx.fillStyle = gradient
+      ctx.beginPath()
+      ctx.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2)
+      ctx.fill()
+    }),
+  )
+  const sunsetCoreMat = builder.material(
+    new MeshBasicMaterial({ map: sunsetCoreTexture, fog: false, transparent: true, opacity: 0.97 }),
+  )
+  const sunsetCore = new Mesh(builder.addGeometry(new CircleGeometry(1.35, 36)), sunsetCoreMat)
+  sunsetCore.renderOrder = -7
+  sunGroup.add(sunsetHalo, sunsetGlow, sunsetCore)
+  scene.add(sunGroup)
+
+  // 담장 너머 먼 마을 실루엣.
+  const villageMaterial = builder.material(
+    new MeshBasicMaterial({ map: builder.addTexture(eveningVillageTexture()), transparent: true, depthWrite: false, fog: false }),
+  )
+  const village = new Mesh(builder.addGeometry(new PlaneGeometry(70, 7)), villageMaterial)
+  village.position.set(0, 3.4, -23.2)
+  village.renderOrder = -6
+  scene.add(village)
+
+  // ── 돌을 깐 잔치 마당 ─────────────────────────────────────────────────
+  const paving = builder.addTexture(courtyardPavingTexture())
+  const groundMaterial = builder.material(
+    new MeshStandardMaterial({ map: paving, color: '#f2e0c2', roughness: 0.96, metalness: 0 }),
+  )
+  const groundGeometry = builder.addGeometry(new PlaneGeometry(50, 50))
+  groundGeometry.rotateX(-Math.PI / 2)
+  const ground = new Mesh(groundGeometry, groundMaterial)
+  ground.receiveShadow = true
+  scene.add(ground)
+
+  // 입구에서 문까지 이어지는 직조 융단.
+  const runnerTexture = builder.addTexture(feastRunnerTexture())
+  const runnerMaterial = builder.material(
+    new MeshStandardMaterial({
+      map: runnerTexture,
+      roughness: 1,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    }),
+  )
+  const runnerGeometry = builder.addGeometry(new PlaneGeometry(1.45, 6.4))
+  runnerGeometry.rotateX(-Math.PI / 2)
+  const runner = new Mesh(runnerGeometry, runnerMaterial)
+  runner.position.set(0.12, 0.012, 0.3)
+  runner.receiveShadow = true
+  scene.add(runner)
+
+  // 담장 밖으로 스며드는 모래·흙 바닥.
+  const dirtTexture = builder.addTexture(
+    groundNoiseTexture('#7a6748', ['#8c7654', '#5f5238', '#6f6046', '#957e58'], 420, 33, [7, 7]),
+  )
+  const dirtMaterial = builder.material(
+    new MeshStandardMaterial({ map: dirtTexture, color: '#cbb694', roughness: 1, metalness: 0 }),
+  )
+  const dirtGeometry = builder.addGeometry(new PlaneGeometry(46, 46))
+  dirtGeometry.rotateX(-Math.PI / 2)
+  const dirt = new Mesh(dirtGeometry, dirtMaterial)
+  dirt.position.set(0, -0.05, 0)
+  scene.add(dirt)
+
+  // ── 담장 — 좌우와 뒤를 두르는 석회암 돌담 (마당 입구는 활짝 열려 있다) ──
+  buildStoneWall(builder, { from: [-4.55, -4.4], to: [-4.55, 4.9], courses: 6, blockWidth: 0.62, blockHeight: 0.4, depth: 0.5, seed: 21, minFraction: 0.72, color: '#c5ad87' })
+  buildStoneWall(builder, { from: [4.55, -4.4], to: [4.55, 4.9], courses: 6, blockWidth: 0.62, blockHeight: 0.4, depth: 0.5, seed: 27, minFraction: 0.7, color: '#c9b08a' })
+  addStoneBlock(builder, -4.55, 0.32, 4.98, 0.72, 0.64, 0.72, { color: '#c8b089', radius: 0.06 })
+  addStoneBlock(builder, 4.55, 0.32, 4.98, 0.72, 0.64, 0.72, { color: '#cbb38c', radius: 0.06 })
+
+  // ── 먼 끝의 아치 성문 + 나무 두 짝 문 ─────────────────────────────────
+  const gateZ = -4.35
+  const openingHalf = 1.02
+  const springY = 1.86
+  const pillarW = 0.86
+  const pillarDepth = 0.92
+  for (const side of [-1, 1] as const) {
+    const px = side * (openingHalf + pillarW / 2 + 0.02)
+    for (let row = 0; row < 5; row++) {
+      addStoneBlock(
+        builder,
+        px + (row % 2 === 0 ? -0.02 : 0.02) * side,
+        0.2 + row * 0.4,
+        gateZ + (row % 2 === 0 ? 0.015 : -0.015),
+        pillarW * (0.95 + ((row * 7) % 5) * 0.016),
+        0.39,
+        pillarDepth,
+        { color: row % 2 === 0 ? '#cdb58c' : '#c1a980', radius: 0.05 },
+      )
+    }
+    addStoneBlock(builder, px, springY + 0.19, gateZ, pillarW + 0.16, 0.24, pillarDepth + 0.12, {
+      color: '#d4bc92',
+      radius: 0.06,
+    })
+    addStoneBlock(builder, px, 3.32, gateZ, pillarW * 0.92, 1.86, pillarDepth * 0.94, {
+      color: side < 0 ? '#c4ab82' : '#c8af86',
+      radius: 0.055,
+    })
+  }
+  const archRadius = openingHalf + 0.28
+  const archCount = 9
+  for (let i = 0; i < archCount; i++) {
+    const theta = ((i + 0.5) / archCount) * Math.PI
+    addStoneBlock(
+      builder,
+      Math.cos(theta) * archRadius,
+      springY + Math.sin(theta) * archRadius,
+      gateZ,
+      0.54,
+      0.5,
+      pillarDepth + 0.04,
+      { rotationZ: theta - Math.PI / 2, color: i % 2 === 0 ? '#d0b78e' : '#c3aa82', radius: 0.05 },
+    )
+  }
+  const archTopWall = buildStoneWall(builder, {
+    from: [-(openingHalf + pillarW + 0.34), gateZ],
+    to: [openingHalf + pillarW + 0.34, gateZ],
+    courses: 2,
+    blockWidth: 0.62,
+    blockHeight: 0.4,
+    depth: 0.86,
+    seed: 73,
+    minFraction: 1,
+    color: '#c8ae86',
+  })
+  if (archTopWall) archTopWall.position.y = 3.28
+  addStoneBlock(builder, 0, 4.14, gateZ, openingHalf * 2 + pillarW * 2 + 0.92, 0.26, 1.04, {
+    color: '#d6bd92',
+    radius: 0.06,
+  })
+  buildStoneWall(builder, { from: [-4.9, gateZ], to: [-(openingHalf + pillarW + 0.3), gateZ], courses: 10, blockWidth: 0.6, blockHeight: 0.4, depth: 0.6, seed: 83, minFraction: 0.86, color: '#bea67e' })
+  buildStoneWall(builder, { from: [openingHalf + pillarW + 0.3, gateZ], to: [4.9, gateZ], courses: 10, blockWidth: 0.6, blockHeight: 0.4, depth: 0.6, seed: 89, minFraction: 0.88, color: '#c1a981' })
+
+  // 문 너머 금빛 잔치 — 문이 열리면 이 빛이 쏟아진다.
+  const vistaMaterial = builder.material(
+    new MeshBasicMaterial({ map: builder.addTexture(canaVistaTexture()), fog: false, toneMapped: false }),
+  )
+  const vista = new Mesh(builder.addGeometry(new PlaneGeometry(2.42, 3.2)), vistaMaterial)
+  vista.position.set(0, 1.6, -5.1)
+  scene.add(vista)
+
+  // 나무 두 짝 문 — 경첩 그룹을 회전시켜 안쪽으로 열린다.
+  const doorMaterial = builder.material(new MeshStandardMaterial({ color: '#77563a', roughness: 0.86, metalness: 0.02 }))
+  const plankMaterial = builder.material(new MeshStandardMaterial({ color: '#5c3f28', roughness: 0.9, metalness: 0.02 }))
+  const brassMaterial = builder.material(new MeshStandardMaterial({ color: '#c8a24e', roughness: 0.42, metalness: 0.65 }))
+  const doorWidth = openingHalf - 0.03
+  const doorHeight = 2.62
+  const doorGeometry = builder.addGeometry(new RoundedBoxGeometry(doorWidth, doorHeight, 0.09, 2, 0.02))
+  const panelGeometry = builder.addGeometry(new RoundedBoxGeometry(doorWidth * 0.62, doorHeight * 0.34, 0.035, 2, 0.02))
+  const plankGeometry = builder.addGeometry(new BoxGeometry(0.035, doorHeight * 0.94, 0.105))
+  const bandGeometry = builder.addGeometry(new BoxGeometry(doorWidth * 0.9, 0.085, 0.115))
+  const ringGeometry = builder.addGeometry(new TorusGeometry(0.075, 0.02, 8, 16))
+  const doors: { hinge: Group; side: -1 | 1 }[] = []
+  for (const side of [-1, 1] as const) {
+    const hinge = new Group()
+    hinge.position.set(side * (openingHalf - 0.015), 0.02 + doorHeight / 2, gateZ + 0.12)
+    const panel = new Mesh(doorGeometry, doorMaterial)
+    panel.position.x = -side * (doorWidth / 2)
+    panel.castShadow = true
+    panel.receiveShadow = true
+    hinge.add(panel)
+    for (const offset of [-0.28, 0.28]) {
+      const inset = new Mesh(panelGeometry, plankMaterial)
+      inset.position.set(-side * (doorWidth / 2), offset, 0.052)
+      inset.castShadow = true
+      hinge.add(inset)
+    }
+    for (const x of [-0.3, 0, 0.3]) {
+      const plank = new Mesh(plankGeometry, plankMaterial)
+      plank.position.set(-side * (doorWidth / 2 + x), 0, -0.035)
+      hinge.add(plank)
+    }
+    for (const y of [-0.88, 0.62]) {
+      const band = new Mesh(bandGeometry, brassMaterial)
+      band.position.set(-side * (doorWidth / 2), y, 0.04)
+      hinge.add(band)
+    }
+    const ring = new Mesh(ringGeometry, brassMaterial)
+    ring.position.set(-side * (doorWidth - 0.17), -0.04, 0.075)
+    hinge.add(ring)
+    scene.add(hinge)
+    doors.push({ hinge, side })
+  }
+  addStoneBlock(builder, 0, 0.07, gateZ + 0.78, openingHalf * 2 + 0.66, 0.14, 0.66, { color: '#bfa77e', radius: 0.04 })
+
+  // 새벽 같은 금빛 빛줄기와 문 안쪽 조명.
+  const beamTexture = builder.addTexture(
+    canvasTexture(64, 256, (ctx, w, h) => {
+      const gradient = ctx.createLinearGradient(0, 0, 0, h)
+      gradient.addColorStop(0, 'rgba(255,206,128,0)')
+      gradient.addColorStop(0.32, 'rgba(255,198,110,0.88)')
+      gradient.addColorStop(1, 'rgba(255,172,84,0)')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, w, h)
+      ctx.globalCompositeOperation = 'destination-in'
+      const side = ctx.createLinearGradient(0, 0, w, 0)
+      side.addColorStop(0, 'rgba(0,0,0,0)')
+      side.addColorStop(0.5, 'rgba(0,0,0,1)')
+      side.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = side
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const beamMaterial = builder.material(
+    new MeshBasicMaterial({ map: beamTexture, transparent: true, opacity: 0, depthWrite: false, fog: false, side: DoubleSide }),
+  )
+  const beam = new Mesh(builder.addGeometry(new PlaneGeometry(2.1, 6.6)), beamMaterial)
+  beam.position.set(0, 1.75, -2.5)
+  beam.rotation.x = -0.42
+  scene.add(beam)
+  const dawnLight = new PointLight('#ffd28c', 0, 24, 2)
+  dawnLight.position.set(0, 1.95, -5.3)
+  scene.add(dawnLight)
+  const dawnFill = new PointLight('#ffd9a0', 0, 16, 2)
+  dawnFill.position.set(0, 1.35, -2.6)
+  scene.add(dawnFill)
+
+  // ── 정결 예식 돌항아리 여섯 — 왼쪽 벽 앞 돌 선반을 따라 ────────────────
+  const jarRow = addStonePurificationJars(builder, [
+    [-2.45, -1.3, 1.02, 0.2],
+    [-2.48, -0.8, 0.96, 1.1],
+    [-2.45, -0.3, 1.05, 2.0],
+    [-2.48, 0.2, 0.98, 0.7],
+    [-2.45, 0.7, 1.04, 1.7],
+    [-2.48, 1.2, 0.95, 2.6],
+  ])
+  addStoneBlock(builder, -2.47, 0.05, -0.05, 0.72, 0.1, 3.3, { color: '#b09a76', radius: 0.03 })
+
+  // ── 연회 탁자와 빈 포도주잔 ───────────────────────────────────────────
+  const tableGroup = new Group()
+  tableGroup.position.set(1.95, 0, -0.1)
+  const woodMaterial = builder.material(new MeshStandardMaterial({ color: '#8a5f3a', roughness: 0.82, metalness: 0.02 }))
+  const darkWoodMaterial = builder.material(new MeshStandardMaterial({ color: '#6a472a', roughness: 0.86, metalness: 0.02 }))
+  const linenMaterial = builder.material(new MeshStandardMaterial({ color: '#f3e7cd', roughness: 0.9, metalness: 0 }))
+  const tableTop = new Mesh(builder.addGeometry(new RoundedBoxGeometry(1.95, 0.09, 0.85, 2, 0.03)), woodMaterial)
+  tableTop.position.y = 0.72
+  tableTop.castShadow = true
+  tableTop.receiveShadow = true
+  const tableCloth = new Mesh(builder.addGeometry(new RoundedBoxGeometry(2.04, 0.035, 0.93, 2, 0.015)), linenMaterial)
+  tableCloth.position.y = 0.785
+  tableCloth.castShadow = true
+  tableCloth.receiveShadow = true
+  tableGroup.add(tableTop, tableCloth)
+  for (const [lx, lz] of [[-0.84, -0.33], [0.84, -0.33], [-0.84, 0.33], [0.84, 0.33]] as const) {
+    const leg = new Mesh(builder.addGeometry(new BoxGeometry(0.09, 0.7, 0.09)), darkWoodMaterial)
+    leg.position.set(lx, 0.35, lz)
+    leg.castShadow = true
+    tableGroup.add(leg)
+  }
+  const gobletGeometry = builder.addGeometry(makeGobletGeometry())
+  const gobletMaterial = builder.material(new MeshStandardMaterial({ color: '#d7c5a1', roughness: 0.62, metalness: 0.05 }))
+  const plateGeometry = builder.addGeometry(new CylinderGeometry(0.16, 0.14, 0.02, 20))
+  const plateMaterial = builder.material(new MeshStandardMaterial({ color: '#e7d9bd', roughness: 0.8, metalness: 0.02 }))
+  const gobletSpecs: [number, number, number, number][] = [
+    [-0.72, 0.83, -0.16, 0],
+    [-0.52, 0.83, 0.12, 0.3],
+    [-0.14, 0.83, -0.18, 0],
+    [0.08, 0.83, 0.14, 0],
+    [0.46, 0.88, -0.1, -1.18],
+    [0.68, 0.83, 0.16, 0],
+  ]
+  for (const [gx, gy, gz, tilt] of gobletSpecs) {
+    const goblet = new Mesh(gobletGeometry, gobletMaterial)
+    goblet.position.set(gx, tilt ? gy - 0.05 : gy, gz)
+    goblet.rotation.z = tilt
+    goblet.rotation.y = gx * 3
+    goblet.castShadow = true
+    tableGroup.add(goblet)
+  }
+  for (const [px, pz] of [[-0.34, 0.02], [0.28, -0.04]] as const) {
+    const plate = new Mesh(plateGeometry, plateMaterial)
+    plate.position.set(px, 0.815, pz)
+    plate.receiveShadow = true
+    tableGroup.add(plate)
+  }
+  // 상 가운데 작은 등잔.
+  const tableLamp = createClayOilLamp(builder)
+  tableLamp.group.position.set(0.02, 0.81, -0.02)
+  tableLamp.group.scale.setScalar(0.72)
+  tableLamp.group.rotation.y = 0.4
+  tableGroup.add(tableLamp.group)
+  // 탁자 곁에 기대어 앉을 방석들.
+  for (const [cx, cz, color] of [[0.78, -0.42, '#a0453a'], [0.72, 0.52, '#33507a'], [1.7, 0.7, '#c79a4a']] as const) {
+    const cushion = new Mesh(
+      builder.addGeometry(new RoundedBoxGeometry(0.52, 0.13, 0.5, 3, 0.055)),
+      builder.material(new MeshStandardMaterial({ color, roughness: 0.92, metalness: 0 })),
+    )
+    cushion.position.set(cx, 0.07, cz)
+    cushion.rotation.y = cx * 1.3
+    cushion.castShadow = true
+    cushion.receiveShadow = true
+    tableGroup.add(cushion)
+  }
+  scene.add(tableGroup)
+
+  // ── 두루마리 초대장 — 오른쪽 앞 전대 위 ──────────────────────────────
+  const scrollGroup = new Group()
+  scrollGroup.position.set(2.75, 0, 2.65)
+  scrollGroup.rotation.y = -0.22
+  const scrollTop = new Mesh(builder.addGeometry(new RoundedBoxGeometry(0.82, 0.06, 0.6, 2, 0.025)), woodMaterial)
+  scrollTop.position.set(0, 0.74, 0)
+  scrollTop.rotation.x = 0.95
+  scrollTop.castShadow = true
+  scrollGroup.add(scrollTop)
+  for (const side of [-1, 1] as const) {
+    const support = new Mesh(builder.addGeometry(new RoundedBoxGeometry(0.07, 0.76, 0.44, 2, 0.02)), darkWoodMaterial)
+    support.position.set(side * 0.33, 0.38, 0.02)
+    support.castShadow = true
+    scrollGroup.add(support)
+  }
+  const parchment = new Mesh(
+    builder.addGeometry(new PlaneGeometry(0.62, 0.46)),
+    builder.material(
+      new MeshStandardMaterial({
+        map: builder.addTexture(invitationScrollTexture()),
+        roughness: 0.86,
+        metalness: 0,
+        emissive: '#4a3416',
+        emissiveIntensity: 0.24,
+        side: DoubleSide,
+      }),
+    ),
+  )
+  // 책상 상판의 법선(0, cos0.95, sin0.95)을 따라 양피지를 얹는다.
+  parchment.rotation.x = -0.95
+  parchment.position.set(0, 0.758, 0.026)
+  scrollGroup.add(parchment)
+  const rollMaterial = builder.material(new MeshStandardMaterial({ color: '#e4d0a2', roughness: 0.85, metalness: 0 }))
+  for (const side of [-1, 1] as const) {
+    const roll = new Mesh(builder.addGeometry(new CylinderGeometry(0.042, 0.042, 0.54, 12)), rollMaterial)
+    roll.rotation.z = Math.PI / 2
+    roll.position.set(side * 0.335, 0.892, -0.158)
+    roll.castShadow = true
+    scrollGroup.add(roll)
+  }
+  const weight = new Mesh(builder.addGeometry(new IcosahedronGeometry(0.06, 0)), builder.material(new MeshStandardMaterial({ color: '#9c8d74', roughness: 0.95, flatShading: true })))
+  weight.position.set(0.2, 0.645, 0.232)
+  scrollGroup.add(weight)
+  scene.add(scrollGroup)
+
+  // ── 큰 토기 항아리 · 벤치 · 방석 ─────────────────────────────────────
+  const amphoraMaterial = builder.material(new MeshStandardMaterial({ color: '#ad663c', roughness: 0.86, metalness: 0.02 }))
+  const amphoraGeometry = builder.addGeometry(
+    new LatheGeometry(
+      [
+        new Vector2(0.04, 0),
+        new Vector2(0.26, 0.02),
+        new Vector2(0.4, 0.28),
+        new Vector2(0.42, 0.62),
+        new Vector2(0.3, 0.9),
+        new Vector2(0.2, 1.02),
+        new Vector2(0.22, 1.1),
+        new Vector2(0.26, 1.16),
+      ],
+      18,
+    ),
+  )
+  for (const [ax, az, as] of [[-3.78, -2.78, 1.05], [-4.05, 3.5, 0.9], [4.08, 1.9, 0.86]] as const) {
+    const amphora = new Mesh(amphoraGeometry, amphoraMaterial)
+    amphora.position.set(ax, 0, az)
+    amphora.scale.setScalar(as)
+    amphora.rotation.y = ax * 1.7
+    amphora.castShadow = true
+    amphora.receiveShadow = true
+    scene.add(amphora)
+  }
+  const bench = new Group()
+  bench.position.set(3.92, 0, -1.5)
+  const benchTop = new Mesh(builder.addGeometry(new RoundedBoxGeometry(0.5, 0.09, 1.5, 2, 0.03)), woodMaterial)
+  benchTop.position.y = 0.42
+  benchTop.castShadow = true
+  bench.add(benchTop)
+  for (const bz of [-0.6, 0, 0.6]) {
+    const benchLeg = new Mesh(builder.addGeometry(new BoxGeometry(0.44, 0.4, 0.09)), darkWoodMaterial)
+    benchLeg.position.set(0, 0.2, bz)
+    bench.add(benchLeg)
+  }
+  for (const [bz, color] of [[-0.36, '#a0453a'], [0.34, '#33507a']] as const) {
+    const benchCushion = new Mesh(
+      builder.addGeometry(new RoundedBoxGeometry(0.42, 0.12, 0.62, 3, 0.05)),
+      builder.material(new MeshStandardMaterial({ color, roughness: 0.92, metalness: 0 })),
+    )
+    benchCushion.position.set(0.02, 0.53, bz)
+    benchCushion.castShadow = true
+    bench.add(benchCushion)
+  }
+  scene.add(bench)
+
+  // ── 잔치 깃발 줄과 매단 등불 ──────────────────────────────────────────
+  const pennantStrings = [
+    { from: [-4.16, 2.86, 2.95] as const, to: [4.16, 2.9, 2.72] as const, sag: 0.4, count: 17, seed: 541 },
+    { from: [-4.5, 2.34, -1.7] as const, to: [4.5, 2.38, -1.9] as const, sag: 0.32, count: 18, seed: 547 },
+  ]
+  addPennantStrings(builder, pennantStrings)
+  for (const [px, pz, ph] of [[-4.18, 2.9, 3.05], [4.18, 2.7, 3.08]] as const) {
+    const post = new Mesh(builder.addGeometry(new CylinderGeometry(0.055, 0.07, ph, 8)), darkWoodMaterial)
+    post.position.set(px, ph / 2, pz)
+    post.castShadow = true
+    scene.add(post)
+  }
+
+  // 밧줄에 매단 등잔 둘 — 따뜻한 불빛이 마당을 데운다.
+  const pendantRopeMaterial = builder.material(new MeshStandardMaterial({ color: '#6d5233', roughness: 0.95, metalness: 0 }))
+  const hangingLamps: ReturnType<typeof createClayOilLamp>[] = []
+  const hangingLights: PointLight[] = []
+  for (const [lx, ly, lz, drop, lightIntensity] of [[-1.45, 2.52, 2.86, 0.34, 8.5], [0.85, 2.36, -1.8, 0.3, 7]] as const) {
+    const lamp = createClayOilLamp(builder)
+    lamp.group.position.set(lx, ly - drop, lz)
+    lamp.group.scale.setScalar(0.85)
+    lamp.group.rotation.y = lx * 0.8
+    scene.add(lamp.group)
+    hangingLamps.push(lamp)
+    const rope = new Mesh(builder.addGeometry(new CylinderGeometry(0.008, 0.008, drop, 5)), pendantRopeMaterial)
+    rope.position.set(lx, ly - drop / 2, lz)
+    scene.add(rope)
+    const light = new PointLight('#ffb45e', lightIntensity, 8, 2)
+    light.position.set(lx, ly - drop + 0.22, lz)
+    scene.add(light)
+    hangingLights.push(light)
+  }
+
+  // ── 담장 밖 감람나무와 사이프러스 ─────────────────────────────────────
+  const oliveTrees: OliveTree[] = []
+  for (const spec of [
+    { x: -5.75, z: 0.6, scale: 1.0, seed: 221 },
+    { x: 5.85, z: 0.2, scale: 0.94, seed: 227 },
+    { x: 6.15, z: 4.3, scale: 0.98, seed: 233 },
+    { x: -5.9, z: 4.9, scale: 0.92, seed: 239 },
+  ]) {
+    const tree = createOliveTree(spec.seed, spec.scale, ['#3d4b3c', '#323f31', '#495845'])
+    tree.group.position.set(spec.x, 0, spec.z)
+    tree.group.rotation.y = spec.seed * 0.9
+    scene.add(tree.group)
+    oliveTrees.push(tree)
+  }
+  for (const [tx, tz, th] of [[-6.6, -3.5, 3.4], [6.7, -3.9, 3.8], [-5.6, -5.8, 3.1], [5.9, -6.0, 3.6]] as const) {
+    const cypress = new Mesh(
+      builder.addGeometry(new ConeGeometry(0.52, th, 8)),
+      builder.material(new MeshStandardMaterial({ color: '#27342f', roughness: 1, metalness: 0, flatShading: true })),
+    )
+    cypress.position.set(tx, th / 2, tz)
+    cypress.castShadow = true
+    scene.add(cypress)
+  }
+
+  // 해 질 녘을 떠도는 반딧불 같은 먼지.
+  const motes = addDustMotes(builder, 173, 56, '#ffd79a', 0.08, {
+    x: [-3.8, 3.8],
+    y: [0.45, 3.0],
+    z: [-2.6, 4.0],
+  })
+
+  // 2.3m 황금 근접 링.
+  const ringView = createProximityRing(builder)
+  scene.add(ringView.group)
+
+  // ── 조명 ───────────────────────────────────────────────────────────────
+  const hemisphere = new HemisphereLight('#8676c2', '#3d2f2a', 0.95)
+  scene.add(hemisphere)
+  const sunsetLight = new DirectionalLight('#ffb27a', 1.7)
+  sunsetLight.position.set(-5.5, 7.5, -6)
+  sunsetLight.target.position.set(0, 0.5, 0.2)
+  sunsetLight.castShadow = true
+  sunsetLight.shadow.mapSize.set(1024, 1024)
+  sunsetLight.shadow.camera.left = -9
+  sunsetLight.shadow.camera.right = 9
+  sunsetLight.shadow.camera.top = 9
+  sunsetLight.shadow.camera.bottom = -7
+  sunsetLight.shadow.camera.near = 1
+  sunsetLight.shadow.camera.far = 36
+  sunsetLight.shadow.bias = -0.0009
+  sunsetLight.shadow.normalBias = 0.025
+  scene.add(sunsetLight, sunsetLight.target)
+  const duskFill = new DirectionalLight('#7d8fd6', 0.34)
+  duskFill.position.set(3, 6, 8)
+  duskFill.target.position.set(0, 1, 0.4)
+  scene.add(duskFill, duskFill.target)
+
+  const waterColor = new Color('#2f5c6c')
+  const wineColor = new Color('#7c1f37')
+  const waterGlow = new Color('#103842')
+  const wineGlow = new Color('#5a1226')
+  const lampBase = [8.5, 7]
+  const hangingLightBaseX = hangingLights.map((light) => light.position.x)
+
+  return {
+    addPlayer(avatar) {
+      scene.add(avatar.root)
+    },
+    update(state, elapsed, dawn, reducedMotion) {
+      const t = state.nowMs / 1000
+      const flicker = reducedMotion
+        ? 0
+        : Math.sin(t * 11.3) * 0.08 + Math.sin(t * 23.7 + 1.2) * 0.05 + Math.sin(t * 5.1) * 0.04
+      hangingLights.forEach((light, index) => {
+        light.intensity = (lampBase[index] ?? 7) * (1 + flicker * 1.4) * (1 + dawn * 0.3)
+        light.position.x = (hangingLightBaseX[index] ?? 0) + (reducedMotion ? 0 : Math.sin(t * 6.1 + index) * 0.012)
+      })
+      for (const lamp of hangingLamps) {
+        lamp.flame.scale.set(1 + flicker * 0.8, 1 + flicker * 1.3, 1 + flicker * 0.8)
+        lamp.core.scale.copy(lamp.flame.scale)
+        lamp.haloMaterial.opacity = 0.72 + flicker * 0.5
+        lamp.halo.rotation.z = t * 0.12
+      }
+      tableLamp.flame.scale.set(1 + flicker * 0.8, 1 + flicker * 1.3, 1 + flicker * 0.8)
+      tableLamp.core.scale.copy(tableLamp.flame.scale)
+      tableLamp.haloMaterial.opacity = 0.6 + flicker * 0.4
+
+      // 표적: 항아리 속 물이 포도주빛으로 물든다.
+      jarRow.waterMaterial.color.copy(waterColor).lerp(wineColor, dawn)
+      jarRow.waterMaterial.emissive.copy(waterGlow).lerp(wineGlow, dawn)
+      jarRow.waterMaterial.emissiveIntensity = 0.45 + dawn * 0.5
+
+      doorRotation(doors, dawn * 1.18)
+      beamMaterial.opacity = dawn * 0.13
+      dawnLight.intensity = dawn * 44
+      dawnFill.intensity = dawn * 15
+      sunsetLight.intensity = 1.7 + dawn * 0.55
+      hemisphere.intensity = 0.95 + dawn * 0.26
+      sunsetGlowMat.opacity = 0.8 + dawn * 0.18
+      sunsetCoreMat.opacity = 0.94 + dawn * 0.06
+      sunGroup.scale.setScalar(1 + dawn * 0.08)
+      duskFill.intensity = 0.34 + dawn * 0.2
+
+      for (const tree of oliveTrees) {
+        for (const leaf of tree.foliage) {
+          leaf.mesh.position.y = leaf.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 1.1 + leaf.phase) * 0.035)
+          leaf.mesh.rotation.z = reducedMotion ? 0 : Math.sin(elapsed * 0.9 + leaf.phase) * 0.035
+        }
+      }
+
+      const posAttr = motes.points.geometry.getAttribute('position') as { array: Float32Array; needsUpdate: boolean }
+      if (!reducedMotion) {
+        for (let i = 0; i < motes.phases.length; i++) {
+          const phase = motes.phases[i] as number
+          posAttr.array[i * 3] = (motes.base[i * 3] as number) + Math.sin(elapsed * 0.45 + phase) * 0.26
+          posAttr.array[i * 3 + 1] = (motes.base[i * 3 + 1] as number) + Math.sin(elapsed * 0.62 + phase * 1.3) * 0.18
+          posAttr.array[i * 3 + 2] = (motes.base[i * 3 + 2] as number) + Math.cos(elapsed * 0.38 + phase) * 0.2
+        }
+        posAttr.needsUpdate = true
+      }
+      motes.material.opacity = 0.55 + dawn * 0.28
+
+      const ring = state.ring ?? null
+      ringView.group.visible = Boolean(ring)
+      if (ring) {
+        ringView.group.position.set(ring.x, 0, ring.z)
+        const pulse = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.16
+        ringView.edgeMaterial.opacity = 0.78 + pulse
+        ringView.outerMaterial.opacity = 0.26 + pulse * 0.5
+        ringView.discMaterial.opacity = 0.34 + pulse
+      }
+    },
+    dispose() {
+      oliveTrees.forEach((tree) => tree.dispose())
+      tableLamp.dispose()
+      hangingLamps.forEach((lamp) => lamp.dispose())
+    },
+  }
+}
+
+// ── ⑤ 들판의 식탁 (jesus-3) ───────────────────────────────────────────────
+
+/** 보자기 천 — 상아색 리넨에 주홍·남색 테두리와 다이아몬드 격자. */
+function fieldClothTexture() {
+  const random = rng(293)
+  return canvasTexture(512, 400, (ctx, w, h) => {
+    ctx.fillStyle = '#efe3c4'
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalAlpha = 0.07
+    for (let i = 0; i < 520; i++) {
+      ctx.fillStyle = random() > 0.5 ? '#ffffff' : '#8a7550'
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 14, 1)
+    }
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = '#b04a30'
+    ctx.lineWidth = 16
+    ctx.strokeRect(14, 14, w - 28, h - 28)
+    ctx.strokeStyle = '#2f4a7a'
+    ctx.lineWidth = 5
+    ctx.strokeRect(32, 32, w - 64, h - 64)
+    ctx.strokeStyle = 'rgba(176,74,48,0.8)'
+    ctx.lineWidth = 3
+    ctx.strokeRect(42, 42, w - 84, h - 84)
+    ctx.strokeStyle = 'rgba(47,74,122,0.36)'
+    ctx.lineWidth = 2
+    for (let y = 0; y <= h + 70; y += 70) {
+      for (let x = 0; x <= w + 70; x += 70) {
+        ctx.beginPath()
+        ctx.moveTo(x, y - 34)
+        ctx.lineTo(x + 34, y)
+        ctx.lineTo(x, y + 34)
+        ctx.lineTo(x - 34, y)
+        ctx.closePath()
+        ctx.stroke()
+      }
+    }
+    ctx.globalAlpha = 0.08
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = '#7a623c'
+      ctx.beginPath()
+      ctx.ellipse(random() * w, random() * h, 10 + random() * 30, 6 + random() * 16, random() * Math.PI, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  })
+}
+
+/** 보리떡 겉면 — 구운 껍질과 굵은 칼집. */
+function barleyBreadTexture() {
+  const random = rng(307)
+  return canvasTexture(128, 64, (ctx, w, h) => {
+    const base = ctx.createLinearGradient(0, 0, 0, h)
+    base.addColorStop(0, '#d39a55')
+    base.addColorStop(0.55, '#b2763a')
+    base.addColorStop(1, '#8a5626')
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalAlpha = 0.35
+    for (let i = 0; i < 70; i++) {
+      ctx.fillStyle = random() > 0.5 ? '#e2b672' : '#7a4a1e'
+      ctx.beginPath()
+      ctx.ellipse(random() * w, random() * h, 3 + random() * 8, 1.5 + random() * 3, random() * Math.PI, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = 'rgba(244, 214, 150, 0.72)'
+    ctx.lineWidth = 3.2
+    ctx.lineCap = 'round'
+    for (let i = 0; i < 4; i++) {
+      const x = 18 + i * 30
+      ctx.beginPath()
+      ctx.moveTo(x, h * 0.2)
+      ctx.lineTo(x + 16, h * 0.8)
+      ctx.stroke()
+    }
+  })
+}
+
+/** 버드나무 채로 엮은 바구니 무늬. */
+function wickerTexture() {
+  return canvasTexture(
+    128,
+    128,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#c0914f'
+      ctx.fillRect(0, 0, w, h)
+      ctx.lineWidth = 5
+      for (let i = -h; i < w + h; i += 16) {
+        ctx.strokeStyle = 'rgba(120,82,36,0.85)'
+        ctx.beginPath()
+        ctx.moveTo(i, 0)
+        ctx.lineTo(i + h, h)
+        ctx.stroke()
+        ctx.strokeStyle = 'rgba(236,196,124,0.7)'
+        ctx.beginPath()
+        ctx.moveTo(i + h, 0)
+        ctx.lineTo(i, h)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = 'rgba(96,64,28,0.55)'
+      ctx.lineWidth = 3
+      for (let y = 8; y < h; y += 22) {
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.lineTo(w, y)
+        ctx.stroke()
+      }
+    },
+    { repeat: [3, 1.4] },
+  )
+}
+
+/** 들판 너머 언덕에 앉아 있는 큰 무리 — 능선과 무리 실루엣을 한 장에 그린다. */
+function crowdHillTexture() {
+  const random = rng(311)
+  return canvasTexture(1024, 320, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h)
+    const grass = ctx.createLinearGradient(0, h * 0.36, 0, h)
+    grass.addColorStop(0, '#a7c68c')
+    grass.addColorStop(0.28, '#93b565')
+    grass.addColorStop(0.6, '#7fa555')
+    grass.addColorStop(1, '#6c8f49')
+    ctx.fillStyle = grass
+    ctx.beginPath()
+    ctx.moveTo(0, h)
+    ctx.lineTo(0, h * 0.52)
+    ctx.quadraticCurveTo(w * 0.16, h * 0.4, w * 0.34, h * 0.46)
+    ctx.quadraticCurveTo(w * 0.52, h * 0.52, w * 0.7, h * 0.42)
+    ctx.quadraticCurveTo(w * 0.86, h * 0.34, w, h * 0.44)
+    ctx.lineTo(w, h)
+    ctx.closePath()
+    ctx.fill()
+    ctx.globalAlpha = 0.16
+    for (let i = 0; i < 300; i++) {
+      const gx = random() * w
+      const gy = h * (0.44 + random() * 0.54)
+      ctx.fillStyle = random() > 0.5 ? '#c6d98a' : '#4f7238'
+      ctx.beginPath()
+      ctx.ellipse(gx, gy, 4 + random() * 12, 1.5 + random() * 3, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    const robes = ['#c9533f', '#e0b04a', '#4f73a8', '#ddd4c0', '#7f5594', '#3f8d7a', '#cc7e3c', '#8f9d72', '#b0463f', '#d8c48e']
+    const rows = 6
+    for (let row = 0; row < rows; row++) {
+      const t = row / (rows - 1)
+      const rowY = h * (0.44 + t * 0.24)
+      const size = 6.5 + t * 10
+      const step = 14 + t * 10
+      const count = Math.floor(w / step)
+      for (let i = 0; i < count; i++) {
+        if (random() < 0.1) continue
+        const cx = (i + 0.5) * step + (random() - 0.5) * step * 0.7
+        const cy = rowY + (random() - 0.5) * size * 0.6
+        ctx.globalAlpha = 0.72 + t * 0.26
+        ctx.fillStyle = robes[Math.floor(random() * robes.length)] as string
+        ctx.beginPath()
+        ctx.moveTo(cx - size * 0.62, cy + size * 0.9)
+        ctx.lineTo(cx - size * 0.32, cy + size * 0.1)
+        ctx.lineTo(cx + size * 0.32, cy + size * 0.1)
+        ctx.lineTo(cx + size * 0.62, cy + size * 0.9)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = random() > 0.5 ? '#e4b58d' : '#c99a72'
+        ctx.beginPath()
+        ctx.arc(cx, cy - size * 0.05, size * 0.3, 0, Math.PI * 2)
+        ctx.fill()
+        if (random() > 0.55) {
+          ctx.fillStyle = random() > 0.5 ? '#e8dcc2' : '#8a6a4a'
+          ctx.beginPath()
+          ctx.arc(cx, cy - size * 0.14, size * 0.32, Math.PI, 0)
+          ctx.fill()
+        }
+      }
+    }
+    ctx.globalAlpha = 1
+  })
+}
+
+/** 문 너머 햇살 내리쬐는 푸른 언덕과 황금빛 길. */
+function fieldVistaTexture() {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h)
+    sky.addColorStop(0, '#6fb0e6')
+    sky.addColorStop(0.42, '#bfe0f2')
+    sky.addColorStop(0.58, '#ffe9b4')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, w, h)
+    const sun = ctx.createRadialGradient(w * 0.62, h * 0.3, 3, w * 0.62, h * 0.3, w * 0.3)
+    sun.addColorStop(0, 'rgba(255,255,240,1)')
+    sun.addColorStop(0.3, 'rgba(255,240,190,0.9)')
+    sun.addColorStop(1, 'rgba(255,220,140,0)')
+    ctx.fillStyle = sun
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#9cc28a'
+    ctx.beginPath()
+    ctx.moveTo(0, h * 0.56)
+    ctx.quadraticCurveTo(w * 0.3, h * 0.46, w * 0.55, h * 0.54)
+    ctx.quadraticCurveTo(w * 0.8, h * 0.6, w, h * 0.5)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.fill()
+    ctx.fillStyle = '#7da552'
+    ctx.beginPath()
+    ctx.moveTo(0, h * 0.68)
+    ctx.quadraticCurveTo(w * 0.3, h * 0.6, w * 0.55, h * 0.68)
+    ctx.quadraticCurveTo(w * 0.8, h * 0.74, w, h * 0.64)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.fill()
+    ctx.fillStyle = '#f4dd9a'
+    ctx.beginPath()
+    ctx.moveTo(w * 0.34, h)
+    ctx.quadraticCurveTo(w * 0.44, h * 0.8, w * 0.5, h * 0.66)
+    ctx.quadraticCurveTo(w * 0.56, h * 0.8, w * 0.66, h)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#4f7a42'
+    for (const [tx, ty, tr] of [[0.2, 0.6, 0.07], [0.82, 0.57, 0.075]] as const) {
+      ctx.beginPath()
+      ctx.ellipse(tx * w, ty * h, tr * w, tr * h, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+}
+
+/** 물고기 한 마리 — 은빛 몸통·꼬리·등지느러미·눈. */
+function createFieldFish(builder: SceneBuilder, bodyMaterial: Material, eyeMaterial: Material) {
+  const group = new Group()
+  const bodyGeometry = builder.addGeometry(new SphereGeometry(1, 18, 12))
+  bodyGeometry.scale(0.26, 0.095, 0.055)
+  const body = new Mesh(bodyGeometry, bodyMaterial)
+  body.castShadow = true
+  group.add(body)
+  const tailGeometry = builder.addGeometry(new ConeGeometry(0.085, 0.19, 8))
+  tailGeometry.scale(1, 1, 0.3)
+  tailGeometry.rotateZ(Math.PI / 2)
+  const tail = new Mesh(tailGeometry, bodyMaterial)
+  tail.position.set(-0.3, 0, 0)
+  group.add(tail)
+  const finGeometry = builder.addGeometry(new ConeGeometry(0.05, 0.12, 5))
+  finGeometry.scale(1, 1, 0.25)
+  const fin = new Mesh(finGeometry, bodyMaterial)
+  fin.position.set(0.02, 0.1, 0)
+  fin.rotation.z = -0.25
+  group.add(fin)
+  const eyeGeometry = builder.addGeometry(new SphereGeometry(0.016, 8, 6))
+  for (const side of [-1, 1] as const) {
+    const eye = new Mesh(eyeGeometry, eyeMaterial)
+    eye.position.set(0.2, 0.028, side * 0.05)
+    group.add(eye)
+  }
+  return group
+}
+
+function buildField(builder: SceneBuilder): InternalScene {
+  const scene = builder.scene
+  const SUN_X = 1.9
+  const SUN_Y = 6.7
+  const SUN_Z = -26
+  const MOUND = { cx: 0, cy: -1.3, cz: -9.8, rx: 9.6, ry: 4.2, rz: 4.3 }
+  const moundY = (x: number, z: number) => {
+    const nx = (x - MOUND.cx) / MOUND.rx
+    const nz = (z - MOUND.cz) / MOUND.rz
+    const k = 1 - nx * nx - nz * nz
+    return k <= 0 ? 0 : MOUND.cy + MOUND.ry * Math.sqrt(k)
+  }
+
+  // ── 하늘: 한낮 지난 오후의 푸른 하늘에서 따스한 지평선으로 ────────────
+  addBackdrop(builder, [
+    [0, '#2c6cb0'],
+    [0.3, '#4f8fcf'],
+    [0.52, '#7fb4e0'],
+    [0.66, '#b7d8ec'],
+    [0.74, '#f2e6c2'],
+    [0.82, '#ffe0a0'],
+    [1, '#ffd68c'],
+  ])
+
+  // 먼 푸른 능선.
+  const farHillsTexture = builder.addTexture(
+    canvasTexture(512, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const hill = (fill: string, peaks: readonly [number, number][]) => {
+        ctx.fillStyle = fill
+        ctx.beginPath()
+        ctx.moveTo(0, h)
+        ctx.lineTo(0, peaks[0]![1] * h)
+        for (let i = 1; i < peaks.length; i++) {
+          const [px, py] = peaks[i]!
+          const [prevX, prevY] = peaks[i - 1]!
+          ctx.quadraticCurveTo(((prevX + px) / 2) * w, Math.min(prevY, py) * h - 6, px * w, py * h)
+        }
+        ctx.lineTo(w, h)
+        ctx.closePath()
+        ctx.fill()
+      }
+      hill('rgba(150, 186, 186, 0.8)', [
+        [0, 0.62], [0.12, 0.54], [0.24, 0.6], [0.38, 0.52], [0.52, 0.6], [0.66, 0.5], [0.8, 0.6], [0.92, 0.54], [1, 0.6],
+      ])
+      hill('rgba(112, 156, 140, 0.86)', [
+        [0, 0.68], [0.1, 0.62], [0.22, 0.67], [0.35, 0.6], [0.48, 0.68], [0.62, 0.62], [0.76, 0.68], [0.88, 0.62], [1, 0.67],
+      ])
+    }),
+  )
+  const farHillsMaterial = builder.material(
+    new MeshBasicMaterial({ map: farHillsTexture, transparent: true, depthWrite: false, fog: false }),
+  )
+  const farHills = new Mesh(builder.addGeometry(new PlaneGeometry(130, 16)), farHillsMaterial)
+  farHills.position.set(0, 2.4, -38)
+  farHills.renderOrder = -10
+  scene.add(farHills)
+
+  // 오후의 흰 구름.
+  const cloudTexture = builder.addTexture(
+    canvasTexture(512, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const random = rng(317)
+      for (let i = 0; i < 26; i++) {
+        const cx = w * (0.14 + random() * 0.72)
+        const cy = h * (0.38 + random() * 0.3)
+        const rx = 30 + random() * 60
+        const ry = 10 + random() * 14
+        const gradient = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx)
+        gradient.addColorStop(0, 'rgba(255,255,255,0.92)')
+        gradient.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.fillStyle = gradient
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.scale(1, ry / rx)
+        ctx.translate(-cx, -cy)
+        ctx.beginPath()
+        ctx.arc(cx, cy, rx, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+    }),
+  )
+  const clouds: { mesh: Mesh; baseX: number; drift: number }[] = []
+  for (const spec of [
+    { x: -11, y: 12.4, z: -36, w: 32, h: 8, opacity: 0.9, drift: 0.05 },
+    { x: 11, y: 10.2, z: -34, w: 26, h: 6.6, opacity: 0.82, drift: 0.04 },
+    { x: 1.5, y: 14.2, z: -38, w: 30, h: 6.8, opacity: 0.66, drift: 0.06 },
+  ]) {
+    const material = builder.material(
+      new MeshBasicMaterial({ map: cloudTexture, transparent: true, depthWrite: false, opacity: spec.opacity, fog: false }),
+    )
+    const cloud = new Mesh(builder.addGeometry(new PlaneGeometry(spec.w, spec.h)), material)
+    cloud.position.set(spec.x, spec.y, spec.z)
+    cloud.renderOrder = -9
+    scene.add(cloud)
+    clouds.push({ mesh: cloud, baseX: spec.x, drift: spec.drift })
+  }
+
+  // 오후의 해 — 넓은 후광 · 밝은 광휘 · 해 코어.
+  const sunGroup = new Group()
+  sunGroup.position.set(SUN_X, SUN_Y, SUN_Z)
+  const sunHaloMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 232, 176, 0.5)', 'rgba(255, 210, 130, 0.12)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.6,
+    }),
+  )
+  const sunHalo = new Mesh(builder.addGeometry(new PlaneGeometry(34, 34)), sunHaloMat)
+  sunHalo.position.z = -0.3
+  sunHalo.renderOrder = -9
+  const sunGlowMat = builder.material(
+    new MeshBasicMaterial({
+      map: builder.addTexture(glowTexture('rgba(255, 248, 220, 0.95)', 'rgba(255, 214, 140, 0.45)')),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0.86,
+    }),
+  )
+  const sunGlow = new Mesh(builder.addGeometry(new PlaneGeometry(15, 15)), sunGlowMat)
+  sunGlow.position.z = -0.2
+  sunGlow.renderOrder = -8
+  const sunCoreTexture = builder.addTexture(
+    canvasTexture(128, 128, (ctx, w, h) => {
+      const gradient = ctx.createRadialGradient(w * 0.5, h * 0.5, 2, w / 2, h / 2, w / 2)
+      gradient.addColorStop(0, '#fffdf2')
+      gradient.addColorStop(0.56, '#fff3c8')
+      gradient.addColorStop(0.86, '#ffe08f')
+      gradient.addColorStop(1, '#ffd074')
+      ctx.fillStyle = gradient
+      ctx.beginPath()
+      ctx.arc(w / 2, h / 2, w / 2 - 1, 0, Math.PI * 2)
+      ctx.fill()
+    }),
+  )
+  const sunCoreMat = builder.material(
+    new MeshBasicMaterial({ map: sunCoreTexture, fog: false, transparent: true, opacity: 0.97 }),
+  )
+  const sunCore = new Mesh(builder.addGeometry(new CircleGeometry(1.7, 40)), sunCoreMat)
+  sunCore.renderOrder = -7
+  sunGroup.add(sunHalo, sunGlow, sunCore)
+  scene.add(sunGroup)
+
+  // 문이 열릴 때 퍼지는 오후 햇살 광선.
+  const sunRaysTexture = builder.addTexture(
+    canvasTexture(256, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      const random = rng(373)
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2 + random() * 0.18
+        const length = 78 + random() * 48
+        const halfWidth = 0.035 + random() * 0.045
+        const g = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, length)
+        g.addColorStop(0, 'rgba(255, 246, 212, 0.55)')
+        g.addColorStop(0.55, 'rgba(255, 226, 156, 0.22)')
+        g.addColorStop(1, 'rgba(255, 214, 140, 0)')
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.moveTo(w / 2, h / 2)
+        ctx.lineTo(w / 2 + Math.cos(angle - halfWidth) * length, h / 2 + Math.sin(angle - halfWidth) * length)
+        ctx.lineTo(w / 2 + Math.cos(angle + halfWidth) * length, h / 2 + Math.sin(angle + halfWidth) * length)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.globalCompositeOperation = 'destination-out'
+      const hole = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 40)
+      hole.addColorStop(0, 'rgba(0,0,0,1)')
+      hole.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = hole
+      ctx.fillRect(0, 0, w, h)
+      ctx.globalCompositeOperation = 'source-over'
+    }),
+  )
+  const sunRaysMat = builder.material(
+    new MeshBasicMaterial({
+      map: sunRaysTexture,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      fog: false,
+      opacity: 0,
+    }),
+  )
+  const sunRays = new Mesh(builder.addGeometry(new PlaneGeometry(30, 30)), sunRaysMat)
+  sunRays.position.set(SUN_X, SUN_Y, SUN_Z + 0.6)
+  sunRays.renderOrder = -6
+  scene.add(sunRays)
+
+  // ── 초록 들판 ──────────────────────────────────────────────────────────
+  const groundTexture = builder.addTexture(
+    groundNoiseTexture('#7fa152', ['#94b661', '#6b8d45', '#a9c376', '#5f8040', '#8db15e'], 520, 41, [9, 9]),
+  )
+  const groundMaterial = builder.material(
+    new MeshStandardMaterial({ map: groundTexture, color: '#eff6de', roughness: 1, metalness: 0 }),
+  )
+  const groundGeometry = builder.addGeometry(new PlaneGeometry(60, 46))
+  groundGeometry.rotateX(-Math.PI / 2)
+  const ground = new Mesh(groundGeometry, groundMaterial)
+  ground.position.set(0, 0, 8)
+  ground.receiveShadow = true
+  scene.add(ground)
+
+  // 발길이 닳은 흙길 — 입구에서 문까지.
+  const pathTex = builder.addTexture(pathTexture('#c9b183', ['#dcc79a', '#a48f66', '#e6d4a8', '#b09a70'], 37))
+  const pathMaterial = builder.material(
+    new MeshStandardMaterial({
+      map: pathTex,
+      transparent: true,
+      roughness: 1,
+      metalness: 0,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    }),
+  )
+  const pathGeometry = builder.addGeometry(new PlaneGeometry(2.0, 15.6))
+  pathGeometry.rotateX(-Math.PI / 2)
+  const path = new Mesh(pathGeometry, pathMaterial)
+  path.position.set(0, 0.012, 0.4)
+  path.receiveShadow = true
+  scene.add(path)
+
+  // 문 뒤로 완만하게 솟는 풀언덕.
+  const moundGeometry = builder.addGeometry(new SphereGeometry(1, 36, 18))
+  moundGeometry.scale(MOUND.rx, MOUND.ry, MOUND.rz)
+  const moundMaterial = builder.material(
+    new MeshStandardMaterial({ map: groundTexture, color: '#b4d58c', roughness: 1, metalness: 0 }),
+  )
+  const mound = new Mesh(moundGeometry, moundMaterial)
+  mound.position.set(MOUND.cx, MOUND.cy, MOUND.cz)
+  mound.receiveShadow = true
+  scene.add(mound)
+
+  // 언덕 위에 앉아 있는 큰 무리 — 한 장 그림.
+  const crowdHillMaterial = builder.material(
+    new MeshBasicMaterial({ map: builder.addTexture(crowdHillTexture()), transparent: true, depthWrite: false }),
+  )
+  const crowdHill = new Mesh(builder.addGeometry(new PlaneGeometry(64, 10)), crowdHillMaterial)
+  crowdHill.position.set(0, 4.6, -19)
+  crowdHill.renderOrder = -6
+  scene.add(crowdHill)
+
+  // 가까이 앉은 사람들 — 멀리는 절차적 수염 없는 실루엣.
+  {
+    const random = rng(331)
+    const robeColors = ['#c9533f', '#e0b04a', '#4f73a8', '#ddd4c0', '#7f5594', '#3f8d7a', '#cc7e3c', '#8f9d72']
+    const robeGeometry = builder.addGeometry(new ConeGeometry(0.25, 0.72, 7))
+    const headGeometry = builder.addGeometry(new SphereGeometry(0.11, 10, 8))
+    const headMaterial = builder.material(new MeshStandardMaterial({ color: '#dfae86', roughness: 0.9, metalness: 0 }))
+    const figureSpots: [number, number][] = [
+      [-5.2, -6.6], [-4.0, -7.0], [-2.7, -7.5], [-1.5, -7.9], [1.6, -7.7], [2.9, -7.2], [4.1, -6.8], [5.2, -6.4], [-3.3, -8.3], [3.5, -8.2], [0.2, -8.5], [-0.9, -6.6],
+    ]
+    for (const [fx, fz] of figureSpots) {
+      const fy = moundY(fx, fz)
+      if (fy < 0.35) continue
+      const robe = new Mesh(
+        robeGeometry,
+        builder.material(
+          new MeshStandardMaterial({ color: robeColors[Math.floor(random() * robeColors.length)] as string, roughness: 0.92, metalness: 0, flatShading: true }),
+        ),
+      )
+      const scale = 0.85 + random() * 0.2
+      const group = new Group()
+      robe.position.y = 0.34
+      const head = new Mesh(headGeometry, headMaterial)
+      head.position.y = 0.79
+      group.add(robe, head)
+      group.position.set(fx, fy - 0.06, fz)
+      group.rotation.y = (random() - 0.5) * 0.9
+      group.scale.setScalar(scale)
+      scene.add(group)
+    }
+  }
+
+  // ── 들판 문 — 돌 아치와 나무 두 짝 문 ─────────────────────────────────
+  const gateZ = -4.35
+  const openingHalf = 1.06
+  const springY = 1.9
+  const pillarW = 0.9
+  const pillarDepth = 0.96
+  for (const side of [-1, 1] as const) {
+    const px = side * (openingHalf + pillarW / 2 + 0.02)
+    for (let row = 0; row < 5; row++) {
+      addStoneBlock(
+        builder,
+        px + (row % 2 === 0 ? -0.02 : 0.02) * side,
+        0.2 + row * 0.4,
+        gateZ + (row % 2 === 0 ? 0.015 : -0.015),
+        pillarW * (0.95 + ((row * 5) % 4) * 0.02),
+        0.39,
+        pillarDepth,
+        { color: row % 2 === 0 ? '#cfc3a8' : '#c2b69a', radius: 0.05 },
+      )
+    }
+    addStoneBlock(builder, px, springY + 0.19, gateZ, pillarW + 0.16, 0.24, pillarDepth + 0.12, {
+      color: '#d6cbb0',
+      radius: 0.06,
+    })
+    addStoneBlock(builder, px, 3.4, gateZ, pillarW * 0.92, 1.96, pillarDepth * 0.94, {
+      color: side < 0 ? '#c6b99d' : '#cabda1',
+      radius: 0.055,
+    })
+  }
+  const archRadius = openingHalf + 0.28
+  const archCount = 9
+  for (let i = 0; i < archCount; i++) {
+    const theta = ((i + 0.5) / archCount) * Math.PI
+    addStoneBlock(
+      builder,
+      Math.cos(theta) * archRadius,
+      springY + Math.sin(theta) * archRadius,
+      gateZ,
+      0.56,
+      0.52,
+      pillarDepth + 0.04,
+      { rotationZ: theta - Math.PI / 2, color: i % 2 === 0 ? '#d2c6ab' : '#c5b99d', radius: 0.05 },
+    )
+  }
+  const archTopWall = buildStoneWall(builder, {
+    from: [-(openingHalf + pillarW + 0.34), gateZ],
+    to: [openingHalf + pillarW + 0.34, gateZ],
+    courses: 2,
+    blockWidth: 0.62,
+    blockHeight: 0.4,
+    depth: 0.88,
+    seed: 79,
+    minFraction: 1,
+    color: '#c9bc9f',
+  })
+  if (archTopWall) archTopWall.position.y = 3.34
+  addStoneBlock(builder, 0, 4.22, gateZ, openingHalf * 2 + pillarW * 2 + 0.94, 0.26, 1.06, {
+    color: '#d8ccb1',
+    radius: 0.06,
+  })
+  buildStoneWall(builder, { from: [-5.2, gateZ], to: [-(openingHalf + pillarW + 0.3), gateZ], courses: 9, blockWidth: 0.6, blockHeight: 0.4, depth: 0.6, seed: 85, minFraction: 0.84, color: '#c1b598' })
+  buildStoneWall(builder, { from: [openingHalf + pillarW + 0.3, gateZ], to: [5.2, gateZ], courses: 9, blockWidth: 0.6, blockHeight: 0.4, depth: 0.6, seed: 91, minFraction: 0.86, color: '#c4b89b' })
+
+  // 문 너머 햇살 가득한 언덕 — 문이 열리면 이 빛이 쏟아진다.
+  const vistaMaterial = builder.material(
+    new MeshBasicMaterial({ map: builder.addTexture(fieldVistaTexture()), fog: false, toneMapped: false }),
+  )
+  const vista = new Mesh(builder.addGeometry(new PlaneGeometry(2.5, 3.26)), vistaMaterial)
+  vista.position.set(0, 1.63, -5.12)
+  scene.add(vista)
+
+  // 나무 두 짝 문 — 경첩 그룹을 회전시켜 안쪽으로 열린다.
+  const doorMaterial = builder.material(new MeshStandardMaterial({ color: '#8a653f', roughness: 0.86, metalness: 0.02 }))
+  const plankMaterial = builder.material(new MeshStandardMaterial({ color: '#6a4a2c', roughness: 0.9, metalness: 0.02 }))
+  const ironMaterial = builder.material(new MeshStandardMaterial({ color: '#4a4038', roughness: 0.6, metalness: 0.42 }))
+  const doorWidth = openingHalf - 0.03
+  const doorHeight = 2.62
+  const doorGeometry = builder.addGeometry(new RoundedBoxGeometry(doorWidth, doorHeight, 0.09, 2, 0.02))
+  const plankGeometry = builder.addGeometry(new BoxGeometry(0.035, doorHeight * 0.94, 0.105))
+  const bandGeometry = builder.addGeometry(new BoxGeometry(doorWidth * 0.9, 0.085, 0.115))
+  const ringGeometry = builder.addGeometry(new TorusGeometry(0.07, 0.018, 8, 16))
+  const doors: { hinge: Group; side: -1 | 1 }[] = []
+  for (const side of [-1, 1] as const) {
+    const hinge = new Group()
+    hinge.position.set(side * (openingHalf - 0.015), 0.02 + doorHeight / 2, gateZ + 0.12)
+    const panel = new Mesh(doorGeometry, doorMaterial)
+    panel.position.x = -side * (doorWidth / 2)
+    panel.castShadow = true
+    panel.receiveShadow = true
+    hinge.add(panel)
+    for (const offset of [-0.3, 0, 0.3]) {
+      const plank = new Mesh(plankGeometry, plankMaterial)
+      plank.position.set(-side * (doorWidth / 2 + offset), 0, 0.03)
+      hinge.add(plank)
+    }
+    for (const y of [-0.86, 0.64]) {
+      const band = new Mesh(bandGeometry, ironMaterial)
+      band.position.set(-side * (doorWidth / 2), y, 0.04)
+      hinge.add(band)
+    }
+    const ring = new Mesh(ringGeometry, ironMaterial)
+    ring.position.set(-side * (doorWidth - 0.17), -0.04, 0.075)
+    hinge.add(ring)
+    scene.add(hinge)
+    doors.push({ hinge, side })
+  }
+  addStoneBlock(builder, 0, 0.07, gateZ + 0.8, openingHalf * 2 + 0.7, 0.14, 0.68, { color: '#c3b79b', radius: 0.04 })
+
+  // 오후 햇살 빛줄기.
+  const beamTexture = builder.addTexture(
+    canvasTexture(64, 256, (ctx, w, h) => {
+      const gradient = ctx.createLinearGradient(0, 0, 0, h)
+      gradient.addColorStop(0, 'rgba(255,244,208,0.9)')
+      gradient.addColorStop(0.55, 'rgba(255,232,170,0.45)')
+      gradient.addColorStop(1, 'rgba(255,226,150,0)')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, w, h)
+      ctx.globalCompositeOperation = 'destination-in'
+      const side = ctx.createLinearGradient(0, 0, w, 0)
+      side.addColorStop(0, 'rgba(0,0,0,0)')
+      side.addColorStop(0.5, 'rgba(0,0,0,1)')
+      side.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = side
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const beamSpecs = [
+    { x: 0.3, y: 1.6, z: -3.3, w: 0.8, h: 4.4, rotZ: 0.42, rotY: 0.08, opacity: 0.3 },
+    { x: -0.3, y: 1.55, z: -3.2, w: 0.6, h: 4.0, rotZ: 0.34, rotY: -0.06, opacity: 0.22 },
+    { x: 0.02, y: 1.5, z: -2.8, w: 1.2, h: 4.8, rotZ: 0.5, rotY: 0.02, opacity: 0.16 },
+  ]
+  const beams = beamSpecs.map((spec) => {
+    const material = builder.material(
+      new MeshBasicMaterial({
+        map: beamTexture,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        fog: false,
+        side: DoubleSide,
+      }),
+    )
+    const beam = new Mesh(builder.addGeometry(new PlaneGeometry(spec.w, spec.h)), material)
+    beam.position.set(spec.x, spec.y, spec.z)
+    beam.rotation.z = spec.rotZ
+    beam.rotation.y = spec.rotY
+    scene.add(beam)
+    return { beam, spec }
+  })
+  const dawnLight = new PointLight('#ffe2a4', 0, 22, 2)
+  dawnLight.position.set(0, 1.95, -5.0)
+  scene.add(dawnLight)
+  const dawnFill = new PointLight('#ffedc4', 0, 16, 2)
+  dawnFill.position.set(0, 1.4, -2.6)
+  scene.add(dawnFill)
+
+  // ── 보자기와 떡·물고기 ────────────────────────────────────────────────
+  const clothTexture = builder.addTexture(fieldClothTexture())
+  const clothMaterial = builder.material(
+    new MeshStandardMaterial({ map: clothTexture, color: '#fbf5e6', roughness: 0.95, metalness: 0, side: DoubleSide }),
+  )
+  const clothGeometry = builder.addGeometry(new PlaneGeometry(2.6, 2.05, 18, 14))
+  {
+    const pos = clothGeometry.attributes.position
+    if (pos) {
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i)
+        const y = pos.getY(i)
+        const lift = 0.05 + 0.05 * Math.cos(x * 1.9) * Math.cos(y * 1.8) + 0.014 * Math.sin(x * 5.2 + y * 3.4)
+        pos.setZ(i, Math.max(0.012, lift))
+      }
+      pos.needsUpdate = true
+      clothGeometry.computeVertexNormals()
+    }
+    clothGeometry.rotateX(-Math.PI / 2)
+  }
+  const cloth = new Mesh(clothGeometry, clothMaterial)
+  cloth.position.set(-0.75, 0.02, 0.64)
+  cloth.receiveShadow = true
+  scene.add(cloth)
+
+  const woodMaterial = builder.material(new MeshStandardMaterial({ color: '#8a5f3a', roughness: 0.82, metalness: 0.02 }))
+  const breadTexture = builder.addTexture(barleyBreadTexture())
+  const breadMaterial = builder.material(new MeshStandardMaterial({ map: breadTexture, roughness: 0.85, metalness: 0 }))
+  const loafGeometry = builder.addGeometry(new SphereGeometry(0.13, 18, 12))
+  loafGeometry.scale(1.08, 0.62, 1.0)
+  const breadPlatter = new Mesh(builder.addGeometry(new CylinderGeometry(0.42, 0.44, 0.05, 28)), woodMaterial)
+  breadPlatter.position.set(-1.55, 0.085, 0.4)
+  breadPlatter.castShadow = true
+  breadPlatter.receiveShadow = true
+  scene.add(breadPlatter)
+  const loafSpecs: [number, number, number][] = [
+    [-1.55, 0.4, 0.15],
+    [-1.74, 0.4, 0.46],
+    [-1.36, 0.4, 0.46],
+    [-1.55, 0.4, 0.66],
+    [-1.52, 0.4, 0.36],
+  ]
+  loafSpecs.forEach(([lx, , lz], index) => {
+    const loaf = new Mesh(loafGeometry, breadMaterial)
+    loaf.position.set(lx, index === 4 ? 0.19 : 0.155, index === 4 ? 0.36 : lz)
+    loaf.rotation.y = index * 1.1
+    loaf.castShadow = true
+    scene.add(loaf)
+  })
+
+  const plateMaterial = builder.material(new MeshStandardMaterial({ color: '#e6dcc6', roughness: 0.7, metalness: 0.02 }))
+  const fishPlate = new Mesh(builder.addGeometry(new CylinderGeometry(0.34, 0.36, 0.04, 26)), plateMaterial)
+  fishPlate.position.set(-0.95, 0.1, 0.9)
+  fishPlate.castShadow = true
+  fishPlate.receiveShadow = true
+  scene.add(fishPlate)
+  const fishMaterial = builder.material(
+    new MeshStandardMaterial({ color: '#9fb5c2', roughness: 0.36, metalness: 0.45 }),
+  )
+  const fishEyeMaterial = builder.material(new MeshStandardMaterial({ color: '#1c1a18', roughness: 0.4, metalness: 0.1 }))
+  const fishA = createFieldFish(builder, fishMaterial, fishEyeMaterial)
+  fishA.position.set(-1.02, 0.2, 0.93)
+  fishA.rotation.y = 0.55
+  fishA.rotation.z = 0.04
+  scene.add(fishA)
+  const fishB = createFieldFish(builder, fishMaterial, fishEyeMaterial)
+  fishB.position.set(-0.94, 0.21, 0.84)
+  fishB.rotation.y = -0.4
+  fishB.rotation.x = 0.18
+  scene.add(fishB)
+
+  // ── 바구니 더미 — 남은 부스러기를 담은 열두 바구니 ──────────────────
+  const wickerMap = builder.addTexture(wickerTexture())
+  const basketGeometry = builder.addGeometry(
+    new LatheGeometry(
+      [
+        new Vector2(0.02, 0),
+        new Vector2(0.155, 0.0),
+        new Vector2(0.19, 0.025),
+        new Vector2(0.222, 0.24),
+        new Vector2(0.232, 0.29),
+        new Vector2(0.25, 0.315),
+        new Vector2(0.235, 0.33),
+        new Vector2(0.2, 0.31),
+      ],
+      18,
+    ),
+  )
+  const basketMaterial = builder.material(
+    new MeshStandardMaterial({ map: wickerMap, color: '#e6c592', roughness: 0.92, metalness: 0, side: DoubleSide }),
+  )
+  const basketRimGeometry = builder.addGeometry(new TorusGeometry(0.242, 0.02, 7, 22))
+  basketRimGeometry.rotateX(Math.PI / 2)
+  const basketRimMaterial = builder.material(new MeshStandardMaterial({ color: '#8a6434', roughness: 0.9, metalness: 0 }))
+  const basketHandleGeometry = builder.addGeometry(new TorusGeometry(0.2, 0.016, 6, 18, Math.PI))
+  const crumbGeometry = builder.addGeometry(new SphereGeometry(0.05, 10, 8))
+  const crumbMaterial = builder.material(new MeshStandardMaterial({ color: '#b97f42', roughness: 0.88, metalness: 0 }))
+  const addBasket = (x: number, y: number, z: number, rotY: number, scale = 1, tilt = 0) => {
+    const group = new Group()
+    const body = new Mesh(basketGeometry, basketMaterial)
+    body.castShadow = true
+    body.receiveShadow = true
+    const rim = new Mesh(basketRimGeometry, basketRimMaterial)
+    rim.position.y = 0.312
+    const handle = new Mesh(basketHandleGeometry, basketRimMaterial)
+    handle.position.y = 0.318
+    group.add(body, rim, handle)
+    for (const [cx, cy, cz] of [[0.05, 0.26, 0.03], [-0.07, 0.24, -0.02], [0, 0.27, -0.08]] as const) {
+      const crumb = new Mesh(crumbGeometry, crumbMaterial)
+      crumb.position.set(cx, cy, cz)
+      group.add(crumb)
+    }
+    group.position.set(x, y, z)
+    group.rotation.y = rotY
+    group.rotation.z = tilt
+    group.scale.setScalar(scale)
+    scene.add(group)
+  }
+  const basketSpecs: [number, number, number, number, number, number][] = [
+    [2.12, 0, 0.22, 0.3, 1, 0],
+    [2.58, 0, 0.22, 1.2, 1, 0],
+    [2.12, 0, 0.68, 2.1, 1, 0],
+    [2.58, 0, 0.68, 0.8, 1, 0],
+    [2.22, 0.3, 0.22, 1.7, 0.94, 0.05],
+    [2.5, 0.3, 0.46, 0.4, 0.92, -0.04],
+    [2.22, 0.3, 0.66, 2.6, 0.94, 0.03],
+    [2.35, 0.59, 0.42, 1.1, 0.88, 0.02],
+    [1.72, 0, 0.05, 0.6, 0.96, 0.12],
+    [2.96, 0, 0.1, 1.9, 1, -0.1],
+    [1.82, 0, 1.12, 2.4, 0.98, 0],
+    [2.82, 0, 1.06, 0.2, 0.96, 0],
+  ]
+  for (const [bx, by, bz, rot, scale, tilt] of basketSpecs) addBasket(bx, by, bz, rot, scale, tilt)
+
+  // ── 감람나무 · 바위 · 풀 · 들꽃 ─────────────────────────────────────────
+  const oliveTrees: OliveTree[] = []
+  for (const spec of [
+    { x: -4.05, z: 2.1, scale: 1.06, seed: 251 },
+    { x: 4.1, z: 2.45, scale: 1.0, seed: 257 },
+    { x: -5.7, z: 5.1, scale: 0.92, seed: 263 },
+    { x: 5.75, z: 4.8, scale: 0.94, seed: 269 },
+    { x: -5.3, z: -2.8, scale: 0.86, seed: 271 },
+    { x: 5.45, z: -2.6, scale: 0.88, seed: 277 },
+  ]) {
+    const tree = createOliveTree(spec.seed, spec.scale, ['#6f9152', '#5d7f45', '#84a763'])
+    tree.group.position.set(spec.x, 0, spec.z)
+    tree.group.rotation.y = spec.seed * 0.9
+    scene.add(tree.group)
+    oliveTrees.push(tree)
+  }
+  for (const [rx, rz, radius, seed, color] of [
+    [-3.85, -1.9, 0.4, 373, '#b3a98e'],
+    [4.0, -1.85, 0.46, 379, '#b8ad91'],
+    [-1.9, 4.2, 0.28, 383, '#b0a68b'],
+    [1.55, 4.35, 0.24, 389, '#b6ab90'],
+    [-4.35, -0.2, 0.34, 397, '#aca287'],
+    [4.4, 0.4, 0.36, 401, '#b4a98d'],
+    [0.9, -3.4, 0.22, 409, '#b8ad91'],
+  ] as const) {
+    addRock(builder, rx, radius * 0.55, rz, radius, seed, { color, scale: [1.15, 0.7, 1] })
+  }
+  const avoidGrass = (x: number, z: number) =>
+    ((x + 0.75) / 1.55) ** 2 + ((z - 0.64) / 1.25) ** 2 < 1 ||
+    Math.hypot(x - 2.35, z - 0.6) < 1.15 ||
+    (Math.abs(x) < 1.05 && z > -4.3) ||
+    Math.hypot(x + 1.55, z - 0.4) < 0.5 ||
+    Math.hypot(x + 0.95, z - 0.9) < 0.42
+  addGrassTufts(builder, 137, '#8fb35e', 120, { minX: -4.9, maxX: 4.9, minZ: -4.2, maxZ: 6.8 }, avoidGrass)
+  addGrassTufts(builder, 149, '#a4c274', 80, { minX: -5.4, maxX: 5.4, minZ: -4.6, maxZ: 6.8 }, avoidGrass)
+  addGrassTufts(builder, 157, '#7da055', 46, { minX: -5.6, maxX: 5.6, minZ: -4.8, maxZ: 6.4 }, avoidGrass)
+
+  // 들꽃 — 흰꽃·노란꽃·보랏빛 꽃이 점점이.
+  {
+    const random = rng(163)
+    const count = 96
+    const flowerGeometry = builder.addGeometry(new IcosahedronGeometry(0.032, 0))
+    const flowerMaterial = builder.material(new MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, metalness: 0 }))
+    const flowers = new InstancedMesh(flowerGeometry, flowerMaterial, count)
+    const bloomPalette = ['#fff7e0', '#ffe066', '#f7c948', '#c9a2e0', '#ffd9e8']
+    const dummy = new Object3D()
+    let placed = 0
+    let attempts = 0
+    while (placed < count && attempts < count * 10) {
+      attempts++
+      const x = -4.6 + random() * 9.2
+      const z = -3.6 + random() * 9.8
+      if (avoidGrass(x, z)) continue
+      dummy.position.set(x, 0.11 + random() * 0.05, z)
+      dummy.rotation.set(random() * 0.5, random() * Math.PI, random() * 0.5)
+      dummy.scale.setScalar(0.8 + random() * 0.7)
+      dummy.updateMatrix()
+      flowers.setMatrixAt(placed, dummy.matrix.clone())
+      flowers.setColorAt(placed, new Color(bloomPalette[Math.floor(random() * bloomPalette.length)] as string))
+      placed++
+    }
+    flowers.count = placed
+    flowers.instanceMatrix.needsUpdate = true
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true
+    flowers.castShadow = false
+    scene.add(flowers)
+  }
+
+  // 하늘을 가르는 새 몇 마리.
+  const birds: { group: Group; baseX: number; baseY: number; phase: number; wingL: Mesh; wingR: Mesh }[] = []
+  {
+    const wingGeometry = builder.addGeometry(new BoxGeometry(0.24, 0.014, 0.07))
+    const birdMaterial = builder.material(new MeshStandardMaterial({ color: '#3c4250', roughness: 0.8, metalness: 0 }))
+    for (const [bx, by, bz, phase] of [[-6.2, 8.1, -17, 0], [-5.0, 8.6, -18.5, 1.4], [3.4, 8.9, -19, 2.6], [4.9, 8.3, -16.5, 3.7]] as const) {
+      const group = new Group()
+      const wingL = new Mesh(wingGeometry, birdMaterial)
+      wingL.position.x = -0.115
+      wingL.rotation.z = 0.42
+      const wingR = new Mesh(wingGeometry, birdMaterial)
+      wingR.position.x = 0.115
+      wingR.rotation.z = -0.42
+      group.add(wingL, wingR)
+      group.position.set(bx, by, bz)
+      scene.add(group)
+      birds.push({ group, baseX: bx, baseY: by, phase, wingL, wingR })
+    }
+  }
+
+  // 오후 햇살 속을 떠도는 꽃가루 같은 먼지.
+  const motes = addDustMotes(builder, 211, 60, '#fff2c2', 0.082, {
+    x: [-4, 4],
+    y: [0.4, 3.4],
+    z: [-2.6, 4.2],
+  })
+
+  // 2.3m 황금 근접 링.
+  const ringView = createProximityRing(builder)
+  scene.add(ringView.group)
+
+  // ── 조명 ───────────────────────────────────────────────────────────────
+  const hemisphere = new HemisphereLight('#dff0ff', '#70884a', 1.02)
+  scene.add(hemisphere)
+  const sunLight = new DirectionalLight('#fff1cc', 2.3)
+  sunLight.position.set(-4.5, 9.5, -4.5)
+  sunLight.target.position.set(0, 0.3, 0.6)
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.set(1024, 1024)
+  sunLight.shadow.camera.left = -9
+  sunLight.shadow.camera.right = 9
+  sunLight.shadow.camera.top = 9
+  sunLight.shadow.camera.bottom = -7
+  sunLight.shadow.camera.near = 1
+  sunLight.shadow.camera.far = 40
+  sunLight.shadow.bias = -0.0009
+  sunLight.shadow.normalBias = 0.025
+  scene.add(sunLight, sunLight.target)
+  const skyFill = new DirectionalLight('#bcd8ff', 0.32)
+  skyFill.position.set(3, 6, 8)
+  skyFill.target.position.set(0, 1, 0.4)
+  scene.add(skyFill, skyFill.target)
+  const beamSpot = new SpotLight('#fff2cc', 0, 22, 0.55, 0.75, 2)
+  beamSpot.position.set(-2.6, 5.6, 0.2)
+  beamSpot.target.position.set(0.05, 0.7, -5.2)
+  scene.add(beamSpot, beamSpot.target)
+
+  return {
+    addPlayer(avatar) {
+      scene.add(avatar.root)
+    },
+    update(state, elapsed, dawn, reducedMotion) {
+      const t = state.nowMs / 1000
+      const shimmer = reducedMotion ? 0 : Math.sin(t * 1.7) * 0.05 + Math.sin(t * 3.3 + 0.6) * 0.035
+
+      doorRotation(doors, dawn * 1.18)
+      for (const [index, entry] of beams.entries()) {
+        const material = entry.beam.material as MeshBasicMaterial
+        material.opacity =
+          entry.spec.opacity *
+          (0.35 + dawn * 1.2) *
+          (reducedMotion ? 1 : 0.9 + Math.sin(elapsed * 0.8 + index) * 0.1)
+      }
+      beamSpot.intensity = dawn * 34
+      dawnLight.intensity = dawn * 40
+      dawnFill.intensity = dawn * 14
+      sunLight.intensity = 2.3 + dawn * 0.9
+      hemisphere.intensity = 1.02 + dawn * 0.24
+      skyFill.intensity = 0.32 + dawn * 0.14
+      sunGlowMat.opacity = 0.82 + shimmer * 0.3 + dawn * 0.12
+      sunHaloMat.opacity = 0.56 + dawn * 0.2
+      sunCoreMat.opacity = 0.95 + dawn * 0.05
+      sunGroup.scale.setScalar(1 + dawn * 0.08)
+      sunRaysMat.opacity = dawn * (reducedMotion ? 0.45 : 0.4 + Math.sin(t * 0.7) * 0.07)
+      sunRays.rotation.z = reducedMotion ? 0 : t * 0.03
+
+      for (const cloud of clouds) {
+        cloud.mesh.position.x = cloud.baseX + (reducedMotion ? 0 : Math.sin(t * cloud.drift * 2.2) * 1.6)
+      }
+      for (const bird of birds) {
+        bird.group.position.x = bird.baseX + (reducedMotion ? 0 : Math.sin(t * 0.22 + bird.phase) * 1.4)
+        bird.group.position.y = bird.baseY + (reducedMotion ? 0 : Math.sin(t * 0.5 + bird.phase * 1.3) * 0.22)
+        const flap = reducedMotion ? 0.3 : 0.3 + Math.sin(t * 7.2 + bird.phase) * 0.34
+        bird.wingL.rotation.z = flap
+        bird.wingR.rotation.z = -flap
+      }
+
+      for (const tree of oliveTrees) {
+        for (const leaf of tree.foliage) {
+          leaf.mesh.position.y = leaf.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 1.15 + leaf.phase) * 0.035)
+          leaf.mesh.rotation.z = reducedMotion ? 0 : Math.sin(elapsed * 0.9 + leaf.phase) * 0.035
+        }
+      }
+
+      const posAttr = motes.points.geometry.getAttribute('position') as { array: Float32Array; needsUpdate: boolean }
+      if (!reducedMotion) {
+        for (let i = 0; i < motes.phases.length; i++) {
+          const phase = motes.phases[i] as number
+          posAttr.array[i * 3] = (motes.base[i * 3] as number) + Math.sin(elapsed * 0.5 + phase) * 0.28
+          posAttr.array[i * 3 + 1] = (motes.base[i * 3 + 1] as number) + Math.sin(elapsed * 0.68 + phase * 1.3) * 0.2
+          posAttr.array[i * 3 + 2] = (motes.base[i * 3 + 2] as number) + Math.cos(elapsed * 0.4 + phase) * 0.22
+        }
+        posAttr.needsUpdate = true
+      }
+      motes.material.opacity = 0.5 + dawn * 0.3
+
+      const ring = state.ring ?? null
+      ringView.group.visible = Boolean(ring)
+      if (ring) {
+        ringView.group.position.set(ring.x, 0, ring.z)
+        const pulse = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.16
+        ringView.edgeMaterial.opacity = 0.78 + pulse
+        ringView.outerMaterial.opacity = 0.26 + pulse * 0.5
+        ringView.discMaterial.opacity = 0.34 + pulse
+      }
+    },
+    dispose() {
+      oliveTrees.forEach((tree) => tree.dispose())
     },
   }
 }

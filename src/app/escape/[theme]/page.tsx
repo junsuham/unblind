@@ -42,6 +42,8 @@ export default async function EscapeThemePage({ params, searchParams }: EscapeTh
   // 회당 두루마리(?from=chapel)로 들어왔으면 뒤로가기는 회당으로, 일반 진입은 기존 로비로.
   const fromChapel = escapeEntryFromChapel(query.from)
   const rawCharacter = Array.isArray(query.character) ? query.character[0] : query.character
+  // 바이블 월드(/pray → /pray/chapel?character=…)에서 고른 캐릭터를 그대로 이어받는다.
+  const initialCharacter = parseBibleWorldCharacter(rawCharacter)
   const backHref = escapeBackHref(fromChapel, parseBibleWorldCharacter(rawCharacter) ?? undefined)
 
   // 오픈 전 잠금 테마 — URL로 직접 들어와도 방을 열지 않고 안내 화면만 보여 준다.
@@ -56,9 +58,13 @@ export default async function EscapeThemePage({ params, searchParams }: EscapeTh
   // 관리자 힌트는 로그인한 관리자에게만 — 게스트는 항상 false.
   const isAdmin = session ? await isCurrentUserAdmin() : false
 
+  // 플레이 화면은 앱 셸(상단 헤더·하단 탭바) 없이 풀스크린 몰입형으로만 렌더한다.
   return (
-    <AppShell topTitle="바이블 방탈출" topBackHref={backHref} bottomBar={<BottomTabBar active="home" />}>
-      <EscapeRoom themeId={themeData.id} isAdmin={isAdmin} fromChapel={fromChapel} />
-    </AppShell>
+    <EscapeRoom
+      themeId={themeData.id}
+      isAdmin={isAdmin}
+      fromChapel={fromChapel}
+      initialCharacter={initialCharacter}
+    />
   )
 }
