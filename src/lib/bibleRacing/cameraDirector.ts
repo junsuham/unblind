@@ -9,8 +9,12 @@ import type { RaceRoom, Racer } from './protocol'
 // A highlight story lasts 3.2 s from its event, then the camera returns to the
 // pack for at least 2.6 s so a 16–24 player race does not become an endless
 // flip between random collisions.
+// Two party additions run only in auto mode (a manual pin still wins):
+//   • ping — a phone's "📍 여기!" is tracked for 2.5 s so the crowd can find them
+//   • tail — in fields of 10+, roughly every 6.5 s a short 2.4 s cut shows the
+//            rear-battle pack, alternating with the leader/top shots
 export type CameraMode = 'auto' | 'leader' | 'pack' | (string & {})
-export type CameraReason = 'overtake' | 'pack' | 'spotlight' | 'leader' | 'manual' | 'none'
+export type CameraReason = 'overtake' | 'pack' | 'spotlight' | 'leader' | 'manual' | 'ping' | 'tail' | 'none'
 export type HighlightKind = 'lead' | 'boost' | 'golden' | 'wind' | 'jump' | 'collision'
 export type CameraEvent = { id: string; kind: HighlightKind; at: number }
 
@@ -24,6 +28,10 @@ export type CameraState = {
   highlightUntil: number
   highlightPriority: number
   breakUntil: number
+  // Tail-shot schedule: `tailAt` = start of the last rear-battle cut,
+  // `tailUntil` = when the current one ends.
+  tailAt?: number
+  tailUntil?: number
 }
 
 export const CAMERA_TIMING = Object.freeze({
@@ -34,6 +42,11 @@ export const CAMERA_TIMING = Object.freeze({
   packWindow: 20,
   leadBattleGap: 10,
   maxSceneLabels: 8,
+  pingMs: 2500,
+  tailShotIntervalMs: 6500,
+  tailShotMs: 2400,
+  tailMinRacers: 10,
+  tailShare: 0.45,
 })
 
 const HIGHLIGHT_PRIORITY: Record<HighlightKind, number> = {
@@ -48,8 +61,10 @@ const leaderLabel = (r: Racer) => `👑 선두 · ${r.name}`
 const packLabel = (group: Racer[]) => group.length > 1 ? `🔥 접전 · ${group[0].name} 외 ${group.length - 1}명` : `🔥 접전 · ${group[0].name}`
 const overtakeLabel = (r: Racer) => `⚡ 역전! · ${r.name}`
 const spotlightLabel = (r: Racer) => `🎯 집중 · ${r.name}`
+const pingLabel = (r: Racer) => `📍 ${r.name} 핑 추적`
+const tailLabel = (group: Racer[]) => group.length > 1 ? `🔄 후미 접전 샷 · ${group[0].name} 외 ${group.length - 1}명` : `🔄 후미 접전 샷 · ${group[0].name}`
 
-type Timing = { highlightUntil?: number; highlightPriority?: number; breakUntil?: number }
+type Timing = { highlightUntil?: number; highlightPriority?: number; breakUntil?: number; tailAt?: number; tailUntil?: number }
 
 function eligible(racers: Racer[], phase: RaceRoom['phase']) {
   const pool = phase === 'racing'
@@ -72,6 +87,8 @@ function makeState(prev: CameraState | null, focus: Racer, reason: CameraReason,
     highlightUntil: timing.highlightUntil ?? 0,
     highlightPriority: timing.highlightPriority ?? 0,
     breakUntil: timing.breakUntil ?? prev?.breakUntil ?? 0,
+    tailAt: timing.tailAt ?? prev?.tailAt ?? -Infinity,
+    tailUntil: timing.tailUntil ?? prev?.tailUntil ?? 0,
   }
 }
 
@@ -90,6 +107,28 @@ export function findPack(sorted: Racer[], window = CAMERA_TIMING.packWindow): Ra
     let j = i
     while (j + 1 < byS.length && byS[i].s - byS[j + 1].s <= window) j++
     if (j - i + 1 > best.length) best = byS.slice(i, j + 1)
+  }
+  return best.length >= 2 ? best.sort(byRank) : []
+}
+
+// Rear-battle pack: the densest cluster (same 20 m window) among the back part
+// of the field (ranks beyond `tailShare`), so midfield collisions and overtakes
+// get screen time instead of only the top pack. Returns [] when the rear is
+// spread out or the field is small.
+export function findTailPack(sorted: Racer[], window = CAMERA_TIMING.packWindow): Racer[] {
+  if (sorted.length < CAMERA_TIMING.tailMinRacers) return []
+  const start = Math.max(1, Math.floor(sorted.length * CAMERA_TIMING.tailShare))
+  const rear = sorted.slice(start).sort((a, b) => b.s - a.s || a.slot - b.slot)
+  let best: Racer[] = []
+  for (let i = 0; i < rear.length; i++) {
+    let j = i
+    while (j + 1 < rear.length && rear[i].s - rear[j + 1].s <= window) j++
+    if (j - i + 1 > best.length) best = rear.slice(i, j + 1)
+  }
+  if (best.length < 2) {
+    // No cluster within the window: still show the closest pair at the rear.
+    const pair = rear.slice(0, 2)
+    best = pair.length === 2 ? pair : []
   }
   return best.length >= 2 ? best.sort(byRank) : []
 }
@@ -118,14 +157,15 @@ export function selectCameraDirector(input: {
   mode?: CameraMode
   events?: CameraEvent[]
   previous?: CameraState | null
+  ping?: { id: string } | null
 }): CameraState {
-  const { racers, phase, now, mode = 'auto', events = [], previous = null } = input
+  const { racers, phase, now, mode = 'auto', events = [], previous = null, ping = null } = input
   const sorted = eligible(racers, phase)
   if (!sorted.length) {
     return { focusId: null, reason: 'none', groupIds: [], label: READY_LABEL, since: previous?.since ?? now, changedAt: previous?.changedAt ?? now, highlightUntil: 0, highlightPriority: 0, breakUntil: 0 }
   }
   const byId = new Map(sorted.map((p) => [p.id, p]))
-  const prev = previous && previous.focusId && byId.has(previous.focusId) ? previous : null
+  let prev = previous && previous.focusId && byId.has(previous.focusId) ? previous : null
   const dwell = prev ? now - prev.since : Infinity
 
   if (phase === 'countdown') {
@@ -149,6 +189,15 @@ export function selectCameraDirector(input: {
     if (pinned) return makeState(prev, pinned, 'manual', [pinned], spotlightLabel(pinned), now)
     // The pinned racer left or finished: fall back to the automatic director.
   }
+
+  // 0. A live "📍 여기!" ping from a phone is tracked for its 2.5 s TTL.
+  if (ping) {
+    const pinged = byId.get(ping.id)
+    if (pinged) return makeState(prev, pinged, 'ping', [pinged], pingLabel(pinged), now)
+  }
+  // A ping just expired (or its racer left): hand back to the automatic
+  // director immediately instead of holding the ping label for a full dwell.
+  if (prev?.reason === 'ping') prev = null
 
   // 1. Highlight: the most important event within the last 3.2 s.
   let candidate: { racer: Racer; at: number; priority: number } | null = null
@@ -185,7 +234,28 @@ export function selectCameraDirector(input: {
     return prev
   }
 
-  const timing: Timing = { breakUntil }
+  const timing: Timing = { breakUntil, tailAt: prev?.tailAt ?? previous?.tailAt ?? now }
+
+  // 2b. Rear-battle shot every ~6.5 s for ~2.4 s in party-sized fields. A live
+  // highlight story above still wins; the cut yields back to leader/top shots
+  // once `tailUntil` passes.
+  const tailPack = phase === 'racing' ? findTailPack(sorted) : []
+  if (tailPack.length >= 2 && now >= breakUntil) {
+    if (previous?.reason === 'tail' && now < (previous.tailUntil ?? 0)) {
+      return makeState(previous, tailPack[0], 'tail', tailPack, tailLabel(tailPack), now,
+        { ...timing, tailUntil: previous.tailUntil ?? 0 })
+    }
+    if (prev?.reason === 'tail') prev = null
+    const lastTailAt = previous?.tailAt ?? now
+    const ready = (!prev || now - prev.changedAt >= CAMERA_TIMING.minDwellMs)
+    if (now - lastTailAt >= CAMERA_TIMING.tailShotIntervalMs && ready) {
+      return makeState(prev, tailPack[0], 'tail', tailPack, tailLabel(tailPack), now, {
+        ...timing, tailAt: now, tailUntil: now + CAMERA_TIMING.tailShotMs,
+      })
+    }
+  } else if (prev?.reason === 'tail') {
+    prev = null
+  }
   // Do not flicker between finishing racers in the last seconds of a race:
   // keep the original dwell clock even when the focused racer crossed the line.
   if (!prev && previous?.focusId && now - previous.changedAt < CAMERA_TIMING.minDwellMs) {
@@ -194,6 +264,7 @@ export function selectCameraDirector(input: {
       focusId: lead.id, reason: 'leader', groupIds: [lead.id], label: leaderLabel(lead),
       since: previous.changedAt, changedAt: previous.changedAt,
       highlightUntil: 0, highlightPriority: 0, breakUntil,
+      tailAt: previous.tailAt ?? -Infinity, tailUntil: previous.tailUntil ?? 0,
     }
   }
   const pack = findPack(sorted)

@@ -30,6 +30,7 @@ const origin = 'https://unbd.vercel.app'
 const countdownMs = 1500
 
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
+const pingStoppers = []
 const percentile = (sorted, ratio) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(ratio * (sorted.length - 1)))] : null
 const round = (value, places = 2) => value == null ? null : Math.round(value * 10 ** places) / 10 ** places
 
@@ -100,8 +101,24 @@ class Peer {
       }
       let message
       try { message = JSON.parse(data.toString()) } catch { return }
-      if (message.type === 'state') this.state = message.room
-      else this.items.push(message)
+      if (message.type === 'state') {
+        this.state = message.room
+        if (this.role === 'phone' && message.room.players?.length === 1) this.ownStatus = message.room.players[0].status
+        if (this.shared.measuring && message.room.phase === 'racing') {
+          if (this.role === 'host') {
+            const pings = message.room.activePings?.length ?? 0
+            if (pings) {
+              this.shared.hostPingFrames++
+              if (pings > this.shared.maxActivePings) this.shared.maxActivePings = pings
+            }
+          } else if ('ahead' in message.room && 'behind' in message.room) {
+            this.shared.phoneNeighborFrames++
+          }
+        }
+      } else {
+        this.items.push(message)
+        if (message.type === 'error' && message.code === 'ping-unavailable') this.shared.pingErrors++
+      }
       for (const wake of [...this.waiters]) wake()
     })
     ws.on('error', (error) => this.wsErrors.push(String(error.message ?? error)))
@@ -194,7 +211,8 @@ async function main() {
     if (!health) throw new Error(`server did not start: ${stderr || stdout}`)
     const baselineRss = childRssMb(child.pid)
 
-    const shared = { measuring: false, measuredAt: 0, buckets: new Map(), bytes: 0, frames: 0, phoneBytes: 0, phoneFrames: 0, hostBytes: 0, cpuStart: null, cpuEnd: null }
+    const shared = { measuring: false, measuredAt: 0, buckets: new Map(), bytes: 0, frames: 0, phoneBytes: 0, phoneFrames: 0, hostBytes: 0, cpuStart: null, cpuEnd: null,
+      pingsSent: 0, pingErrors: 0, hostPingFrames: 0, maxActivePings: 0, phoneNeighborFrames: 0 }
     const rooms = []
     const raceStartAt = { value: 0 }
     const raceEndAt = { value: 0 }
@@ -299,6 +317,32 @@ async function main() {
       const badJson = await joined[0].phone.of('error')
       check(badBinary.code === 'bad-message' && badJson.code === 'bad-message', `room ${index}: malformed probes -> ${badBinary.code}/${badJson.code}`)
 
+      // 5b. Real "📍 여기!" ping traffic: every racing phone pings every 5.4 s
+      // (just past the server's 5 s cooldown), staggered by 100 ms so the
+      // 50-phone burst becomes ~10 pings/s spread evenly across the race.
+      const pings = { sent: 0 }
+      room.pings = pings
+      const pingTimers = joined.map((entry, i) => {
+        let interval = null
+        const fire = () => {
+          if (entry.phone.ws.readyState !== WebSocket.OPEN) return
+          if (entry.phone.ownStatus && entry.phone.ownStatus !== 'racing') return
+          entry.phone.send({ type: 'ping' })
+          pings.sent++
+          shared.pingsSent++
+        }
+        const start = setTimeout(() => {
+          fire()
+          interval = setInterval(fire, 5400)
+        }, 400 + i * 100)
+        return () => { clearTimeout(start); if (interval) clearInterval(interval) }
+      })
+      const stopPings = () => { for (const stop of pingTimers) stop() }
+      pingStoppers.push(stopPings)
+      // Observe the first host ping snapshot once before continuing.
+      await host.forState((state) => state.phase === 'racing' && (state.activePings?.length ?? 0) >= 1, 4000)
+      check(shared.maxActivePings <= 8, `room ${index}: activePings exceeded cap (${shared.maxActivePings})`)
+
       // 6. Mid-race disconnects and resumes (within the 20 s player grace).
       const droppers = joined.slice(1, 1 + dropCount)
       await sleep(6000)
@@ -339,6 +383,7 @@ async function main() {
       // 8. Wait for results.
       const results = await host.forState((state) => state.phase === 'results', raceMs + 30_000)
       for (const timer of timers) clearInterval(timer)
+      stopPings()
       racingRooms--
       if (racingRooms === 0) {
         shared.measuring = false
@@ -393,6 +438,9 @@ async function main() {
     await Promise.all(Array.from({ length: roomCount }, (_, index) => runRoom(index)))
     clearInterval(monitor)
     await sleep(100)
+    check(shared.pingsSent > 0, 'no 📍 ping was sent during the race')
+    check(shared.hostPingFrames > 0 && shared.maxActivePings >= 1, `host never saw an active ping (${shared.hostPingFrames}/${shared.maxActivePings})`)
+    check(shared.phoneNeighborFrames > 0, 'phone snapshots never carried ahead/behind')
 
     // Final health snapshot (tick timing covers the racing window).
     const finalHealth = await (await fetch(healthUrl)).json()
@@ -434,12 +482,18 @@ async function main() {
         childStderr: stderr.trim().slice(0, 2000),
         childStdout: stdout.trim().slice(0, 500),
       },
+      pings: {
+        sent: shared.pingsSent, rejectedOutsideRace: shared.pingErrors, perRoom: rooms.map((room) => ({ room: room.index, sent: room.pings?.sent ?? 0 })),
+        hostPingFrames: shared.hostPingFrames, maxActivePings: shared.maxActivePings,
+        phoneNeighborFrames: shared.phoneNeighborFrames,
+      },
       checks: { passed: failures.length === 0, failures },
     }
     if (args.out) writeFileSync(args.out, JSON.stringify(summary, null, 2))
     console.log(JSON.stringify(summary, null, 2))
     if (failures.length) process.exitCode = 1
   } finally {
+    for (const stop of pingStoppers) stop()
     if (monitor) clearInterval(monitor)
     try { child.kill('SIGTERM') } catch { /* already gone */ }
     await sleep(200)

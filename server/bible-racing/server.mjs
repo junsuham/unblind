@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
 import { getCourse, RACE_MAPS, RACE_MULTIPLIERS } from '../../src/lib/bibleRacing/course.mjs'
 import { clamp, makeRacer, PHYSICS, rankRacers, stepRacer, STEP_MS } from '../../src/lib/bibleRacing/physics.mjs'
+import { addPing, livePings, neighborSummary, PING_RULES, rankedOrder } from '../../src/lib/bibleRacing/racePulse.mjs'
 
 const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 const codePattern = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/
@@ -29,6 +30,7 @@ const errors = {
   'rate-limited': '요청이 너무 빨라요. 잠시 기다렸다가 다시 시도해 주세요.',
   'bad-message': '처리할 수 없는 게임 요청이에요.',
   'course-invalid': '레이싱 거리와 맵을 다시 선택해 주세요.',
+  'ping-unavailable': '지금은 여기! 핑을 보낼 수 없어요.',
   'server-full': '열려 있는 방이 너무 많아요. 잠시 후 다시 시도해 주세요.',
 }
 
@@ -242,6 +244,8 @@ export function createRacingServer(options = {}) {
     else if (r.windTime > 0) snapshot.effect = 'wind'
     if (r.boostTime > 0) snapshot.boostTime = rounded(r.boostTime, 100)
     if (r.rubberband !== 1) snapshot.rubberband = rounded(r.rubberband, 1000)
+    // Owner-only: the phone mirrors the server's 5 s ping cooldown across reconnects.
+    if (boost) snapshot.pingReadyAt = Math.round(player.pingReadyAt ?? 0)
     return snapshot
   }
 
@@ -257,33 +261,62 @@ export function createRacingServer(options = {}) {
     return { totalRacers, leadS }
   }
 
+  // Keeps only still-visible pings in the room list (max 8, newest last).
+  function trimPings(room, now) {
+    const active = room.activePings?.length ? livePings(room.activePings, now) : []
+    if (active.length !== (room.activePings?.length ?? 0)) room.activePings = active
+    return active
+  }
+
   function hostView(room, now) {
     const lobby = room.phase === 'lobby' || room.phase === 'countdown'
     const players = []
     for (const p of room.players.values()) players.push(racerSnapshot(p, { lobby, boost: false }))
-    return JSON.stringify({ type: 'state', room: { ...roomMeta(room, now), players } })
+    const state = { ...roomMeta(room, now), players }
+    if (room.phase === 'racing') {
+      const pings = trimPings(room, now)
+      if (pings.length) state.activePings = pings
+    }
+    return JSON.stringify({ type: 'state', room: state })
   }
 
-  // Phones only need their own racer plus the race-wide count and leader
-  // distance (used by RaceController for the "N위 / 총원" and gap readout).
+  // Phones only need their own racer plus the race-wide count, leader
+  // distance and (while racing) the single racer directly ahead and behind.
   // Sending 50 full racer objects to 50 phones at 5 Hz was the main bandwidth
-  // bottleneck; a phone snapshot is ~0.5 KB instead of ~12 KB.
-  function phoneView(room, player, now, meta, summary) {
-    return JSON.stringify({
-      type: 'state',
-      room: {
-        ...(meta ?? roomMeta(room, now)), ...(summary ?? raceSummary(room)),
-        players: [racerSnapshot(player, { lobby: true, boost: true })],
-      },
-    })
+  // bottleneck; a phone snapshot is ~0.5 KB (~0.8 KB with the mini lane)
+  // instead of ~12 KB.
+  function phoneView(room, player, now, meta, summary, neighbors) {
+    const state = {
+      ...(meta ?? roomMeta(room, now)), ...(summary ?? raceSummary(room)),
+      players: [racerSnapshot(player, { lobby: true, boost: true })],
+    }
+    if (neighbors) {
+      state.ahead = neighbors.ahead
+      state.behind = neighbors.behind
+      state.leadGapMeters = Math.max(0, Math.round((state.leadS ?? 0) - player.racer.s))
+    }
+    return JSON.stringify({ type: 'state', room: state })
+  }
+
+  // Builds one phone snapshot per player from a single ranking pass (O(N log N)
+  // once per broadcast instead of a full roster per phone).
+  function phoneViews(room, now, { dropIfBacklogged = false } = {}) {
+    const meta = roomMeta(room, now)
+    const summary = raceSummary(room)
+    const racing = room.phase === 'racing'
+    const order = racing ? rankedOrder(room.players.values()) : null
+    const indexById = order ? new Map(order.map((p, i) => [p.id, i])) : null
+    for (const p of room.players.values()) {
+      const index = indexById?.get(p.id)
+      const neighbors = index === undefined ? null : neighborSummary(order, index)
+      send(p.socket, phoneView(room, p, now, meta, summary, neighbors), { dropIfBacklogged })
+    }
   }
 
   function announce(room, now = clock()) {
     if (room.phase === 'racing' || room.phase === 'results') rankRacers(room.players.values())
     send(room.host.socket, hostView(room, now))
-    const meta = roomMeta(room, now)
-    const summary = raceSummary(room)
-    for (const p of room.players.values()) send(p.socket, phoneView(room, p, now, meta, summary))
+    phoneViews(room, now)
     room.lastHostSnapshot = room.lastPhoneSnapshot = now
   }
 
@@ -305,9 +338,11 @@ export function createRacingServer(options = {}) {
   function moveToLobby(room) {
     room.phase = 'lobby'
     room.startsAt = room.endsAt = null
+    room.activePings = []
     for (const p of room.players.values()) {
       p.racer = makeRacer()
       p.input = zeroInput
+      p.pingReadyAt = 0
     }
   }
 
@@ -363,6 +398,7 @@ export function createRacingServer(options = {}) {
       multiplier, mapId, course: getCourse(multiplier),
       createdAt: now, lastActivity: now, startsAt: null, endsAt: null,
       lastPhoneSnapshot: 0, lastHostSnapshot: 0, simElapsed: 0, simClock: now, errors: 0,
+      activePings: [],
     }
     rooms.set(code, room)
     attach(ctx, room, host, token)
@@ -389,7 +425,7 @@ export function createRacingServer(options = {}) {
     const { token, ...secret } = session()
     const player = {
       ...safe, ...secret, id: randomUUID(), slot, role: 'player', ready: false,
-      racer: makeRacer(), lastSequence: -1, input: zeroInput,
+      racer: makeRacer(), lastSequence: -1, input: zeroInput, pingReadyAt: 0,
     }
     room.players.set(player.id, player)
     room.lastActivity = now
@@ -442,6 +478,26 @@ export function createRacingServer(options = {}) {
     if (room.phase === 'racing') room.lastActivity = now
   }
 
+  // "📍 여기!" cheer: racing players only, 5 s cooldown per racer enforced on
+  // the server. A too-fast repeat is silently ignored (never a disconnect) and
+  // never broadcasts, so spamming cannot amplify traffic.
+  function consumePing(ctx, now) {
+    const { owner, room } = ctx
+    if (owner.role !== 'player') return fail(ctx.ws, 'forbidden')
+    if (room.phase !== 'racing' || owner.racer.status !== 'racing') return fail(ctx.ws, 'ping-unavailable')
+    if (now < (owner.pingReadyAt ?? 0)) return
+    owner.pingReadyAt = now + PING_RULES.cooldownMs
+    room.activePings = addPing(trimPings(room, now), owner.id, now)
+    room.lastActivity = now
+    rankRacers(room.players.values())
+    // The host's next regular 15 Hz snapshot (≤66 ms away) already carries
+    // `activePings`, so no extra 14 KB host frame is pushed per ping. Only the
+    // pinging phone gets an immediate snapshot to confirm its 5 s cooldown.
+    const order = rankedOrder(room.players.values())
+    const index = order.findIndex((p) => p.id === owner.id)
+    send(owner.socket, phoneView(room, owner, now, roomMeta(room, now), raceSummary(room), neighborSummary(order, index)))
+  }
+
   function handle(ctx, payload, binary) {
     const now = clock(), { ws, room, owner } = ctx
     if (!takeToken(ctx.messages, 45, 45, now)) {
@@ -453,7 +509,9 @@ export function createRacingServer(options = {}) {
     let json
     try { json = JSON.parse(payload.toString()) } catch { return fail(ws, 'bad-message') }
     if (!json || typeof json !== 'object' || Array.isArray(json) || typeof json.type !== 'string') return fail(ws, 'bad-message')
-    if (json.type === 'ping') {
+    // Latency probe: { type: 'ping', clientMs } → pong. A ping without clientMs
+    // falls through to the "여기!" cheer handled below.
+    if (json.type === 'ping' && json.clientMs !== undefined) {
       if (now - ctx.lastPing >= 350 && Number.isFinite(json.clientMs) && json.clientMs >= 0) {
         ctx.lastPing = now
         send(ws, { type: 'pong', clientMs: json.clientMs, serverMs: Math.floor(now) })
@@ -475,6 +533,7 @@ export function createRacingServer(options = {}) {
     }
     if (owner.socket !== ws || rooms.get(room.code) !== room) return fail(ws, 'session-invalid')
     if (json.type === 'input') return consumeInput(ctx, json, now)
+    if (json.type === 'ping') return consumePing(ctx, now)
     if (json.type === 'leave') return leave(ctx, now)
     if (json.type === 'ready') {
       if (owner.role !== 'player' || (room.phase !== 'lobby' && room.phase !== 'countdown')) return fail(ws, 'forbidden')
@@ -564,6 +623,7 @@ export function createRacingServer(options = {}) {
     if (now >= room.endsAt || [...room.players.values()].every((p) => p.racer.status !== 'racing')) {
       for (const p of room.players.values()) if (p.racer.status === 'racing') p.racer.status = 'dnf'
       room.phase = 'results'
+      room.activePings = []
       room.lastActivity = now
       room.endsAt = Math.floor(now)
       announce(room, now)
@@ -581,9 +641,7 @@ export function createRacingServer(options = {}) {
       room.lastHostSnapshot = now
     }
     if (phonesDue) {
-      const meta = roomMeta(room, now)
-      const summary = raceSummary(room)
-      for (const p of room.players.values()) send(p.socket, phoneView(room, p, now, meta, summary), { dropIfBacklogged: true })
+      phoneViews(room, now, { dropIfBacklogged: true })
       room.lastPhoneSnapshot = now
     }
   }

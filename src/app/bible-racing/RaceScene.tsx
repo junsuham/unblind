@@ -5,7 +5,9 @@ import * as T from 'three'
 import { getCourse } from '@/lib/bibleRacing/course.mjs'
 import { selectCameraDirector, type CameraEvent, type CameraMode, type CameraState, type HighlightKind } from '@/lib/bibleRacing/cameraDirector'
 import { RACER_COLORS, type RaceRoom } from '@/lib/bibleRacing/protocol'
+import { PING_RULES } from '@/lib/bibleRacing/racePulse.mjs'
 import { isSoftwareWebGL } from '@/lib/bibleRacing/quality'
+import { createPingBeacons } from './pingFx'
 import { disposeVisual, getRaceTheme, makeArtBank, makeSled, makeSledKit, makeTrack, sceneColors, type RaceCourse, type VisualSled } from './raceSceneAssets'
 import styles from './RaceScene.module.css'
 
@@ -15,6 +17,15 @@ type FocusInfo = {label: string; reason: CameraState['reason']; focusId: string 
 const INTERPOLATION_BUFFER_MS = 115
 const HIGHLIGHT_EVENTS: Record<string, HighlightKind> = {
   boost: 'boost', wind: 'wind', golden: 'golden', jump: 'jump', collision: 'collision', fall: 'collision',
+}
+// Small pill shown next to a name tag for a recent dramatic moment (max 2 at once).
+const EVENT_BADGES: Record<string, string> = {
+  boost: '⚡ 부스트', golden: '✨ 황금', wind: '🌬️ 순풍', collision: '💥 충돌', fall: '💥 충돌',
+}
+const setData = (element: HTMLElement, key: string, value: string | null) => {
+  const previous = element.dataset[key]
+  if (value === null) { if (previous !== undefined) delete element.dataset[key] }
+  else if (previous !== value) element.dataset[key] = value
 }
 
 function interpolated(queue: Snapshot[], frameMs: number) {
@@ -190,6 +201,7 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
     // One shared geometry/material kit for every sled instead of 50 copies.
     const kit = makeSledKit()
     const world = makeTrack(scene,course,theme,art,{ lowPower })
+    const pingBeacons = createPingBeacons(scene, PING_RULES.maxActive)
     const players = new Map<string,VisualSled>()
     const projected = new T.Vector3()
     const look = new T.Vector3()
@@ -197,6 +209,8 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
     const wantPosition = new T.Vector3()
     const events: CameraEvent[] = []
     const seenEvents = new Map<string, number>()
+    // id → { badge, at } for the last ~1.9 s; at most two names show a pill.
+    const recentEvents = new Map<string, { badge: string; at: number }>()
     let director: CameraState | null = null
     let lastLeaderId: string | null = null
     let lastToastAt = -Infinity
@@ -238,6 +252,9 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       const delta = T.MathUtils.clamp((now-last)/1000,0,.075)
       last = now
       world.update(now)
+      const lastSnapshot = queue.current.at(-1)!
+      // Server clock extrapolated to this frame: pings expire exactly at 2.5 s.
+      const estServerNow = lastSnapshot.room.serverMs + (now - lastSnapshot.arrived)
       const racers = interpolated(queue.current,now)
       const active = racers.filter((p) => p.status !== 'left' && p.status !== 'dnf')
 
@@ -249,7 +266,13 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         seenEvents.set(racer.id, racer.eventId)
         const kind = racer.event ? HIGHLIGHT_EVENTS[racer.event] : undefined
         if (kind) events.push({id: racer.id, kind, at: now})
+        const badge = racer.event ? EVENT_BADGES[racer.event] : undefined
+        if (badge) recentEvents.set(racer.id, { badge, at: now })
       }
+      for (const [id, item] of recentEvents) if (now - item.at > 1900) recentEvents.delete(id)
+      // At most two event pills: the freshest dramatic moments.
+      const eventBadges = new Map<string, string>()
+      for (const [id, item] of [...recentEvents].sort((a, b) => b[1].at - a[1].at).slice(0, 2)) eventBadges.set(id, item.badge)
       if (current.phase === 'racing') {
         let leader: Racer | null = null
         for (const racer of active) {
@@ -271,8 +294,16 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       }
       while (events.length && now - events[0].at > 4000) events.shift()
 
+      const activeById = new Map(active.map((p) => [p.id, p]))
+      // Live "📍 여기!" pings (2.5 s TTL, max 8); the newest one takes the camera
+      // in auto mode, and a manual host pin still wins inside the director.
+      const livePings = (current.activePings ?? [])
+        .filter((ping) => ping.expiresAt > estServerNow && activeById.has(ping.id))
+        .slice(-PING_RULES.maxActive)
+      const cameraPing = livePings.length ? { id: livePings[livePings.length - 1].id } : null
+
       const state = selectCameraDirector({
-        racers: active, phase: current.phase, now, mode: cameraModeRef.current, events, previous: director,
+        racers: active, phase: current.phase, now, mode: cameraModeRef.current, events, previous: director, ping: cameraPing,
       })
       director = state
 
@@ -282,7 +313,6 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         setFocus({label: state.label, reason: state.reason, focusId: state.focusId})
       }
 
-      const activeById = new Map(active.map((p) => [p.id, p]))
       for (const [id,sled] of players) {
         if (activeById.has(id)) continue
         scene.remove(sled.root)
@@ -303,6 +333,19 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         const leader = current.phase === 'racing' && racer.status === 'racing' && racer.rank === 1
         markSled(sled,racer,course,now,delta,leader)
       }
+
+      // Reuse the fixed beacon pool: one translucent pillar + ripple rings per ping.
+      const beacons: { id: string; slot: number; x: number; y: number; z: number; age: number }[] = []
+      for (const ping of livePings) {
+        const racer = activeById.get(ping.id)
+        const sled = racer ? players.get(racer.id) : undefined
+        if (!racer || !sled) continue
+        beacons.push({
+          id: racer.id, slot: racer.slot, x: sled.root.position.x, y: sled.root.position.y, z: sled.root.position.z,
+          age: estServerNow - (ping.expiresAt - PING_RULES.ttlMs),
+        })
+      }
+      pingBeacons.update(beacons, now)
 
       const focusRacer = (state.focusId ? activeById.get(state.focusId) : undefined) ?? active[0]
       const group = state.groupIds.map((id) => activeById.get(id)).filter((p): p is Racer => Boolean(p))
@@ -335,12 +378,19 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         speedOverlay.current?.style.setProperty('--race-speed',intensity.toFixed(2))
       }
 
-      // Name tags: focus racer and leaders always first, at most 6/8 on screen.
-      const labelCap = narrow ? 6 : 8
+      // Name tags: pinged racers first, then the podium (1–3), then fresh
+      // boost/collision event racers, then the rest dimmed and small.
+      const pingIds = new Set(livePings.map((ping) => ping.id))
+      const medalOf = (racer: Racer) => racer.status === 'racing' && racer.rank >= 1 && racer.rank <= 3 ? racer.rank : 0
+      const labelCap = narrow ? 7 : 10
       const ordered = active.slice().sort((a,b) => {
-        const af = a.id === state.focusId ? -1 : 0
-        const bf = b.id === state.focusId ? -1 : 0
-        return af-bf || (a.rank || 99)-(b.rank || 99) || b.s-a.s
+        const ap = pingIds.has(a.id) ? 0 : 1, bp = pingIds.has(b.id) ? 0 : 1
+        if (ap !== bp) return ap - bp
+        const am = medalOf(a) || 9, bm = medalOf(b) || 9
+        if (am !== bm) return am - bm
+        const ae = eventBadges.has(a.id) ? 0 : 1, be = eventBadges.has(b.id) ? 0 : 1
+        if (ae !== be) return ae - be
+        return (a.rank || 99)-(b.rank || 99) || b.s-a.s
       })
       const placed: {left:number; right:number; top:number; bottom:number}[] = []
       let shown = 0
@@ -348,11 +398,20 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         const tag = tags.current.get(racer.id)
         if (!tag) continue
         const sled = players.get(racer.id)
-        if (!sled || shown >= labelCap) { tag.hidden = true; continue }
+        const pinged = pingIds.has(racer.id)
+        if (!sled || (shown >= labelCap && !pinged)) { tag.hidden = true; continue }
         projected.copy(sled.root.position)
         projected.y += sled.motion.position.y+4.42
         projected.project(camera)
         if (projected.z <= -1 || projected.z >= 1 || Math.abs(projected.x) >= .97 || Math.abs(projected.y) >= .96) { tag.hidden = true; continue }
+        const medal = medalOf(racer)
+        const badge = pinged ? null : (eventBadges.get(racer.id) ?? null)
+        setData(tag, 'ping', pinged ? 'true' : null)
+        setData(tag, 'medal', medal ? String(medal) : null)
+        setData(tag, 'eventBadge', badge)
+        setData(tag, 'leader', medal === 1 && !pinged ? 'true' : null)
+        setData(tag, 'tier', pinged ? 'ping' : (medal || badge ? 'hero' : 'dim'))
+        setData(tag, 'focus', racer.id === state.focusId ? 'true' : null)
         const tagWidth = tag.offsetWidth
         const tagHeight = tag.offsetHeight
         const x = T.MathUtils.clamp(((projected.x+1)*.5)*width,tagWidth/2+4,width-tagWidth/2-4)
@@ -365,8 +424,6 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
         placed.push({left,right,top:y-tagHeight,bottom:y})
         tag.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`
         tag.hidden = false
-        tag.dataset.leader = racer.status === 'racing' && racer.rank === 1 ? 'true' : 'false'
-        tag.dataset.focus = racer.id === state.focusId ? 'true' : 'false'
         shown++
       }
       const activeIds = new Set(active.map((p) => p.id))
@@ -383,6 +440,7 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       renderer.domElement.removeEventListener('webglcontextlost',contextChange)
       renderer.domElement.removeEventListener('webglcontextrestored',contextChange)
       world.dispose()
+      pingBeacons.dispose()
       disposeVisual(scene)
       kit.dispose()
       art.dispose()
@@ -404,7 +462,10 @@ export default function RaceScene({ room, cameraMode = 'auto' }: {room: RaceRoom
       <p ref={fallback} className={styles.fallback} role="status" hidden>이 브라우저에서는 3D 경기를 표시할 수 없어요. 순위와 진행 거리는 계속 확인할 수 있습니다.</p>
       <div ref={speedOverlay} className={styles.speedLines} aria-hidden="true" />
       <div className={styles.hudTop}>
-        <span className={styles.focusBadge} data-reason={focus.reason} data-testid="race-camera-focus" role="status">{focus.label || '🏁 레이스 준비'}</span>
+        <div className={styles.hudBadges}>
+          <span className={styles.focusBadge} data-reason={focus.reason} data-testid="race-camera-focus" role="status">{focus.label || '🏁 레이스 준비'}</span>
+          {room.phase === 'racing' && cameraMode === 'auto' && <span className={styles.shotHint} data-testid="race-shot-hint">🔄 5초마다 후미 접전 샷</span>}
+        </div>
         {toast && <span className={styles.leadToast} data-testid="race-lead-toast" role="status">{toast}</span>}
       </div>
       <div className={styles.miniTrack} aria-hidden="true">

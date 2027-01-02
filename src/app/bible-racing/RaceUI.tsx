@@ -17,8 +17,8 @@ function QualityProbe() {
   return null
 }
 
-export function RaceFrame({children, controller, connection, rtt, immersive = false}: {children: ReactNode; controller?: boolean; connection: string; rtt: number | null; immersive?: boolean}) {
-  return <main className={styles.frame} data-controller={controller || undefined} data-immersive={immersive || undefined}>
+export function RaceFrame({children, controller, connection, rtt, immersive = false, racing = false}: {children: ReactNode; controller?: boolean; connection: string; rtt: number | null; immersive?: boolean; racing?: boolean}) {
+  return <main className={styles.frame} data-controller={controller || undefined} data-immersive={immersive || undefined} data-racing={racing || undefined}>
     <QualityProbe />
     {!immersive && <header className={styles.header}>
       <Link href="/" className={styles.back}>언블라인드</Link>
@@ -58,11 +58,12 @@ type RankRowProps = {
   final: boolean
   length: number
   selected: boolean
+  pinging: boolean
   onSelect?: (id: string) => void
 }
 
 function sameRankRow(a: RankRowProps, b: RankRowProps) {
-  if (a.final !== b.final || a.length !== b.length || a.selected !== b.selected || a.onSelect !== b.onSelect) return false
+  if (a.final !== b.final || a.length !== b.length || a.selected !== b.selected || a.pinging !== b.pinging || a.onSelect !== b.onSelect) return false
   const p = a.player, q = b.player
   return p === q || (p.id === q.id && p.name === q.name && p.rank === q.rank && p.slot === q.slot &&
     p.status === q.status && p.finishMs === q.finishMs && p.connected === q.connected && p.s === q.s &&
@@ -72,7 +73,7 @@ function sameRankRow(a: RankRowProps, b: RankRowProps) {
 
 // A 50-player room sends 15 host snapshots per second. Each row re-renders only
 // when its own distance, rank, status or effect badge actually changed.
-const RankRow = memo(function RankRow({ player, final, length, selected, onSelect }: RankRowProps) {
+const RankRow = memo(function RankRow({ player, final, length, selected, pinging, onSelect }: RankRowProps) {
   const racing = !final
   const content = <>
     <span className={styles.place}>{player.rank || '–'}</span><i aria-hidden="true" className={styles.dot} />
@@ -82,6 +83,7 @@ const RankRow = memo(function RankRow({ player, final, length, selected, onSelec
       : player.status === 'left' ? '이탈' : player.status === 'dnf' ? '미완주' : !player.connected ? '연결 끊김' : `${Math.min(100,Math.max(0,Math.round(player.s/length*100)))}%`}</span>
   </>
   return <li data-selected={selected || undefined}
+    data-ping={pinging || undefined}
     data-podium={racing && player.rank >= 1 && player.rank <= 3 ? player.rank : undefined}
     style={{'--racer': RACER_COLORS[player.slot % RACER_COLORS.length]} as CSSProperties}>
     {onSelect
@@ -92,19 +94,21 @@ const RankRow = memo(function RankRow({ player, final, length, selected, onSelec
   </li>
 }, sameRankRow)
 
-export function RankList({players, final = false, length, dense = false, selectedId = null, onSelectPlayer}: {
+export function RankList({players, final = false, length, dense = false, selectedId = null, pingIds, onSelectPlayer}: {
   players: Racer[]
   final?: boolean
   length: number
   dense?: boolean
   selectedId?: string | null
+  pingIds?: string[]
   onSelectPlayer?: (id: string) => void
 }) {
   const sorted = [...players].sort((a,b) => (a.rank || 99) - (b.rank || 99) || a.slot-b.slot)
   const many = players.length > 24
+  const pinging = new Set(pingIds ?? [])
   return <ol className={`${styles.roster} ${dense ? styles.rosterDense : ''} ${many ? styles.rosterMany : ''}`}
     data-dense={dense || undefined} data-many={many || undefined} aria-label={final ? '최종 순위' : '현재 순위'}>
     {sorted.map(player => <RankRow key={player.id} player={player} final={final} length={length}
-      selected={selectedId === player.id} onSelect={onSelectPlayer} />)}
+      selected={selectedId === player.id} pinging={pinging.has(player.id)} onSelect={onSelectPlayer} />)}
   </ol>
 }

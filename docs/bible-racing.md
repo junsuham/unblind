@@ -88,13 +88,15 @@ PC /bible-racing ── create · start · rematch · close ──┐
 | 방향 | 메시지 본문 |
 | --- | --- |
 | PC → 서버 | `create`, `start`, `rematch`, `close` — 세션 소유권 검사 |
-| 폰 → 서버 | `join{code,name}`, `ready{ready}`, `leave`, `input{seq,steer,boost,brake,active,clientMs}` |
+| 폰 → 서버 | `join{code,name}`, `ready{ready}`, `leave`, `input{seq,steer,boost,brake,active,clientMs}`, `ping` — 경기 중인 폰의 "📍 여기!" 핑(5초 서버 쿨다운) |
 | 공통 → 서버 | `resume{code,token}`으로 기존 세션 복구, `ping{clientMs}`로 왕복 진단 |
 | 서버 → 클라이언트 | `session{code,token,role,playerId}`, `state{room}`, `error{code,message}`, `pong{clientMs,serverMs}`, `closed{reason}` |
 
 `room`은 코드·경기 단계·회차·정원·진행자 연결 상태·서버 시각·시작/종료 시각과 선수 스냅숏을 담는다. 각 선수의 공개 스냅숏에는 ID/이름/슬롯·준비/연결·위치/속도·체크포인트·순위·완주 기록·부스트·이벤트와 이벤트 번호가 포함된다. 시간은 서버의 밀리초 시각, 기록은 출발 이후 상대 밀리초, 속도는 m/s다.
 
-방 코드는 헷갈리는 문자를 제외한 영문 대문자·숫자 6자리다. 서버는 형식 오류(`invalid-code`), 방 없음(`room-not-found`), 최근 종료/만료(`room-expired`), 정원 초과(`room-full`), 경기 중(`room-busy`), 닉네임 오류/중복(`name-invalid` / `name-taken`), 최소 인원/준비 부족(`need-players` / `not-ready`), 권한/세션 오류(`forbidden` / `session-invalid`)를 구분한다. JSON 요청은 최대 1KiB이며 정상 조작 주기(20Hz)보다 약간 높은 지속 상한 25Hz를 둔다.
+**50명 스냅숏과 📍 여기! 핑:** 진행자 화면은 매번 전체 50명을 받는다. 폰은 자기 선수 1명과 요약(`totalRacers`, `leadS`), 경기 중에는 `ahead`·`behind`(바로 앞·뒤 1명씩: `id, name, rank, slot, gapMeters, s`, `gapMeters`는 음수=앞·양수=뒤)와 `leadGapMeters`, 본인 `pingReadyAt`만 받는다 — 폰 스냅숏 1개는 약 0.88KB(도입 전 약 0.60KB, 변경분 +0.28KB). `ping`(clientMs 없음)은 `phase === 'racing'`이고 본인이 `racing` 상태일 때만 허용되며 서버가 콜당 5초 쿨다운을 강제한다(쿨다운 중 연타는 연결을 끊지 않고 조용히 무시). 유효한 핑은 방의 `activePings[{id, expiresAt}]`에 최대 8개·2.5초 TTL로 담겨 진행자 스냅숏(15Hz)에만 실리고, 큰 화면은 슬롯색 빛기둥·동심 파동 링·`📍 닉네임` 이름표로 2.5초 보여 주며 카메라가 그 선수를 추적한다. 로비/카운트다운/결과·호스트·완주 선수의 핑은 `ping-unavailable`(`forbidden`) 오류로 거절된다.
+
+방 코드는 헷갈리는 문자를 제외한 영문 대문자·숫자 6자리다. 서버는 형식 오류(`invalid-code`), 방 없음(`room-not-found`), 최근 종료/만료(`room-expired`), 정원 초과(`room-full`), 경기 중(`room-busy`), 닉네임 오류/중복(`name-invalid` / `name-taken`), 최소 인원/준비 부족(`need-players` / `not-ready`), 권한/세션 오류(`forbidden` / `session-invalid`), 핑 불가(`ping-unavailable`)를 구분한다. JSON 요청은 최대 1KiB이며 정상 조작 주기(20Hz)보다 약간 높은 지속 상한 25Hz를 둔다.
 
 **센서 규격:** 브라우저의 `DeviceOrientationEvent.beta/gamma`는 도 단위의 원시 자세 값이다. 원시값은 기기 밖으로 보내지 않는다. 기기의 기울기를 화면 가로축(0°/90°/180°/270°)으로 투영하고, 중앙 맞추기 값과의 차이에 약 90ms 시상수의 저역 통과 필터를 적용한다. 3° 데드존, 기준 ±30°, 감도 0.6~1.6을 거쳐 `[-1,1]`로 제한하고 전송 단위는 0.001이다. 회전하면 중앙값을 해제하고 재보정 전까지 중립을 보낸다. 앱을 내리거나 잠그면 중립을 보내고 입력을 중단한다. 폰이 보내는 `seq`는 증가하는 순번, `clientMs`는 `performance.now()` 밀리초 진단값이며 경기 중 조작을 최대 약 20Hz로 전송한다. 기록에는 폰 시각이 아닌 서버 시각과 입력 수신 시각을 사용한다. 권위 서버는 수신 후 약 250ms까지만 마지막 조향을 유지하고, 오래된 입력은 중립·감속으로 전환한다. iOS 권한 요청은 실제 버튼 클릭과 보안 컨텍스트에서 시작해야 한다. [W3C 기기 방향·모션 명세](https://www.w3.org/TR/orientation-event/).
 
