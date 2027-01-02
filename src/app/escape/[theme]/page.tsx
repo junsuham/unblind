@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isCurrentUserAdmin } from '@/lib/adminAuth'
-import { requireBetaUser } from '@/lib/betaAuth'
+import { getOptionalBetaUser } from '@/lib/betaAuth'
 import { AppShell, BottomTabBar } from '@/app/components/ui/AppShell'
 import { getTheme, isValidThemeId, isThemeLocked } from '@/lib/bibleEscape'
+import { parseBibleWorldCharacter } from '@/lib/bibleWorld'
+import { escapeBackHref, escapeEntryFromChapel } from '@/lib/escapeWorld3D'
 import EscapeLockedNotice from '../EscapeLockedNotice'
 import EscapeRoom from '../EscapeRoom'
 
@@ -11,6 +13,7 @@ export const dynamic = 'force-dynamic'
 
 type EscapeThemePageProps = {
   params: Promise<{ theme: string }>
+  searchParams: Promise<{ from?: string | string[]; character?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: EscapeThemePageProps): Promise<Metadata> {
@@ -29,26 +32,33 @@ export async function generateMetadata({ params }: EscapeThemePageProps): Promis
   }
 }
 
-export default async function EscapeThemePage({ params }: EscapeThemePageProps) {
-  await requireBetaUser()
-  const { theme } = await params
+export default async function EscapeThemePage({ params, searchParams }: EscapeThemePageProps) {
+  // 게스트도 로그인 없이 바로 플레이한다 — 세션은 관리자 힌트 판정에만 쓴다.
+  const session = await getOptionalBetaUser()
+  const [{ theme }, query] = await Promise.all([params, searchParams])
   if (!isValidThemeId(theme)) notFound()
   const themeData = getTheme(theme)
+
+  // 회당 두루마리(?from=chapel)로 들어왔으면 뒤로가기는 회당으로, 일반 진입은 기존 로비로.
+  const fromChapel = escapeEntryFromChapel(query.from)
+  const rawCharacter = Array.isArray(query.character) ? query.character[0] : query.character
+  const backHref = escapeBackHref(fromChapel, parseBibleWorldCharacter(rawCharacter) ?? undefined)
 
   // 오픈 전 잠금 테마 — URL로 직접 들어와도 방을 열지 않고 안내 화면만 보여 준다.
   if (isThemeLocked(themeData)) {
     return (
-      <AppShell topTitle="바이블 방탈출" topBackHref="/escape" bottomBar={<BottomTabBar active="home" />}>
+      <AppShell topTitle="바이블 방탈출" topBackHref={backHref} bottomBar={<BottomTabBar active="home" />}>
         <EscapeLockedNotice theme={themeData} />
       </AppShell>
     )
   }
 
-  const isAdmin = await isCurrentUserAdmin()
+  // 관리자 힌트는 로그인한 관리자에게만 — 게스트는 항상 false.
+  const isAdmin = session ? await isCurrentUserAdmin() : false
 
   return (
-    <AppShell topTitle="바이블 방탈출" topBackHref="/escape" bottomBar={<BottomTabBar active="home" />}>
-      <EscapeRoom themeId={themeData.id} isAdmin={isAdmin} />
+    <AppShell topTitle="바이블 방탈출" topBackHref={backHref} bottomBar={<BottomTabBar active="home" />}>
+      <EscapeRoom themeId={themeData.id} isAdmin={isAdmin} fromChapel={fromChapel} />
     </AppShell>
   )
 }

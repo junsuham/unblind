@@ -6,13 +6,15 @@ import { PrayerRoomChat, usePrayerRoomLive } from '@/app/components/PrayerRoomLi
 import { BIBLE_WORLD_NAME, bibleWorldCharacterHref, parseBibleWorldCharacter, type BibleWorldCharacter } from '@/lib/bibleWorld'
 import {
   chapelRunSpeed, chapelSeat, chapelStickDeadZone, decodeChapelPresence, encodeChapelPresence, nearbyChapelSeat, planChapelWalk, sitInChapel,
-  standInChapel, startChapel, stepChapelMovement, stepChapelWalk, type ChapelPoint,
+  standInChapel, startChapel, stepChapelMovement, stepChapelScrollPrompt, stepChapelWalk,
+  type ChapelPoint, type ChapelScrollPromptState,
 } from '@/lib/prayerChapel'
 import { latestPrayerRoomBubbles, type PrayerRoomMessage } from '@/lib/prayerRoomLive'
 import { defaultChapelView, PrayerChapelStage, type ChapelRenderMode } from './PrayerChapelStage'
 import { BibleWorldPresenceHudBadge } from './BibleWorldPresencePill'
 import { BibleWorldScrollSheet } from './BibleWorldScrollSheet'
 import { SynagogueOfferingSheet } from './SynagogueOfferingSheet'
+import { SynagogueScrollPortal } from './SynagogueScrollPortal'
 import { useSynagogueOfferings } from './useSynagogueOfferings'
 import type { ChapelCameraView } from './prayerChapelRenderer'
 import type { ChapelArtMode } from './chapelArtAssets'
@@ -105,6 +107,9 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
   const [running, setRunning] = useState(false)
   const [scrollOpen, setScrollOpen] = useState(false)
   const scrollButton = useRef<HTMLButtonElement>(null)
+  // The bima scroll's question (Bible Escape doorway) — independent from today's verse sheet.
+  const [portalOpen, setPortalOpen] = useState(false)
+  const portal = useRef<ChapelScrollPromptState>('hidden')
   const [offeringOpen, setOfferingOpen] = useState(false)
   const offeringButton = useRef<HTMLButtonElement>(null)
   const [messageTime, setMessageTime] = useState(0)
@@ -158,6 +163,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
       const moving = graphicsReady.current && !activeEditor(document.activeElement) && Math.hypot(movement.x, movement.z) > chapelStickDeadZone
       const running = sprint.current || inputs.has('ShiftLeft') || inputs.has('ShiftRight')
       if (!graphicsReady.current) release()
+      else if (portal.current === 'open') release()
       else if (seatCommand.current) {
         route.current = []
         goal.current = null
@@ -190,6 +196,16 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
       if (lastInteraction.seatId !== seatId || lastInteraction.nearby !== nearby || lastInteraction.praying !== praying) {
         lastInteraction = { seatId, nearby, praying }
         setInteraction(lastInteraction)
+      }
+      // Approaching the bima scroll (≤ 1.45 m) asks the question; 둘러보기 needs a step
+      // out past the exit radius before it can return.
+      if (graphicsReady.current) {
+        const nextPortal = stepChapelScrollPrompt(position, portal.current)
+        if (nextPortal !== portal.current) {
+          portal.current = nextPortal
+          setPortalOpen(nextPortal === 'open')
+          if (nextPortal === 'open') release()
+        }
       }
       if (now - lastSent > 230) {
         lastSent = now
@@ -249,7 +265,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
   }
 
   function walkToFloor(target: ChapelPoint) {
-    if (activeDirection() || pendingPrayer.current) return
+    if (portal.current === 'open' || activeDirection() || pendingPrayer.current) return
     const foot = standInChapel(player.current)
     const next = planChapelWalk(foot, target)
     if (next.length) {
@@ -260,6 +276,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
   }
 
   function selectSeat(id: number) {
+    if (portal.current === 'open') return
     if (player.current.seatId === id) {
       seatCommand.current = 'toggle'
       return
@@ -277,6 +294,22 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
     }
   }
 
+  const dismissPortal = useCallback(() => {
+    if (portal.current !== 'open') return
+    portal.current = 'dismissed'
+    setPortalOpen(false)
+    viewport.current?.focus({ preventScroll: true })
+  }, [])
+
+  const openPortal = useCallback(() => {
+    keys.current.clear()
+    stick.current = { x: 0, z: 0 }
+    route.current = []
+    goal.current = null
+    portal.current = 'open'
+    setPortalOpen(true)
+  }, [])
+
   const seatVisible = interaction.seatId !== null || interaction.nearby !== null
   const seatTitle = interaction.seatId !== null ? '일어서기' : '앉기'
   const prayerTitle = interaction.praying ? '기도 마치기' : '기도하기'
@@ -293,7 +326,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
       <div ref={viewport} id="chapel-stage" className={styles.viewport} role="group" aria-label="기도하는 예배당 탐색"
         aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight Shift Space E" tabIndex={0}>
         <PrayerChapelStage art={art} player={player} speed={movementSpeed} camera={camera} goal={goal} onRendererChange={onRendererChange} onViewChange={updateCamera}
-          onFloorTarget={walkToFloor} onSeatTarget={selectSeat}
+          onFloorTarget={walkToFloor} onSeatTarget={selectSeat} onScrollTarget={openPortal}
           offerings={offerings.payload.offerings}
           actors={[
             ...peers.map((peer) => ({ id: peer.id, avatar: peer.avatar, position: peer.position,
@@ -316,7 +349,7 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
       </header>
       {!localReview && <div className={styles.presenceDock}><BibleWorldPresenceHudBadge /></div>}
       <div className={worldStyles.bottom}>
-        {rendererMode === '3d' && <div className={`${styles.controls} ${worldStyles.controls}`} role="group" aria-label="회당 조작">
+        {rendererMode === '3d' && !portalOpen && <div className={`${styles.controls} ${worldStyles.controls}`} role="group" aria-label="회당 조작">
           <WorldJoystick controlsId="chapel-stage" onChange={(input) => { stick.current = input }} />
           <span className={styles.desktopHelp}>클릭 이동 · 드래그 시점 · 휠 확대/축소</span>
           <div className={styles.controlActions}>
@@ -335,7 +368,8 @@ function PrayerRoomSurface({ avatar, characterName, live, art, viewer, localRevi
         </div>}
         <div className={worldStyles.chatDock}><PrayerRoomChat live={live} defaultCollapsed={!localReview} /></div>
       </div>
-      <p className="sr-only" role="status">{interaction.seatId !== null ? '돌벤치에 앉았어요.' : interaction.nearby !== null ? '가까운 돌벤치에 앉을 수 있어요.' : ''}</p>
+      <p className="sr-only" role="status">{portalOpen ? '회당의 두루마리가 성경에 대해 묻고 있어요.' : interaction.seatId !== null ? '돌벤치에 앉았어요.' : interaction.nearby !== null ? '가까운 돌벤치에 앉을 수 있어요.' : ''}</p>
+      <SynagogueScrollPortal open={portalOpen} onDismiss={dismissPortal} />
       <BibleWorldScrollSheet open={scrollOpen} space="chapel" onClose={() => {
         setScrollOpen(false)
         scrollButton.current?.focus({ preventScroll: true })

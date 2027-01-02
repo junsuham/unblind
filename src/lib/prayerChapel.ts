@@ -37,6 +37,46 @@ export function startChapel(): ChapelPlayer {
   return { x: 0, z: 3.12, facing: 'right', heading: Math.PI, praying: false, seatId: null }
 }
 
+/**
+ * The open parchment scroll on the bima reading desk is the doorway to Bible Escape.
+ * Its centre is measured from the walkable floor: the bima collider's front edge is
+ * z = -4.99 + .438 + .27 = -4.282, so a visitor stands about .27 m in front of the scroll.
+ */
+export const chapelScrollCenter: ChapelPoint = { x: 0, z: -4.55 }
+/** Greets the visitor only at the bima: the entrance (z = 3.12) and every seat approach stay far outside. */
+export const chapelScrollNearRadius = 1.45
+/** After 둘러보기 the visitor must step out past near + 0.7 m before the question may return. */
+export const chapelScrollExitRadius = 2.15
+
+export function chapelScrollDistance(point: ChapelPoint) {
+  return Math.hypot(point.x - chapelScrollCenter.x, point.z - chapelScrollCenter.z)
+}
+
+export type ChapelScrollPromptState = 'hidden' | 'open' | 'dismissed'
+
+/** World-space tap box of the open scroll, its rollers and the reading desk top. */
+export const chapelScrollTapBox = { maxX: 0.67, minY: 0.9, maxY: 1.34, minZ: -5.4, maxZ: -4.62 } as const
+
+export function chapelScrollTapped(point: { x: number; y: number; z: number }) {
+  const box = chapelScrollTapBox
+  return Math.abs(point.x) <= box.maxX && point.y >= box.minY && point.y <= box.maxY
+    && point.z >= box.minZ && point.z <= box.maxZ
+}
+
+/**
+ * Proximity state for the scroll's question.
+ * - hidden → open once the visitor is inside the near radius (≤ 1.45 m from the bima scroll)
+ * - open stays open until the visitor is beyond the exit radius
+ * - dismissed (둘러보기) re-arms only after leaving the exit radius (hysteresis + 0.7 m),
+ *   then the next approach inside the near radius opens the question again.
+ */
+export function stepChapelScrollPrompt(point: ChapelPoint, state: ChapelScrollPromptState): ChapelScrollPromptState {
+  const gap = chapelScrollDistance(point)
+  if (state === 'dismissed') return gap >= chapelScrollExitRadius ? 'hidden' : 'dismissed'
+  if (state === 'open') return gap > chapelScrollExitRadius ? 'hidden' : 'open'
+  return gap <= chapelScrollNearRadius ? 'open' : 'hidden'
+}
+
 export const chapelSeat = (seatId: number | null) => seatId !== null && Number.isInteger(seatId) ? chapelSeats[seatId - 1] : undefined
 
 export function stepChapel(player: ChapelPlayer, input: Pick<ReadonlySet<ChapelDirection>, 'has'>, togglePrayer: boolean, seconds: number): ChapelPlayer {

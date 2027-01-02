@@ -6,7 +6,7 @@ import {
 import type { BibleWorldCharacter } from '@/lib/bibleWorld'
 import { bibleWorldRenderSize, createWorldFrameBudget } from '@/lib/bibleWorldRender'
 import {
-  chapelBounds, chapelSeat, chapelSeatHeight, chapelSeatInPew,
+  chapelBounds, chapelScrollTapped, chapelSeat, chapelSeatHeight, chapelSeatInPew,
   type ChapelPlayer, type ChapelPoint, type ChapelProjection,
 } from '@/lib/prayerChapel'
 import type { SynagogueOffering } from '@/lib/synagogueOfferings'
@@ -128,6 +128,8 @@ export function createPrayerChapelRenderer(canvas: HTMLCanvasElement, art: Chape
   const projectedTop = new Vector3()
   const normal = new Vector2()
   const floorPlane = new Plane(new Vector3(0, 1, 0), 0)
+  // The scroll's tap plane sits on the reading desk top (deskTopY ≈ 1.01).
+  const scrollPlane = new Plane(new Vector3(0, 1, 0), -1.02)
   const ray = new Raycaster()
   const hit = new Vector3()
   let hasCamera = false
@@ -293,6 +295,16 @@ export function createPrayerChapelRenderer(canvas: HTMLCanvasElement, art: Chape
       if (!first) return undefined
       const pew = pewVolumes.get(first.object as Mesh)
       return pew === undefined ? undefined : chapelSeatInPew(pew, first.point.x)
+    },
+
+    /** A direct tap on the open scroll, its rollers or the reading desk. */
+    scrollTarget(left: number, top: number): boolean {
+      if (!width || !height || !hasCamera) return false
+      cast(left, top)
+      if (!ray.ray.intersectPlane(scrollPlane, hit)) return false
+      if (!chapelScrollTapped(hit)) return false
+      const obstruction = ray.intersectObjects(occluders, false)[0]
+      return !obstruction || obstruction.distance + 0.05 >= ray.ray.origin.distanceTo(hit)
     },
 
     floorTarget(left: number, top: number): ChapelPoint | null {

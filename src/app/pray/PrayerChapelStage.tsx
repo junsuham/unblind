@@ -25,7 +25,7 @@ export function defaultChapelView(): ChapelCameraView {
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const distance = (a: Contact, b: Contact) => Math.hypot(a.x - b.x, a.y - b.y)
 
-export function PrayerChapelStage({ player, speed, camera, goal, actors, offerings, art = 'baseline', onFloorTarget, onSeatTarget, onRendererChange, onViewChange }: {
+export function PrayerChapelStage({ player, speed, camera, goal, actors, offerings, art = 'baseline', onFloorTarget, onSeatTarget, onScrollTarget, onRendererChange, onViewChange }: {
   player: RefObject<ChapelPlayer>
   speed: RefObject<number>
   camera: RefObject<ChapelCameraView>
@@ -35,6 +35,7 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, offerin
   art?: ChapelArtMode
   onFloorTarget: (target: ChapelPoint) => void
   onSeatTarget: (id: number) => void
+  onScrollTarget: () => void
   onRendererChange: (mode: ChapelRenderMode) => void
   onViewChange: (update: (previous: ChapelCameraView) => ChapelCameraView) => void
 }) {
@@ -308,6 +309,8 @@ export function PrayerChapelStage({ player, speed, camera, goal, actors, offerin
     if (left < 0 || top < 0 || left > box.width || top > box.height) return
     const engine = renderer.current
     if (!engine || mode !== '3d') return
+    // The scroll on the bima is a direct tap target, ahead of seats and floor taps.
+    if (engine.scrollTarget(left, top)) { onScrollTarget(); return }
     const seat = engine.seatTarget(left, top)
     if (seat) { onSeatTarget(seat.id); return }
     const target = engine.floorTarget(left, top)
