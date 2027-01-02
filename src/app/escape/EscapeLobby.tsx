@@ -8,12 +8,14 @@ import {
   getClearedRoomCount,
   getThemeProgress,
   isThemeInProgress,
+  isThemeLocked,
   loadProgress,
   type EscapeDifficulty,
   type EscapeProgress,
   type EscapeTheme,
 } from '@/lib/bibleEscape'
 import { escape3DRoomNumbers, hasEscape3DRooms } from '@/lib/escapeWorld3D'
+import { LockGlyph } from './EscapeLockedNotice'
 import styles from './escape.module.css'
 
 function difficultyClass(difficulty: EscapeDifficulty): string {
@@ -34,6 +36,8 @@ export default function EscapeLobby() {
   }, [])
 
   function renderThemeCard(theme: EscapeTheme, index: number) {
+    if (isThemeLocked(theme)) return renderLockedThemeCard(theme, index)
+
     const themeProgress = progress ? getThemeProgress(progress, theme.id) : null
     const cleared = progress ? getClearedRoomCount(progress, theme.id) : 0
     const total = theme.rooms.length
@@ -57,6 +61,7 @@ export default function EscapeLobby() {
         href={`/escape/${theme.id}`}
         className={`${styles.card} ${styles.themeCard}`}
         data-theme-card={theme.id}
+        data-theme-open="true"
         aria-label={`${theme.title}, 난이도 ${theme.difficulty}, ${theme.estimatedMinutes}${threeD ? `, ${threeDLabel}` : ''}, ${actionLabel}`}
       >
         <div className={styles.coverWrap}>
@@ -65,8 +70,8 @@ export default function EscapeLobby() {
             className={styles.coverImg}
             src={theme.cover}
             alt={`${theme.title} 대표 장면 — ${theme.subtitle}`}
-            width={800}
-            height={600}
+            width={1280}
+            height={720}
             loading={index === 0 ? 'eager' : 'lazy'}
             decoding="async"
           />
@@ -136,8 +141,85 @@ export default function EscapeLobby() {
     )
   }
 
+  function renderLockedThemeCard(theme: EscapeTheme, index: number) {
+    const total = theme.rooms.length
+
+    return (
+      <div
+        role="group"
+        key={theme.id}
+        className={`${styles.card} ${styles.themeCard} ${styles.themeCardLocked}`}
+        data-theme-card={theme.id}
+        data-theme-locked="true"
+        aria-disabled="true"
+        aria-label={`${theme.title}, 준비 중 — 오픈 예정, 난이도 ${theme.difficulty}, ${theme.estimatedMinutes}`}
+      >
+        <div className={styles.coverWrap}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className={`${styles.coverImg} ${styles.coverImgLocked}`}
+            src={theme.cover}
+            alt={`${theme.title} 대표 장면 — ${theme.subtitle}`}
+            width={1280}
+            height={720}
+            loading={index === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+          <span className={styles.coverScrim} aria-hidden="true" />
+          <span className={styles.lockedDimmer} aria-hidden="true" />
+          <span className={styles.coverTop}>
+            <span className={styles.coverTopLeft}>
+              <span className={difficultyClass(theme.difficulty)}>난이도 {theme.difficulty}</span>
+            </span>
+            <span
+              className={`${styles.coverChip} ${styles.coverChipLocked}`}
+              data-lobby-locked-badge={theme.id}
+              aria-hidden="true"
+            >
+              <LockGlyph className={styles.lockGlyph} />
+              잠김
+            </span>
+          </span>
+          <span className={styles.lockedCenter} aria-hidden="true">
+            <span className={styles.lockedPlate}>
+              <span className={styles.lockedPlateIcon}>
+                <LockGlyph className={styles.lockedPlateGlyph} />
+              </span>
+              <span className={styles.lockedPlateText}>
+                <span className={styles.lockedPlateTitle}>준비 중</span>
+                <span className={styles.lockedPlateSub}>오픈 예정</span>
+              </span>
+            </span>
+          </span>
+          <span className={styles.coverBottom}>
+            <span className={styles.coverChip}>🚪 {total}개 방</span>
+            <span className={styles.coverChip}>⏱ {theme.estimatedMinutes}</span>
+          </span>
+        </div>
+
+        <div className={styles.themeBody}>
+          <div className={styles.themeHead}>
+            <div>
+              <h2 className={styles.themeTitle}>{theme.title}</h2>
+              <p className={styles.themeSubtitle}>{theme.subtitle}</p>
+            </div>
+            <span className={`${styles.themeGo} ${styles.themeGoLocked}`} aria-hidden="true">
+              <LockGlyph className={styles.lockGlyph} />
+              준비 중
+            </span>
+          </div>
+          <p className={styles.lockedLine}>
+            지금 준비하고 있어요. 문이 열리면 이 카드에서 바로 시작할 수 있어요.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const themeCount = ESCAPE_THEMES.length
-  const roomCount = ESCAPE_THEMES.reduce((sum, theme) => sum + theme.rooms.length, 0)
+  const openThemes = ESCAPE_THEMES.filter((theme) => !isThemeLocked(theme))
+  const lockedThemeCount = themeCount - openThemes.length
+  const openRoomCount = openThemes.reduce((sum, theme) => sum + theme.rooms.length, 0)
 
   return (
     <div className={styles.stack}>
@@ -151,7 +233,10 @@ export default function EscapeLobby() {
         </p>
         <div className={styles.heroChips}>
           <span className={styles.heroChip}>🗺️ {themeCount}개 테마</span>
-          <span className={styles.heroChip}>🚪 {roomCount}개 방</span>
+          <span className={styles.heroChip}>🚪 {openRoomCount}개 방 오픈</span>
+          {lockedThemeCount > 0 && (
+            <span className={styles.heroChip}>🔒 {lockedThemeCount}개 준비 중</span>
+          )}
           <span className={styles.heroChip}>🔍 단서 찾기</span>
           <span className={styles.heroChip}>💾 자동 저장</span>
         </div>

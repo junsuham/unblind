@@ -14,7 +14,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const expectedOrder = [
   ['gratitude', '감사일기 챌린지', '/gratitude', '하루 한 줄 · 익명 전달'],
   ['racing', '바이블레이싱', '/bible-racing', '실시간 썰매 레이스'],
-  ['escape', '바이블 방탈출', '/escape', '4개 테마 · 단서 찾기'],
+  ['escape', '바이블 방탈출', '/escape', '3개 테마 · 단서 찾기'],
   ['mbti', '성경 MBTI', '/mbti', '나와 닮은 성경 인물'],
   ['recreation', '모임 KIT', '/recreation', '팀 편성 · 게임 · 점수판'],
   ['journey', '나의 신앙 여정', '/journey', '체크인 · 감사 · 기도 리듬'],
@@ -79,7 +79,7 @@ describe('home app thumbnail carousel', () => {
     const escape = homeApps.find(({ id }) => id === 'escape')
     expect(escape).toMatchObject({
       title: '바이블 방탈출',
-      sub: '4개 테마 · 단서 찾기',
+      sub: '3개 테마 · 단서 찾기',
       href: '/escape',
     })
     expect(html).toMatch(/<a(?=[^>]*aria-label="바이블 방탈출")(?=[^>]*href="\/escape")/)

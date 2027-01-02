@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { existsSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { RoomPlay } from '../src/app/escape/EscapeRoom'
+import EscapeLockedNotice from '../src/app/escape/EscapeLockedNotice'
 import {
   ESCAPE_HINT_LEVELS,
   ESCAPE_STORAGE_KEY,
@@ -20,12 +21,14 @@ import {
   getClue,
   getClueHotspots,
   getNextTheme,
+  getOpenTheme,
   getRoom,
   getRoomHints,
   getTheme,
   getThemeProgress,
   isPuzzleSolved,
   isThemeInProgress,
+  isThemeLocked,
   isValidThemeId,
   loadProgress,
   normalizeKeyword,
@@ -43,10 +46,9 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const asset = (webPath: string) => new URL(`../public${webPath}`, import.meta.url)
 
 const expectedShape: { id: EscapeThemeId; title: string; subtitle: string; difficulty: string; minutes: string }[] = [
-  { id: 'new-year', title: '송구영신 · 새해의 문', subtitle: '한 해를 감사로 마치고 새해를 새롭게 여는 밤', difficulty: '중', minutes: '10~12분' },
-  { id: 'jesus', title: '예수님의 공생애', subtitle: '갈릴리에서 빈 무덤까지', difficulty: '하', minutes: '10~12분' },
+  { id: 'jesus', title: '신약 | 예수님의 공생애', subtitle: '갈릴리에서 빈 무덤까지', difficulty: '하', minutes: '10~12분' },
   { id: 'old-testament', title: '구약', subtitle: '언약의 열쇠, 출애굽에서 포로기까지', difficulty: '중', minutes: '15~18분' },
-  { id: 'acts', title: '사도행전', subtitle: '안디옥에서 로마까지', difficulty: '상', minutes: '18~25분' },
+  { id: 'acts', title: '신약 | 사도행전', subtitle: '안디옥에서 로마까지', difficulty: '상', minutes: '18~25분' },
 ]
 
 const correctAnswer = (room: EscapeRoom) => {
@@ -101,9 +103,9 @@ function solvedThemeProgress(themeId: EscapeThemeId): EscapeProgress {
   return progress
 }
 
-describe('bible escape room data — 4 themes × 5 rooms', () => {
-  it('defines the four themes (with the seasonal 송구영신 theme first) with their exact titles, subtitles, difficulties and durations', () => {
-    expect(ESCAPE_THEME_IDS).toEqual(['new-year', 'jesus', 'old-testament', 'acts'])
+describe('bible escape room data — 3 themes × 5 rooms', () => {
+  it('defines the three themes (송구영신 removed) with their exact titles, subtitles, difficulties, durations and lock policy', () => {
+    expect(ESCAPE_THEME_IDS).toEqual(['jesus', 'old-testament', 'acts'])
     expect(ESCAPE_THEMES.map((theme) => ({
       id: theme.id,
       title: theme.title,
@@ -111,6 +113,24 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
       difficulty: theme.difficulty,
       minutes: theme.estimatedMinutes,
     }))).toEqual(expectedShape)
+
+    // 송구영신(new-year) 테마는 목록·타입·라우팅에서 완전히 제거되었다.
+    expect(isValidThemeId('new-year')).toBe(false)
+    expect(() => getTheme('new-year' as EscapeThemeId)).toThrow()
+    expect(() => getRoom('new-year' as EscapeThemeId, 0)).toThrow()
+    expect(JSON.stringify(ESCAPE_THEMES)).not.toContain('송구영신')
+    expect(JSON.stringify(ESCAPE_THEMES)).not.toContain('new-year')
+    expect(JSON.stringify(ESCAPE_THEMES)).not.toContain('newyear')
+
+    // 오픈 정책: 신약 | 예수님의 공생애만 열려 있고 구약·신약 | 사도행전은 잠금(준비 중).
+    expect(ESCAPE_THEMES.map((theme) => [theme.id, isThemeLocked(theme)])).toEqual([
+      ['jesus', false],
+      ['old-testament', true],
+      ['acts', true],
+    ])
+    expect(ESCAPE_THEMES.filter((theme) => !isThemeLocked(theme)).map((theme) => theme.title)).toEqual([
+      '신약 | 예수님의 공생애',
+    ])
 
     // 난이도 상·중·하 구분이 실제 테마 분포에 모두 있다.
     expect(new Set(ESCAPE_THEMES.map((theme) => theme.difficulty))).toEqual(new Set(['하', '중', '상']))
@@ -125,13 +145,6 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
   })
 
   it('keeps the five stage titles in order for every theme', () => {
-    expect(getTheme('new-year').rooms.map((room) => room.title)).toEqual([
-      '에벤에셀의 돌단',
-      '감사의 등불과 방',
-      '새 옷을 입는 거울의 방',
-      '파수꾼의 새벽 망대',
-      '새 아침의 문',
-    ])
     expect(getTheme('jesus').rooms.map((room) => room.title)).toEqual([
       '갈릴리 해변',
       '가나 혼인잔치',
@@ -155,7 +168,7 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
     ])
   })
 
-  it('ships 20 unique 800×600 scene images (4:3) under public/escape totaling under 2MB', async () => {
+  it('ships 15 unique 800×600 scene images (4:3) under public/escape totaling under 2MB, with the new-year art removed', async () => {
     const files = new Set<string>()
     let totalBytes = 0
     for (const theme of ESCAPE_THEMES) {
@@ -173,8 +186,11 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
         expect(room.sceneAlt.length).toBeGreaterThan(10)
       }
     }
-    expect(files.size).toBe(20)
+    expect(files.size).toBe(15)
     expect(totalBytes).toBeLessThan(2_000_000)
+    for (let i = 1; i <= 5; i += 1) {
+      expect(existsSync(asset(`/escape/newyear-${i}.jpg`)), `newyear-${i}.jpg should be gone`).toBe(false)
+    }
   })
 
   it('keeps every hotspot box inside the 0–100% scene, reference-valid and clickable', () => {
@@ -271,24 +287,10 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
     expect(getRoom('acts', 3)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['디오누시오'] })
     expect(getRoom('acts', 4)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['유라굴로'] })
 
-    // 송구영신 · 새해의 문 — 5개 방이 네 가지 퍼즐 유형을 모두 사용한다.
-    expect(getRoom('new-year', 0)?.puzzle).toMatchObject({ kind: 'dial', digits: 4, code: '2013' })
-    expect(getRoom('new-year', 1)?.puzzle).toMatchObject({
-      kind: 'sequence',
-      order: ['rejoice', 'pray', 'thanks', 'voice'],
-    })
-    expect(getRoom('new-year', 2)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['새것', '새것이되었도다', '보라새것이되었도다'] })
-    expect(getRoom('new-year', 3)?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '122' })
-    expect(getRoom('new-year', 4)?.puzzle).toMatchObject({ kind: 'choice', answerId: 'a' })
-
     const kinds = new Set(ESCAPE_THEMES.flatMap((theme) => theme.rooms.map((room) => room.puzzle.kind)))
     expect(kinds).toEqual(new Set(['dial', 'sequence', 'keyword', 'choice']))
-    const newYearKinds = new Set(getTheme('new-year').rooms.map((room) => room.puzzle.kind))
-    expect(newYearKinds).toEqual(new Set(['dial', 'sequence', 'keyword', 'choice']))
-    // PR #19의 청년부 난이도 재설계는 기존 3개 테마(하·중·상)가 기준이고, new-year는 시즌 테마(중)로 앞에 추가된다.
-    expect(
-      ESCAPE_THEMES.filter((theme) => theme.id !== 'new-year').map((theme) => theme.difficulty),
-    ).toEqual(['하', '중', '상'])
+    // 청년부 난이도 재설계 기준인 오픈 순서(하·중·상)는 그대로다.
+    expect(ESCAPE_THEMES.map((theme) => theme.difficulty)).toEqual(['하', '중', '상'])
   })
 
   it('never prints the exact keyword answer or literal dial digits inside clue text, prompts, intros or alt text', () => {
@@ -312,13 +314,7 @@ describe('bible escape room data — 4 themes × 5 rooms', () => {
           }
         }
         if (puzzle.kind === 'dial') {
-          if (theme.id === 'new-year') {
-            // 송구영신 시즌 테마는 단서에 성경 장·절 표기(예: 사무엘상 7:6, 시편 130편 6절)가 들어가므로,
-            // 아라비아 숫자 전체가 아니라 다이얼 정답 문자열 자체가 새어 나오지 않는지만 확인한다.
-            expect(visibleText, `${room.id} leaks dial code`).not.toContain(puzzle.code)
-          } else {
-            expect(visibleText, `${room.id} prints an Arabic digit`).not.toMatch(/\d/)
-          }
+          expect(visibleText, `${room.id} prints an Arabic digit`).not.toMatch(/\d/)
         }
       }
     }
@@ -685,31 +681,31 @@ describe('bible escape formatting, navigation and routes', () => {
   it('builds a share text with time, hint badge, subtitle and closing verse', () => {
     const theme = getTheme('jesus')
     const withHints = buildShareText(theme, { elapsedMs: 8 * 60_000 + 12_000, hintsUsed: 0 })
-    expect(withHints).toContain('바이블 방탈출 — 예수님의 공생애 (난이도 하)')
+    expect(withHints).toContain('바이블 방탈출 — 신약 | 예수님의 공생애 (난이도 하)')
     expect(withHints).toContain('8분 12초 · 노힌트 ✨')
     expect(withHints).toContain('갈릴리에서 빈 무덤까지')
     expect(withHints).toContain(theme.closingVerse)
     expect(withHints).toContain('언블라인드 · 바이블 방탈출')
 
     const hinted = buildShareText(getTheme('acts'), { elapsedMs: 900_000, hintsUsed: 2 })
+    expect(hinted).toContain('바이블 방탈출 — 신약 | 사도행전 (난이도 상)')
     expect(hinted).toContain('난이도 상')
     expect(hinted).toContain('힌트 2개')
 
     // 일반 사용자에게는 힌트 선택권이 없으므로 노힌트/힌트 문구를 넣지 않는다.
     const userShare = buildShareText(theme, { elapsedMs: 8 * 60_000 + 12_000, hintsUsed: 0 }, { showHints: false })
-    expect(userShare).toContain('바이블 방탈출 — 예수님의 공생애 (난이도 하)')
+    expect(userShare).toContain('바이블 방탈출 — 신약 | 예수님의 공생애 (난이도 하)')
     expect(userShare).toContain('⏱ 8분 12초')
     expect(userShare).not.toContain('노힌트')
     expect(userShare).not.toContain('힌트')
     expect(userShare).toContain(theme.closingVerse)
   })
 
-  it('chains the theme order new-year → jesus → old-testament → acts → none and validates theme ids', () => {
-    expect(getNextTheme('new-year')?.id).toBe('jesus')
-    expect(getNextTheme('jesus')?.id).toBe('old-testament')
-    expect(getNextTheme('old-testament')?.id).toBe('acts')
+  it('chains only open themes (jesus → none while 구약·신약 | 사도행전 are locked) and validates theme ids', () => {
+    expect(getNextTheme('jesus')).toBeNull()
+    expect(getNextTheme('old-testament')).toBeNull()
     expect(getNextTheme('acts')).toBeNull()
-    expect(isValidThemeId('new-year')).toBe(true)
+    expect(isValidThemeId('new-year')).toBe(false)
     expect(isValidThemeId('jesus')).toBe(true)
     expect(isValidThemeId('old-testament')).toBe(true)
     expect(isValidThemeId('acts')).toBe(true)
@@ -733,6 +729,8 @@ describe('bible escape formatting, navigation and routes', () => {
     expect(roomPage).toContain('await requireBetaUser()')
     expect(roomPage).toContain('isCurrentUserAdmin()')
     expect(roomPage).toContain('notFound()')
+    expect(roomPage).toContain('isThemeLocked(themeData)')
+    expect(roomPage).toContain('<EscapeLockedNotice theme={themeData} />')
     expect(roomPage).toContain('topTitle="바이블 방탈출"')
     expect(roomPage).toContain('topBackHref="/escape"')
     expect(roomPage).toContain('<BottomTabBar active="home" />')
@@ -772,9 +770,13 @@ describe('bible escape formatting, navigation and routes', () => {
     expect(lobbyClient).toContain('최고 기록')
     expect(lobbyClient).toContain('이어하기')
     expect(lobbyClient).toContain('{themeCount}개 테마')
-    expect(lobbyClient).toContain('{roomCount}개 방')
+    expect(lobbyClient).toContain('{openRoomCount}개 방 오픈')
+    expect(lobbyClient).toContain('{lockedThemeCount}개 준비 중')
     expect(lobbyClient).not.toContain('3개 테마')
     expect(lobbyClient).not.toContain('15개 방')
+    expect(lobbyClient).not.toContain('송구영신')
+    expect(lobbyClient).not.toContain('new-year')
+    expect(lobbyPage).not.toContain('송구영신')
 
     // CSS: 4:3 씬, 반짝임 힌트 애니메이션, 모션 최소화, focus-visible, 탭 영역.
     expect(css).toMatch(/\.sceneFrame\s*\{[^}]*aspect-ratio:\s*4 \/ 3;/)
@@ -785,144 +787,148 @@ describe('bible escape formatting, navigation and routes', () => {
   })
 })
 
-describe('송구영신 · 새해의 문 — young-adult (대학청년부) difficulty calibration', () => {
-  const theme = getTheme('new-year')
+describe('테마 오픈 정책 — 잠금 가드와 송구영신 저장 데이터 호환', () => {
+  it('locks 구약 and 신약 | 사도행전 while keeping 신약 | 예수님의 공생애 fully open', () => {
+    expect(isThemeLocked(getTheme('jesus'))).toBe(false)
+    expect(isThemeLocked(getTheme('old-testament'))).toBe(true)
+    expect(isThemeLocked(getTheme('acts'))).toBe(true)
 
-  it('is positioned as a 중 (medium) seasonal theme with five rooms and a year-end → new-year arc', () => {
-    expect(theme.difficulty).toBe('중')
-    expect(theme.estimatedMinutes).toBe('10~12분')
-    expect(theme.subtitle).toContain('한 해')
-    expect(theme.subtitle).toContain('새해')
-    expect(theme.closingVerse).toContain('보라 내가 만물을 새롭게 하노라')
-    expect(theme.closingVerse).toMatch(/요한계시록 21:5/)
+    // 오픈 테마만 방으로 들어올 수 있고, 잠긴 테마·제거된 테마·모르는 id는 열리지 않는다.
+    expect(getOpenTheme('jesus')?.id).toBe('jesus')
+    expect(getOpenTheme('old-testament')).toBeNull()
+    expect(getOpenTheme('acts')).toBeNull()
+    expect(getOpenTheme('new-year')).toBeNull()
+    expect(getOpenTheme('bogus')).toBeNull()
 
-    const scriptures = theme.rooms.map((room) => room.scripture)
-    expect(scriptures[0]).toContain('사무엘상 7')
-    expect(scriptures[1]).toContain('데살로니가전서 5:16-18')
-    expect(scriptures[2]).toContain('고린도후서 5:17')
-    expect(scriptures[3]).toContain('시편 130:5-6')
-    expect(scriptures[3]).toContain('이사야 60:1')
-    expect(scriptures[4]).toContain('요한계시록 21:5')
-    expect(scriptures[4]).toContain('예레미야 29:11')
+    // 오픈 테마의 5개 방(jesus-1~5)과 정답·단서·힌트 로직은 그대로 살아 있다.
+    const jesus = getTheme('jesus')
+    expect(jesus.rooms.map((room) => room.id)).toEqual(['jesus-1', 'jesus-2', 'jesus-3', 'jesus-4', 'jesus-5'])
+    expect(getRoom('jesus', 0)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['안드레'] })
+    expect(getRoom('jesus', 3)?.puzzle).toMatchObject({ kind: 'sequence', order: ['enter', 'pray1', 'sleep', 'rise'] })
+    expect(getRoom('jesus', 4)?.puzzle).toMatchObject({ kind: 'keyword', answers: ['세마포', '세마포천'] })
   })
 
-  it('never uses a spoon-fed fill-in-the-blank prompt or prints the lock answer in a clue', () => {
-    for (const room of theme.rooms) {
-      const puzzle = room.puzzle
-      const allClueText = room.clues.map((clue) => `${clue.label} ${clue.detail}`).join(' ')
-      // 빈칸 채우기 프롬프트(___ / ______)나 정답을 그대로 괄호로 알려 주는 문구가 없다.
-      expect(puzzle.prompt, `${room.id} blank prompt`).not.toMatch(/_{2,}/)
-      if (puzzle.kind === 'keyword') {
-        for (const answer of puzzle.answers) {
-          expect(puzzle.prompt, `${room.id} prompt leaks ${answer}`).not.toContain(answer)
-          expect(allClueText, `${room.id} clues leak ${answer}`).not.toContain(answer)
-        }
-      }
-      if (puzzle.kind === 'dial') {
-        expect(allClueText, `${room.id} clues leak code`).not.toContain(puzzle.code)
-        expect(puzzle.prompt, `${room.id} prompt leaks code`).not.toContain(puzzle.code)
-      }
-      if (puzzle.kind === 'choice') {
-        // 정답 보기 문구가 단서에 통째로 적혀 있지 않다 — 두 단서를 합쳐야 완성된다.
-        const correctLabel = puzzle.options.find((option) => option.id === puzzle.answerId)?.label ?? ''
-        expect(allClueText).not.toContain(correctLabel)
-      }
-    }
+  it('blocks direct /escape/[theme] entry to locked themes at the route and again in the client', () => {
+    const roomPage = read('../src/app/escape/[theme]/page.tsx')
+    const roomClient = read('../src/app/escape/EscapeRoom.tsx')
+    const lobby = read('../src/app/escape/EscapeLobby.tsx')
+
+    // 라우트 가드: 잠금 테마는 EscapeRoom을 렌더하지 않고 안내 화면만 보여 준다.
+    const guardStart = roomPage.indexOf('if (isThemeLocked(themeData))')
+    const adminStart = roomPage.indexOf('const isAdmin')
+    expect(guardStart).toBeGreaterThan(-1)
+    expect(adminStart).toBeGreaterThan(guardStart)
+    const lockedBranch = roomPage.slice(guardStart, adminStart)
+    expect(lockedBranch).toContain('<EscapeLockedNotice theme={themeData} />')
+    expect(lockedBranch).not.toContain('<EscapeRoom')
+
+    // 클라이언트 이중 가드: EscapeRoom에 잠금 테마가 직접 들어와도 방을 열지 않는다.
+    expect(roomClient).toContain('if (isThemeLocked(theme)) return <EscapeLockedNotice theme={theme} />')
+    // 모르는 id·제거된 new-year id는 notFound()로 404 처리된다.
+    expect(roomPage).toContain('if (!isValidThemeId(theme)) notFound()')
+
+    // 로비: 잠긴 테마 카드는 링크가 아니라 준비 중 카드로 렌더한다.
+    expect(lobby).toContain('if (isThemeLocked(theme)) return renderLockedThemeCard(theme, index)')
+    const cardStart = lobby.indexOf('function renderLockedThemeCard')
+    const countStart = lobby.indexOf('const themeCount')
+    expect(cardStart).toBeGreaterThan(-1)
+    expect(countStart).toBeGreaterThan(cardStart)
+    const lockedCard = lobby.slice(cardStart, countStart)
+    expect(lockedCard).toContain('data-theme-locked="true"')
+    expect(lockedCard).toContain('aria-disabled="true"')
+    expect(lockedCard).toContain('준비 중')
+    expect(lockedCard).toContain('오픈 예정')
+    expect(lockedCard).toContain('<LockGlyph')
+    expect(lockedCard).not.toContain('<Link')
+    expect(lockedCard).not.toContain('href=')
   })
 
-  it('room 1 — dial 2013 deduces 20 years, 1 lamb and 3 circuit cities from separate clues', () => {
-    const room = getRoom('new-year', 0)
-    expect(room?.title).toBe('에벤에셀의 돌단')
-    expect(room?.puzzle).toMatchObject({ kind: 'dial', digits: 3 + 1, code: '2013' })
-    const clues = Object.fromEntries((room?.clues ?? []).map((clue) => [clue.id, clue.detail]))
-    expect(clues.ebenezer).toContain('이십 년')
-    expect(clues.ebenezer).toContain('에벤에셀')
-    expect(clues.offering).toContain('어린 양 하나')
-    for (const city of ['벧엘', '길갈', '미스바']) expect(clues.circuit).toContain(city)
-    // 라마는 '집'이라 순회 성읍에서 빠지는 현실적인 함정.
-    expect(clues.circuit).toContain('라마')
-    expect(clues.circuit).toContain('자기 집이 있는')
-    expect(clues.water).toContain('종일 금식')
-    expect(isPuzzleSolved(room!, '2013')).toBe(true)
-    expect(isPuzzleSolved(room!, '2014')).toBe(false)
+  it('renders the locked notice without any room, clue or puzzle content', () => {
+    const html = renderToStaticMarkup(React.createElement(EscapeLockedNotice, { theme: getTheme('old-testament') }))
+    expect(html).toContain('data-escape-locked="old-testament"')
+    expect(html).toContain('구약')
+    expect(html).toContain('준비 중')
+    expect(html).toContain('테마 목록으로 돌아가기')
+    expect(html).toContain('href="/escape"')
+    expect(html).not.toContain('단서 인벤토리')
+    expect(html).not.toContain('잠긴 문')
+    expect(html).not.toContain('시내산과 장막')
+
+    const acts = renderToStaticMarkup(React.createElement(EscapeLockedNotice, { theme: getTheme('acts') }))
+    expect(acts).toContain('data-escape-locked="acts"')
+    expect(acts).toContain('신약 | 사도행전')
   })
 
-  it('room 2 — sequence requires matching each clue to its verse order (16 → 17 → 18)', () => {
-    const room = getRoom('new-year', 1)
-    expect(room?.title).toBe('감사의 등불과 방')
-    if (room?.puzzle.kind !== 'sequence') throw new Error('expected sequence')
-    expect(room.puzzle.items.map((item) => item.label)).toEqual([
-      '항상 기뻐하라',
-      '쉬지 말고 기도하라',
-      '범사에 감사하라',
-      '이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라',
-    ])
-    expect(room.puzzle.order).toEqual(['rejoice', 'pray', 'thanks', 'voice'])
-    expect(room.puzzle.displayOrder).not.toEqual(room.puzzle.order)
-    // 각 단서가 가리키는 절(16·17·18)이 순서의 근거다.
-    expect(room.clues.find((clue) => clue.id === 'rejoice')?.verse).toBe('데살로니가전서 5:16')
-    expect(room.clues.find((clue) => clue.id === 'pray')?.verse).toBe('데살로니가전서 5:17')
-    expect(room.clues.find((clue) => clue.id === 'thanks')?.verse).toBe('데살로니가전서 5:18')
-    expect(room.clues.find((clue) => clue.id === 'load')?.verse).toBe('데살로니가전서 5:18')
-    expect(room.scripture).toBe('데살로니가전서 5:16-18')
-  })
+  it('ignores legacy 송구영신(new-year) progress in localStorage without crashing and keeps other themes', () => {
+    const legacyRaw = JSON.stringify({
+      version: 1,
+      themes: {
+        'new-year': {
+          roomIndex: 3,
+          collected: { 'newyear-1': ['ebenezer'], 'newyear-2': ['rejoice'] },
+          hintLevels: { 'newyear-1': 2 },
+          hintsUsed: 2,
+          elapsedMs: 120_000,
+          clearedRooms: ['newyear-1', 'newyear-2'],
+          completed: false,
+          lastResult: null,
+          best: { elapsedMs: 90_000, hintsUsed: 1, achievedAt: 5 },
+        },
+        jesus: {
+          roomIndex: 1,
+          collected: { 'jesus-1': ['net'] },
+          hintLevels: {},
+          hintsUsed: 0,
+          elapsedMs: 30_000,
+          clearedRooms: ['jesus-1'],
+          completed: false,
+          lastResult: null,
+          best: null,
+        },
+      },
+    })
 
-  it('room 3 — keyword 새것 with 개역개정 고린도후서 5:17 wording kept out of clues', () => {
-    const room = getRoom('new-year', 2)
-    expect(room?.title).toBe('새 옷을 입는 거울의 방')
-    expect(isPuzzleSolved(room!, '새것')).toBe(true)
-    expect(isPuzzleSolved(room!, '새 것')).toBe(true)
-    expect(isPuzzleSolved(room!, '새것이 되었도다')).toBe(true)
-    expect(isPuzzleSolved(room!, '보라 새 것이 되었도다')).toBe(true)
-    expect(isPuzzleSolved(room!, '피조물')).toBe(false)
-    expect(room?.clearedVerse).toBe(
-      '그런즉 누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새 것이 되었도다 (고린도후서 5:17)',
+    const parsed = parseProgress(legacyRaw)
+    expect(Object.keys(parsed.themes)).toEqual(['jesus'])
+    expect((parsed.themes as Record<string, unknown>)['new-year']).toBeUndefined()
+    expect(getThemeProgress(parsed, 'jesus')).toMatchObject({ roomIndex: 1, clearedRooms: ['jesus-1'], elapsedMs: 30_000 })
+
+    // 저장소에서 읽어도 크래시 없이 옛 테마만 조용히 버리고, 다음 저장에도 되살아나지 않는다.
+    const storage = mockStorage()
+    storage.setItem(ESCAPE_STORAGE_KEY, legacyRaw)
+    const loaded = loadProgress(storage)
+    expect(loaded).toEqual(parsed)
+    expect(saveProgress(storage, loaded)).toBe(true)
+    const resaved = JSON.parse(storage.map.get(ESCAPE_STORAGE_KEY) as string)
+    expect(Object.keys(resaved.themes)).toEqual(['jesus'])
+    expect(resaved.themes['new-year']).toBeUndefined()
+
+    // 송구영신 데이터만 있던 사용자·망가진 옛 데이터도 빈 진행으로 안전하게 폴백한다.
+    const onlyLegacy = mockStorage()
+    onlyLegacy.setItem(
+      ESCAPE_STORAGE_KEY,
+      JSON.stringify({ version: 1, themes: { 'new-year': { roomIndex: 4, completed: true } } }),
     )
+    expect(loadProgress(onlyLegacy)).toEqual(createProgress())
+    expect(parseProgress(JSON.stringify({ version: 1, themes: { 'new-year': 'broken', jesus: null } }))).toEqual(createProgress())
+    expect(() => parseProgress('{"themes":{"new-year":{"roomIndex":"oops"}}}')).not.toThrow()
   })
 
-  it('room 4 — dial 122: midnight is 12 and the quoted 시편 130:6 has 아침 exactly twice', () => {
-    const room = getRoom('new-year', 3)
-    expect(room?.title).toBe('파수꾼의 새벽 망대')
-    expect(room?.puzzle).toMatchObject({ kind: 'dial', digits: 3, code: '122' })
-    const hourglass = room?.clues.find((clue) => clue.id === 'hourglass')
-    expect(hourglass?.verse).toBe('시편 130:6')
-    const quotedVerse = hourglass?.detail.split('— 시편 130편 6절')[0] ?? ''
-    expect(quotedVerse).toContain('파수꾼이 아침을 기다림보다')
-    const morningCount = quotedVerse.split('아침').length - 1
-    expect(morningCount).toBe(2)
-    // 단서는 '아침'의 횟수(2)를 직접 적지 않고 세어 보라고만 안내한다.
-    expect(hourglass?.detail).not.toContain('두 번')
-    expect(hourglass?.detail).toContain('몇 번')
-    const bell = room?.clues.find((clue) => clue.id === 'bell')
-    expect(bell?.detail).toContain('밤 열두 시')
-    expect(bell?.detail).toContain('자정')
-  })
-
-  it('room 5 — choice joins two clue halves of 예레미야 29:11 (개역개정) with a realistic old-wording red herring', () => {
-    const room = getRoom('new-year', 4)
-    expect(room?.title).toBe('새 아침의 문')
-    if (room?.puzzle.kind !== 'choice') throw new Error('expected choice')
-    expect(room.puzzle.options).toHaveLength(4)
-    const correct = room.puzzle.options.find((option) => option.id === room.puzzle.answerId)
-    expect(correct?.label).toBe('평안이요 재앙이 아니니라 너희에게 미래와 희망을 주는 것이니라')
-    const scroll = room.clues.find((clue) => clue.id === 'scroll')?.detail ?? ''
-    const dove = room.clues.find((clue) => clue.id === 'promise')?.detail ?? ''
-    expect(scroll).toContain('평안이요 재앙이 아니니라')
-    expect(scroll).not.toContain('미래와 희망')
-    expect(dove).toContain('너희에게 미래와 희망을 주는 것이니라')
-    expect(dove).not.toContain('평안이요')
-    // 옛 개역한글 워딩을 기억하는 사람을 위한 현실적인 함정 보기.
-    const oldWording = room.puzzle.options.find((option) => option.id === 'b')
-    expect(oldWording?.label).toContain('소망을 주는 생각이니라')
-    expect(oldWording?.label).not.toContain('미래와 희망')
-    expect(isPuzzleSolved(room!, 'a')).toBe(true)
-    expect(isPuzzleSolved(room!, 'b')).toBe(false)
-  })
-
-  it('shares the 계 21:5 closing promise in the theme closing verse and room 5', () => {
-    const last = getRoom('new-year', 4)
-    expect(theme.closingVerse).toContain('보라 내가 만물을 새롭게 하노라')
-    expect(last?.clearedVerse).toContain('보라 내가 만물을 새롭게 하노라')
-    expect(last?.clearedVerse).toMatch(/요한계시록 21:5\)$/)
+  it('keeps the removed 송구영신 theme out of every escape source file', () => {
+    const files = [
+      '../src/lib/bibleEscape.ts',
+      '../src/app/escape/page.tsx',
+      '../src/app/escape/[theme]/page.tsx',
+      '../src/app/escape/EscapeLobby.tsx',
+      '../src/app/escape/EscapeRoom.tsx',
+      '../src/app/escape/EscapeLockedNotice.tsx',
+      '../src/app/escape/escape.module.css',
+    ]
+    for (const file of files) {
+      const source = read(file)
+      expect(source, file).not.toContain('송구영신')
+      expect(source, file).not.toContain('new-year')
+      expect(source, file).not.toContain('newyear')
+    }
   })
 })
