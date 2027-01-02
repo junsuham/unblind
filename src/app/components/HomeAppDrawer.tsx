@@ -15,6 +15,13 @@ type HomeAppItem = {
 /** 오늘의 찬양(오찬추)은 홈 캐릭터창 오른쪽의 휠 아이콘으로 옮겨 이 서랍에서는 뺐다. */
 export const homeApps: readonly HomeAppItem[] = [
   {
+    id: 'manitto',
+    title: '마니또 만들기',
+    sub: '비공개 추첨 · 미션 체크',
+    description: '모임 참가자를 등록하고 각자의 마니또를 비공개로 추첨',
+    href: '/manitto/maker',
+  },
+  {
     id: 'gratitude',
     title: '감사일기 챌린지',
     sub: '하루 한 줄 · 익명 전달',
@@ -166,7 +173,7 @@ export function HomeAppDrawer() {
       </div>
 
       <div className={styles.railWrap}>
-        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 7개 가로 스와이프">
+        <ul className={styles.rail} role="list" aria-label="언블라인드 앱 8개 가로 스와이프">
           {homeApps.map((app, index) => (
             <li key={app.id}>{renderCard(app, index, 'rail')}</li>
           ))}
@@ -191,7 +198,7 @@ export function HomeAppDrawer() {
           >
             <div className={styles.gridHead}>
               <h2 id={GRID_TITLE_ID} className={styles.gridTitle}>
-                언블라인드 앱 <span className={styles.gridCount}>7개</span>
+                언블라인드 앱 <span className={styles.gridCount}>8개</span>
               </h2>
               <button
                 ref={closeButtonRef}
